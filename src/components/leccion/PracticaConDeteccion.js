@@ -1,18 +1,23 @@
 // Archivo: src/components/leccion/PracticaConDeteccion.js
 // La práctica de siempre: consignas (notas o acordes) una por una, escuchando el micrófono.
+// Si el mismo acorde se pide varias veces seguidas, entre una y otra un cartel pide sacar la mano del
+// mástil; se cierra solo cuando la guitarra se calla (o al rato, para no quedar trabado).
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { Modal, View, Text, StyleSheet } from 'react-native';
 import { Button } from '../Button';
 import { GuitarNeck, dedoSugerido } from './GuitarNeck';
 import { EstadoDeteccion, microfonoCaido } from './EstadoDeteccion';
 import { useDeteccionPractica } from '../../hooks/useDeteccionPractica';
 import { useVistaLeccion } from '../../context/VistaLeccionContext';
 import { cejillasDeSecuencia } from '../../utils/cejilla';
-import { acordesDeContexto, agruparConsignas } from '../../utils/acordes';
+import { acordesDeContexto, agruparConsignas, repiteAcorde } from '../../utils/acordes';
+import { CartelRiff } from './CartelRiff';
 
 const SEGUNDOS_PARA_SALTEAR = 20;
 const MS_AUTO_TERMINAR = 1200;
 const MS_FESTEJO = 300; // Lo que se ve el acierto antes de pasar a la consigna siguiente
+const MS_MINIMO_SOLTAR = 1500; // Lo mínimo que se ve el cartel de sacar la mano
+const MS_MAXIMO_SOLTAR = 4000; // Si la guitarra no se calla (cuerdas al aire sonando), sigue igual
 
 // Texto de una consigna: en una nota indica dónde pisar; en un acorde lo muestra el mástil
 function describir(objetivo) {
@@ -44,6 +49,8 @@ export function PracticaConDeteccion({
   const [festejo, setFestejo] = useState(false);
   const [completo, setCompleto] = useState(false);
   const [puedeSaltear, setPuedeSaltear] = useState(false);
+  const [soltando, setSoltando] = useState(false);
+  const [vistoElCartel, setVistoElCartel] = useState(false);
   const { inmersivo, pausado } = useVistaLeccion();
 
   const posicion = Math.min(indice, secuencia.length - 1);
@@ -58,7 +65,7 @@ export function PracticaConDeteccion({
   const numeroConsigna = Math.max(0, consignas.findIndex((g) => posicion >= g.desde && posicion <= g.hasta));
   const grupo = consignas[numeroConsigna];
   const pasosDelGrupo = grupo.hasta - grupo.desde + 1;
-  const { estado, lectura, aprobado } = useDeteccionPractica(objetivo, !completo && !pausado, { seguirAlAprobar: true });
+  const { estado, lectura, aprobado, callado } = useDeteccionPractica(objetivo, !completo && !pausado, { seguirAlAprobar: true, esperarSilencio: soltando });
 
   // Sin micrófono no hay forma de aprobar: el alumno no puede quedar trabado en la lección
   const sinMicrofono = microfonoCaido(estado);
@@ -76,10 +83,28 @@ export function PracticaConDeteccion({
     const espera = setTimeout(() => {
       setFestejo(false);
       if (indice + 1 >= secuencia.length) setCompleto(true);
-      else setIndice(indice + 1);
+      else {
+        if (repiteAcorde(secuencia, indice)) setSoltando(true);
+        setIndice(indice + 1);
+      }
     }, MS_FESTEJO);
     return () => clearTimeout(espera);
   }, [aprobado]);
+
+  // El cartel de sacar la mano: un mínimo a la vista y un máximo por si la guitarra no se calla
+  useEffect(() => {
+    if (!soltando) return undefined;
+    setVistoElCartel(false);
+    const minimo = setTimeout(() => setVistoElCartel(true), MS_MINIMO_SOLTAR);
+    const maximo = setTimeout(() => setSoltando(false), MS_MAXIMO_SOLTAR);
+    return () => {
+      clearTimeout(minimo);
+      clearTimeout(maximo);
+    };
+  }, [soltando]);
+  useEffect(() => {
+    if (soltando && vistoElCartel && callado) setSoltando(false);
+  }, [soltando, vistoElCartel, callado]);
 
   useEffect(() => {
     if (completo) onCompletar?.();
@@ -114,6 +139,19 @@ export function PracticaConDeteccion({
     <GuitarNeck targetNumber={objetivo.posiciones[0].traste} cuerda={objetivo.posiciones[0].cuerda} cejillas={cejillas} correcto={acierto} grande={inmersivo} />
   );
 
+  const cartelSoltar = (
+    <Modal
+      visible={soltando}
+      transparent
+      animationType="fade"
+      supportedOrientations={['landscape', 'landscape-left', 'landscape-right', 'portrait']}
+    >
+      <View style={styles.fondoSoltar}>
+        <CartelRiff titulo="✋ Sacá la mano del mástil" texto={`Soltá el acorde y volvé a armar el ${objetivo.nombre}. Seguimos cuando la guitarra se calle.`} />
+      </View>
+    </Modal>
+  );
+
   if (inmersivo) {
     return (
       <View style={styles.container}>
@@ -128,6 +166,7 @@ export function PracticaConDeteccion({
           {mastil}
           <EstadoDeteccion objetivo={objetivo} estado={estado} lectura={lectura} aprobado={acierto} compacto />
         </View>
+        {cartelSoltar}
       </View>
     );
   }
@@ -162,6 +201,7 @@ export function PracticaConDeteccion({
           />
         )}
       </View>
+      {cartelSoltar}
     </View>
   );
 }
@@ -183,4 +223,5 @@ const styles = StyleSheet.create({
   btnRow: { flexDirection: 'row', width: '100%', justifyContent: 'space-between', gap: 15, paddingTop: 4 },
   btnHalf: { flex: 1 },
   btnTerminar: { backgroundColor: '#4c52d9' },
+  fondoSoltar: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center', padding: 16 },
 });

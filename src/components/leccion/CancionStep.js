@@ -8,15 +8,19 @@ import { Button } from '../Button';
 import { PracticaConDeteccion } from './PracticaConDeteccion';
 import { RiffStep } from './RiffStep';
 import { useCancion, mensajeError } from '../../hooks/useConsultas';
-import { aprendizajeDeCancion, riffDeCancion } from '../../utils/canciones';
+import { aprendizajeDeCancion, conRasgueo, riffDeCancion } from '../../utils/canciones';
 import { opcionesConEscalon } from '../../utils/riff';
 
-// `bpm` (opcional) pisa el tempo de la canción. Con `escalon` (0 a 1) se puede practicar más lento
+// `bpm` y `rasgueo` (opcionales) pisan el tempo y el rasgueo de la canción. Con `escalon` (0 a 1) se puede practicar más lento
 // (siempre se empieza a velocidad original), pero la clase solo se aprueba a velocidad original.
-export function CancionStep({ cancionId, fase, bpm, escalon, onBack, onFinish, finishing }) {
+export function CancionStep({ cancionId, fase, bpm, rasgueo, escalon, onBack, onFinish, finishing }) {
   const consulta = useCancion(cancionId);
   const cancionBase = consulta.data;
-  const cancion = useMemo(() => (cancionBase && bpm ? { ...cancionBase, bpm } : cancionBase), [cancionBase, bpm]);
+  const cancion = useMemo(() => {
+    if (!cancionBase) return cancionBase;
+    const conTempo = bpm ? { ...cancionBase, bpm } : cancionBase;
+    return rasgueo ? conRasgueo(conTempo, rasgueo) : conTempo;
+  }, [cancionBase, bpm, rasgueo]);
   const [velocidad, setVelocidad] = useState(1);
   // 0 = los acordes, 1 = los cambios
   const [paso, setPaso] = useState(0);

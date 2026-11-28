@@ -1,7 +1,7 @@
 // Ejecutar con: npm test
 import test from 'node:test';
 import assert from 'node:assert';
-import { ACORDES_RESPALDO, acordeAlAzar, acordesDeContexto, agruparConsignas, acordesDeRespaldo, extraerAcordes, preguntaDeAcorde, tituloDeAcorde } from './acordes.js';
+import { ACORDES_RESPALDO, acordeAlAzar, acordesDeContexto, agruparConsignas, repiteAcorde, acordesDeRespaldo, extraerAcordes, preguntaDeAcorde, tituloDeAcorde } from './acordes.js';
 import { nombreDeMidi } from './deteccionSonido.js';
 
 // Como llega del backend (GET /api/cursos/perfil/:perfilId/curso/:cursoId), ya pasado por mapearLeccion
@@ -163,4 +163,15 @@ test('acordesDeContexto: una nota que trae la forma de su acorde la muestra aunq
   assert.deepStrictEqual(acordesDeContexto(secuencia), [forma, forma]);
   // Las dos son un solo grupo: el acorde se toca cuerda por cuerda aunque no haya un paso de acorde
   assert.deepStrictEqual(agruparConsignas(secuencia), [{ desde: 0, hasta: 1 }]);
+});
+
+test('repiteAcorde: el mismo acorde dos veces seguidas, aunque las cuerdas vengan en otro orden', () => {
+  const rem = { tipo: 'acorde', nombre: 'Rem', posiciones: [{ cuerda: 4, traste: 0 }, { cuerda: 3, traste: 2, dedo: 2 }] };
+  const remDesordenado = { ...rem, posiciones: [...rem.posiciones].reverse() };
+  const lam = { tipo: 'acorde', nombre: 'Lam', posiciones: [{ cuerda: 5, traste: 0 }] };
+  const nota = { tipo: 'nota', nombre: 'Re', posiciones: [{ cuerda: 4, traste: 0 }] };
+  assert.strictEqual(repiteAcorde([rem, remDesordenado, rem], 0), true);
+  assert.strictEqual(repiteAcorde([rem, rem, rem], 2), false); // El último no tiene siguiente
+  assert.strictEqual(repiteAcorde([rem, lam], 0), false);
+  assert.strictEqual(repiteAcorde([nota, nota], 0), false); // Solo acordes
 });

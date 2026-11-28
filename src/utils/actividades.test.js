@@ -115,4 +115,7 @@ test('obtenerCancion: bpm y escalón opcionales, solo en la fase tocar', () => {
   assert.deepStrictEqual(obtenerCancion({ practica: { ...base, bpm: 96, escalon: 0.75 } }), { cancionId: 'sera', fase: 'tocar', bpm: 96, escalon: 0.75 });
   assert.deepStrictEqual(obtenerCancion({ practica: { ...base, bpm: 999, escalon: 1 } }), { cancionId: 'sera', fase: 'tocar' });
   assert.deepStrictEqual(obtenerCancion({ practica: { ...base, fase: 'aprender', bpm: 96 } }), { cancionId: 'sera', fase: 'aprender' });
+  // El rasgueo propio de la clase, si es válido
+  assert.strictEqual(obtenerCancion({ practica: { ...base, rasgueo: 'D-DU-UD-' } }).rasgueo, 'D-DU-UD-');
+  assert.strictEqual(obtenerCancion({ practica: { ...base, rasgueo: 'cualquiera' } }).rasgueo, undefined);
 });

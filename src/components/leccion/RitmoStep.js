@@ -2,11 +2,13 @@
 // Ejercicio de tempo: cuenta, metrónomo (con sonido en Android, visual en iOS) y el resultado.
 // Un medidor muestra el volumen del micrófono y un aviso destella con cada golpe que escucha,
 // así se ve enseguida si la app está tomando los golpes.
+// Los rasgueos seguidos con guitarra (`ritmo.sinPuntaje`) son solo una guía: sin micrófono ni puntaje,
+// y al terminar los compases se puede repetir o seguir.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Button } from '../Button';
 import { Rasgueo } from '../canciones/Rasgueo';
-import { useRitmo, CLIC_DISPONIBLE } from '../../hooks/useRitmo';
+import { useRitmo } from '../../hooks/useRitmo';
 import { cuentaDelCompas, tramosDeLuces, OPACIDAD_LUZ_APAGADA } from '../../utils/ritmo';
 
 const SEGUNDOS_PARA_SALTEAR = 20;
@@ -153,11 +155,12 @@ function Resultado({ resultado, aprobar, golpesDetectados }) {
 
 const MS_AUTO_TERMINAR = 1200;
 
-export function RitmoStep({ ritmo, onBack, onFinish, finishing, autoTerminar = false }) {
+// `hayMas`: quedan consignas después de esta
+export function RitmoStep({ ritmo, onBack, onFinish, finishing, autoTerminar = false, hayMas = false }) {
   const [quiereSonido, setQuiereSonido] = useState(true);
   const [puedeSaltear, setPuedeSaltear] = useState(false);
   const {
-    fase, estado, empezar, detener, linea, clicActual, parteActual, parcial, resultado, nivel, golpesDetectados, conSonido, inicio,
+    fase, estado, empezar, detener, linea, clicActual, parteActual, parcial, resultado, nivel, golpesDetectados, conSonido, clicDisponible, inicio,
   } = useRitmo(ritmo, { conSonido: quiereSonido });
 
   useEffect(() => {
@@ -172,11 +175,12 @@ export function RitmoStep({ ritmo, onBack, onFinish, finishing, autoTerminar = f
   const enCuenta = fase === 'tocando' && (!clic || clic.cuenta);
   const escuchando = fase === 'preparando' || fase === 'tocando';
   const sinMicrofono = !!MENSAJE_MICROFONO[estado];
-  const aprobado = fase === 'terminado' && resultado?.aprobado;
+  const { sinPuntaje } = ritmo;
+  const aprobado = fase === 'terminado' && (sinPuntaje || resultado?.aprobado);
 
   // En una lección, al lograrlo se termina sola (un instante después, para que se vea el acierto)
   useEffect(() => {
-    if (!autoTerminar || !aprobado) return undefined;
+    if (!autoTerminar || sinPuntaje || !aprobado) return undefined;
     const espera = setTimeout(() => onFinish(), MS_AUTO_TERMINAR);
     return () => clearTimeout(espera);
   }, [autoTerminar, aprobado]);
@@ -188,31 +192,37 @@ export function RitmoStep({ ritmo, onBack, onFinish, finishing, autoTerminar = f
   let estadoTexto;
   if (sinMicrofono) estadoTexto = MENSAJE_MICROFONO[estado];
   else if (fase === 'listo') {
-    estadoTexto = conPatron
+    estadoTexto = sinPuntaje
+      ? `Tocá "Empezar". Después de ${ritmo.compas} ${marca}s de cuenta, rasgueá siguiendo las flechas.`
+      : conPatron
       ? `Tocá "Empezar". Después de ${ritmo.compas} ${marca}s de cuenta, aplaudí en cada parte del patrón que tiene flecha.`
       : `Tocá "Empezar". Después de ${ritmo.compas} ${marca}s de cuenta, aplaudí con cada ${marca}.`;
   } else if (fase === 'preparando') estadoTexto = 'Abriendo el micrófono…';
   else if (enCuenta) estadoTexto = 'Cuenta: escuchá el pulso, todavía no toques';
   else if (fase === 'tocando') {
     const silencio = clic && !clic.audible ? '  •  🤫 Seguí sin el clic' : '';
-    estadoTexto = `¡Tocá! ${clic?.bpm} BPM${parcial ? `  •  ${parcial.aciertos} de ${parcial.evaluados} a tiempo` : ''}${silencio}`;
-  }
+    estadoTexto = `${sinPuntaje ? '¡Rasgueá!' : '¡Tocá!'} ${clic?.bpm} BPM${parcial ? `  •  ${parcial.aciertos} de ${parcial.evaluados} a tiempo` : ''}${silencio}`;
+  } else if (fase === 'terminado' && sinPuntaje) estadoTexto = '¡Listo! Si te salió parejo, seguí. Si no, repetilo.';
 
   const principal = (() => {
     if (escuchando) return <Button title="Parar" variant="secondary" onPress={detener} style={styles.btnHalf} />;
-    if (aprobado) return <Button title="Terminar Lección" onPress={() => onFinish()} loading={finishing} style={[styles.btnHalf, styles.btnTerminar]} />;
+    if (aprobado) return <Button title={hayMas ? 'Siguiente →' : 'Terminar Lección'} onPress={() => onFinish()} loading={finishing} style={[styles.btnHalf, styles.btnTerminar]} />;
     return <Button title={fase === 'terminado' ? 'Reintentar' : 'Empezar'} onPress={empezar} style={[styles.btnHalf, styles.btnTerminar]} />;
   })();
-  const secundario = !aprobado && (puedeSaltear || sinMicrofono)
-    ? <Button title="Saltear (sin XP)" variant="secondary" onPress={() => onFinish({ omitida: true })} loading={finishing} style={styles.btnHalf} />
-    : onBack ? <Button title="Atrás" icono="volver" variant="secondary" onPress={onBack} style={styles.btnHalf} /> : null;
+  const secundario = (() => {
+    if (sinPuntaje && aprobado) return <Button title="Repetir" variant="secondary" onPress={empezar} style={styles.btnHalf} />;
+    if (!aprobado && (puedeSaltear || sinMicrofono)) {
+      return <Button title="Saltear (sin XP)" variant="secondary" onPress={() => onFinish({ omitida: true })} loading={finishing} style={styles.btnHalf} />;
+    }
+    return onBack ? <Button title="Atrás" icono="volver" variant="secondary" onPress={onBack} style={styles.btnHalf} /> : null;
+  })();
 
   return (
     <View style={styles.container}>
       <View style={styles.content}>
         <View style={styles.encabezado}>
           <Text style={styles.titulo} numberOfLines={1}>{ritmo.nombre}  •  {tempo}{ritmo.compas !== 4 ? `  •  ${ritmo.compas}/${ritmo.compas === 6 ? 8 : 4}` : ''}</Text>
-          {CLIC_DISPONIBLE ? (
+          {clicDisponible ? (
             <TouchableOpacity
               onPress={() => setQuiereSonido((s) => !s)}
               disabled={escuchando}
@@ -241,11 +251,13 @@ export function RitmoStep({ ritmo, onBack, onFinish, finishing, autoTerminar = f
         ) : (
           <Text style={[styles.estado, sinMicrofono && styles.estadoError]}>{estadoTexto}</Text>
         )}
-        {escuchando && !sinMicrofono ? <Escucha nivel={nivel} golpesDetectados={golpesDetectados} /> : null}
+        {escuchando && !sinMicrofono && !sinPuntaje ? <Escucha nivel={nivel} golpesDetectados={golpesDetectados} /> : null}
         {fase === 'listo' ? (
           <Text style={styles.aviso}>
-            👏 Aplaudí fuerte: la app cuenta los golpes de sonido, no las notas. Los sonidos suaves no cuentan.
-            {!CLIC_DISPONIBLE ? ' En iPhone el metrónomo es visual: seguí las luces (el 1 se prende en amarillo).' : ''}
+            {sinPuntaje
+              ? '🎸 En este ejercicio la app no escucha ni puntúa: seguí las luces y las flechas.'
+              : '👏 Aplaudí fuerte: la app cuenta los golpes de sonido, no las notas. Los sonidos suaves no cuentan.'}
+            {!clicDisponible ? ' En iPhone el metrónomo es visual: seguí las luces (el 1 se prende en amarillo).' : ''}
           </Text>
         ) : null}
       </View>

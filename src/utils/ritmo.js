@@ -11,6 +11,8 @@
 // - cuenta: compases de cuenta antes de empezar (solo clic, no se toca).
 // - clicQueDesaparece: el metrónomo se calla un compás de cada dos.
 // - aprobar: proporción de golpes a tiempo para aprobar.
+// - con: 'guitarra' si se toca con la guitarra (sin él se aplaude). Con guitarra y varios golpes por
+//   pulso es un rasgueo seguido: no se escucha ni se puntúa (ver `sinPuntaje`).
 
 const BPM_MIN = 30;
 const BPM_MAX = 240;
@@ -42,6 +44,8 @@ export function obtenerRitmo(leccion) {
     cuenta,
     clicQueDesaparece: p.clicQueDesaparece === true,
     aprobar: esNumero(p.aprobar, 0.1, 1) ? p.aprobar : APROBAR_POR_DEFECTO,
+    // El detector necesita silencio entre golpe y golpe: en un rasgueo seguido las cuerdas no lo dejan
+    sinPuntaje: p.con === 'guitarra' && subdivision > 1,
   };
 }
 

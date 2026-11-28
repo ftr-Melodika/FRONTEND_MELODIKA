@@ -141,7 +141,9 @@ export const OPCIONES_VELOCIDAD = [
 ];
 const COMPASES_A_TOCAR = 16; // La progresión se repite hasta llegar a unos 16 compases
 const PULSOS_POR_COMPAS = 4;
-const MS_MARGEN_ACORDE_MAX = 1500;
+// Un rasgueo tarda en reconocerse (el análisis mira ~340 ms de audio). El verde o rojo se llega a ver
+// igual: si todavía no se decidió, el acorde espera en el borde (ver RiffMastil)
+const MS_MARGEN_ACORDE_MAX = 1200;
 
 // Tocarla a tempo: un "riff" (ver utils/riff.js) donde cada nota es un acorde, con el nombre,
 // la forma, las notas que espera el detector y las cuerdas que ocupa en el mástil.
@@ -191,6 +193,20 @@ export function riffDeCancion(cancion, velocidad = VELOCIDADES.original) {
     capo: cancion.capo || 0,
     rasgueo: rasgueos.length === 1 ? textoDeRasgueo(rasgueos[0].patron) : null,
   };
+}
+
+// Un rasgueo válido: 8 corcheas o 16 semicorcheas de D, U, X o -, con "|" opcionales
+export const esRasgueo = (patron) => typeof patron === 'string' && /^[DUX\-|]+$/.test(patron) && [8, 16].includes(partesDelRasgueo(patron));
+
+// La canción con un mismo rasgueo en todos los compases (una clase puede pedir su propio rasgueo).
+// Un "|" que no sirve para la cantidad de acordes del compás se saca: el compás se reparte en partes iguales.
+export function conRasgueo(cancion, patron) {
+  if (!esRasgueo(patron)) return cancion;
+  const progresion = cancion.progresion.map((compas) => {
+    const sirveLaMarca = patron.split('|').length === acordesDeCompas(compas).length;
+    return { ...compas, rasgueo: patron.includes('|') && !sirveLaMarca ? patron.replace(/\|/g, '') : patron };
+  });
+  return { ...cancion, progresion };
 }
 
 // Busca por título o artista, sin importar tildes ni mayúsculas. `nivel` = 'Fácil' | 'Intermedia' | 'Difícil' | null.

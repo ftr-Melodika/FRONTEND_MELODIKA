@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { obtenerConsignas, armarNotasAlAzar, resolverNotasAlAzar } from './consignas.js';
+import { obtenerConsignas, armarNotasAlAzar, resolverNotasAlAzar, conFormaAprobada, hayFormaPrevia } from './consignas.js';
 
 const nota = { tipo: 'nota', posiciones: [{ cuerda: 1, traste: 3, dedo: 3 }] };
 const clase = (practica) => ({ id: 7, titulo: 'Clase', practica });
@@ -109,4 +109,45 @@ test('obtenerConsignas: si una nota no es del acorde, no se le agrega ninguna fo
 test('obtenerConsignas: sin acorde en ninguna consigna, queda como estaba', () => {
   const lista = obtenerConsignas(clase({ tipo: 'consignas', consignas: [{ tipo: 'secuencia', pasos: [paso(4, 0, 'Re')] }] }));
   assert.strictEqual(lista[0].practica.pasos[0].formaAcorde, undefined);
+});
+
+// Las formas de Fa del curso 10, como llegan del backend
+const pos = (cuerda, traste) => ({ cuerda, traste });
+const FA_MAJ7 = [pos(4, 3), pos(3, 2), pos(2, 1), pos(1, 0)];
+const FA_5 = [pos(5, 3), pos(4, 3), pos(3, 2), pos(2, 1), pos(1, 1)];
+const FA_6 = [pos(6, 1), pos(5, 3), pos(4, 3), pos(3, 2), pos(2, 1), pos(1, 1)];
+const claseDeFa = (id, orden, posiciones, estado, omitida = false) => ({
+  id, orden, estado, omitida, practica: { tipo: 'consignas', formaAprendida: { acorde: 'Fa', posiciones }, consignas: [] },
+});
+const cambiosConFa = {
+  id: '10.5', orden: 5, practica: { tipo: 'consignas', acordeSegunAprobado: 'Fa', consignas: [
+    { tipo: 'secuencia', pasos: [{ tipo: 'acorde', nombre: 'Do', posiciones: [pos(5, 3)] }, { tipo: 'acorde', nombre: 'Fa', posiciones: FA_MAJ7 }] },
+  ] },
+};
+const formaDelFa = (leccion) => leccion.practica.consignas[0].pasos[1].posiciones;
+
+test('conFormaAprobada: los cambios usan el Fa más avanzado que se aprobó', () => {
+  const hasta5 = [claseDeFa('10.1', 1, FA_MAJ7, 'completada'), claseDeFa('10.3', 3, FA_5, 'completada'), claseDeFa('10.4', 4, FA_6, 'disponible')];
+  assert.deepStrictEqual(formaDelFa(conFormaAprobada(cambiosConFa, hasta5)), FA_5);
+  const todas = [claseDeFa('10.4', 4, FA_6, 'completada'), claseDeFa('10.3', 3, FA_5, 'completada')];
+  assert.deepStrictEqual(formaDelFa(conFormaAprobada(cambiosConFa, todas)), FA_6);
+  // El Do no cambia
+  assert.deepStrictEqual(conFormaAprobada(cambiosConFa, todas).practica.consignas[0].pasos[0].posiciones, [pos(5, 3)]);
+});
+
+test('conFormaAprobada: una clase salteada no cuenta, y sin ninguna aprobada queda como venía', () => {
+  const salteada = [claseDeFa('10.3', 3, FA_5, 'completada'), claseDeFa('10.4', 4, FA_6, 'completada', true)];
+  assert.deepStrictEqual(formaDelFa(conFormaAprobada(cambiosConFa, salteada)), FA_5);
+  assert.strictEqual(conFormaAprobada(cambiosConFa, [claseDeFa('10.4', 4, FA_6, 'disponible')]), cambiosConFa);
+  assert.strictEqual(conFormaAprobada(cambiosConFa, undefined), cambiosConFa);
+  const sinMarca = { ...cambiosConFa, practica: { ...cambiosConFa.practica, acordeSegunAprobado: undefined } };
+  assert.strictEqual(conFormaAprobada(sinMarca, salteada), sinMarca);
+});
+
+test('hayFormaPrevia: si "No me sale", ¿hay un Fa aprobado antes para seguir?', () => {
+  const faCompleto = claseDeFa('10.4', 4, FA_6, 'disponible');
+  assert.strictEqual(hayFormaPrevia(faCompleto, [claseDeFa('10.3', 3, FA_5, 'completada'), faCompleto]), true);
+  assert.strictEqual(hayFormaPrevia(faCompleto, [claseDeFa('10.3', 3, FA_5, 'completada', true)]), false); // Salteada
+  assert.strictEqual(hayFormaPrevia(claseDeFa('10.1', 1, FA_MAJ7, 'disponible'), []), false);
+  assert.strictEqual(hayFormaPrevia({ id: 'x', practica: { tipo: 'secuencia' } }, []), false);
 });

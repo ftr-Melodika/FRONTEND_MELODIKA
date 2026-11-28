@@ -6,7 +6,7 @@ import { CANCIONES } from './canciones.fixture.js';
 import {
   acordesDeCancion, aprendizajeDeCancion, filtrarCanciones, formaDeAcorde, golpesDeRasgueo, nivelDeCancion, objetivoDeAcorde, partesDeCompas, cuentaDeRasgueo,
   rasgueosDeCancion, riffDeCancion, textoDeRasgueo, VELOCIDADES, generosDeCanciones, columnasDeCanciones,
-  seccionesDeCanciones, estrellasDeResultado, estrellasPorCancion,
+  seccionesDeCanciones, estrellasDeResultado, estrellasPorCancion, conRasgueo, esRasgueo,
 } from './canciones.js';
 import { midiDePosicion } from './deteccionSonido.js';
 import { armarRecorrido } from './riff.js';
@@ -219,4 +219,23 @@ test('estrellasPorCancion: acepta un objeto o una lista y descarta lo raro', () 
   assert.deepStrictEqual(estrellasPorCancion({ sera: 2, creep: '3', flaca: 0, otra: 7 }), { sera: 2, creep: 3 });
   assert.deepStrictEqual(estrellasPorCancion([{ cancionId: 'sera', estrellas: 1 }, { cancionId: 'x', estrellas: null }, null]), { sera: 1 });
   assert.deepStrictEqual(estrellasPorCancion(null), {});
+});
+
+test('conRasgueo: la clase pone su rasgueo en todos los compases', () => {
+  const cancion = { progresion: [{ acordes: 'G', rasgueo: 'D-DU-UDU' }, { acordes: 'Em C', rasgueo: 'DD|UUDDDU' }] };
+  const nueva = conRasgueo(cancion, 'D-DU-UD-');
+  assert.deepStrictEqual(nueva.progresion.map((c) => c.rasgueo), ['D-DU-UD-', 'D-DU-UD-']);
+  assert.strictEqual(cancion.progresion[0].rasgueo, 'D-DU-UDU'); // No cambia la original
+  // Una marca de cambio que no sirve para un compás de un acorde se saca
+  assert.strictEqual(conRasgueo(cancion, 'DD|UUDDDU').progresion[0].rasgueo, 'DDUUDDDU');
+  assert.strictEqual(conRasgueo(cancion, 'DD|UUDDDU').progresion[1].rasgueo, 'DD|UUDDDU');
+});
+
+test('esRasgueo: solo 8 o 16 partes de D, U, X o -', () => {
+  assert.ok(esRasgueo('D-------'));
+  assert.ok(esRasgueo('D-D-UUDD|D-D-UUDD'));
+  assert.ok(!esRasgueo('D-DU'));
+  assert.ok(!esRasgueo('D-DU-UDZ'));
+  assert.ok(!esRasgueo(null));
+  assert.strictEqual(conRasgueo({ progresion: [] }, 'mal').progresion.length, 0);
 });

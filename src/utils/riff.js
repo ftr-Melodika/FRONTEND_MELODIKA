@@ -16,7 +16,7 @@ export const APROBAR = 0.75;
 // Una nota cuenta si suena desde un poco antes de llegar a la línea hasta un rato después:
 // el detector tarda en reconocerla (analiza cada 150 ms una ventana de ~340 ms de audio)
 export const MS_ANTES = 150;
-export const MS_DESPUES = 550;
+export const MS_DESPUES = 500;
 
 // Cuándo se frena y vuelve atrás: 3 errores seguidos, o 4 entre las últimas 6 notas
 const ERRORES_SEGUIDOS = 3;

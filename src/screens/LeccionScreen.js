@@ -3,6 +3,7 @@ import { useState, useContext, useMemo, useRef, useEffect } from 'react';
 import { View, StyleSheet, Alert, Pressable, Text, BackHandler } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from '../components/Background';
+import { Button } from '../components/Button';
 
 import { LeccionSidebar } from '../components/leccion/LeccionSideBar';
 import { VideoStep } from '../components/leccion/VideoStep';
@@ -22,7 +23,7 @@ import { leccionesService } from '../services/leccionesService';
 import { obtenerSecuencia } from '../utils/deteccionSonido';
 import { obtenerAfinacion, obtenerCancion, obtenerQuiz } from '../utils/actividades';
 import { obtenerRitmo } from '../utils/ritmo';
-import { armarNotasAlAzar, obtenerConsignas } from '../utils/consignas';
+import { armarNotasAlAzar, conFormaAprobada, hayFormaPrevia, obtenerConsignas } from '../utils/consignas';
 import { usaVistaInmersiva } from '../utils/vistaInmersiva';
 import { useRuidoAmbiente } from '../hooks/useRuidoAmbiente';
 
@@ -52,7 +53,11 @@ function armarPasos(leccion) {
 }
 
 export function LeccionScreen({ route, navigation }) {
-  const leccion = route.params?.leccion || {};
+  // La lección siguiente del mismo curso (Home pasa la lista), para seguir sin volver al mapa
+  const lecciones = route.params?.lecciones || [];
+  const leccionOriginal = route.params?.leccion || {};
+  // Una clase de cambios puede usar la forma de un acorde que el alumno ya aprobó (ver conFormaAprobada)
+  const leccion = useMemo(() => conFormaAprobada(leccionOriginal, lecciones), [leccionOriginal, lecciones]);
   const cursoId = route.params?.cursoId ?? leccion.cursoId;
 
   const pasos = useMemo(() => armarPasos(leccion), [leccion]);
@@ -67,9 +72,9 @@ export function LeccionScreen({ route, navigation }) {
   // Sube cada vez que se toca Reiniciar: PracticeStep vuelve a empezar la consigna en la que estaba
   const [reinicios, setReinicios] = useState(0);
   const [fin, setFin] = useState(null); // { titulo, mensaje, icono, cursoCompletado } al terminar
+  // Cómo quedó esta lección, para pasarle la lista al día a la siguiente (null = no cambió)
+  const estadoAlTerminar = useRef(null);
 
-  // La lección siguiente del mismo curso (Home pasa la lista), para seguir sin volver al mapa
-  const lecciones = route.params?.lecciones || [];
   const siguiente = lecciones[lecciones.findIndex((l) => l.id === leccion.id) + 1] || null;
 
   const { perfil, parchearPerfil } = useContext(AuthContext);
@@ -119,7 +124,8 @@ export function LeccionScreen({ route, navigation }) {
   // 3) actualizamos el perfil en memoria y 4) mostramos el cierre, con el botón para seguir.
   // El frontend NO decide si la racha sube: solo obedece lo que devuelve el backend.
   // Si el alumno salteó la detección (omitida) no suma XP ni sostiene la racha.
-  const handleTerminar = async ({ omitida = false } = {}) => {
+  // `noMeSale`: se salteó con el botón "No me sale" (clases con practica.noMeSale), que tiene su propio cierre
+  const handleTerminar = async ({ omitida = false, noMeSale = false } = {}) => {
     if (finishing || terminandoRef.current) return;
     terminandoRef.current = true;
     setPausado(false);
@@ -166,8 +172,15 @@ export function LeccionScreen({ route, navigation }) {
     }
 
     setFinishing(false);
+    // Pedir saltear una lección ya completada no la cambia
+    estadoAlTerminar.current = quedoOmitida ? { estado: 'completada', omitida: true } : omitida ? null : { estado: 'completada', omitida: false };
 
-    if (quedoOmitida) {
+    if (quedoOmitida && noMeSale) {
+      const sigue = hayFormaPrevia(leccion, lecciones)
+        ? `Seguís con el ${leccion.practica.formaAprendida.acorde} que ya te sale`
+        : 'Seguís con el curso';
+      setFin({ titulo: '¡Tranqui!', icono: 'adelante', mensaje: `Esta forma lleva práctica. ${sigue}, y cuando quieras volvé a intentarla para ganar el XP.` });
+    } else if (quedoOmitida) {
       setFin({ titulo: 'Lección salteada', icono: 'adelante', mensaje: 'No sumó XP, pero si volvés y la tocás bien lo ganás.' });
     } else if (yaCompletada) {
       setFin({ titulo: '¡Bien repasado!', icono: 'check', mensaje: 'Ya habías completado esta lección, así que no suma XP de nuevo.' });
@@ -180,9 +193,12 @@ export function LeccionScreen({ route, navigation }) {
 
   // Reemplaza la pantalla: "Atrás" vuelve al curso, no a la lección anterior
   const irASiguiente = () => {
+    const cambio = estadoAlTerminar.current;
     navigation.replace('Leccion', {
       ...route.params,
       leccion: siguiente,
+      // La lista que se trajo de Home no sabe que esta lección se acaba de completar
+      lecciones: cambio ? lecciones.map((l) => (l.id === leccion.id ? { ...l, ...cambio } : l)) : lecciones,
       cursoYaCompletado: !!route.params?.cursoYaCompletado || !!fin?.cursoCompletado,
     });
   };
@@ -221,6 +237,18 @@ export function LeccionScreen({ route, navigation }) {
     );
   }
 
+  // Las clases de una forma difícil (practica.noMeSale) se pueden saltear a la vista con "No me sale"
+  const botonNoMeSale = leccion.practica?.noMeSale === true && !pausado ? (
+    <Button
+      title="No me sale"
+      variant="secondary"
+      onPress={() => handleTerminar({ omitida: true, noMeSale: true })}
+      loading={finishing}
+      style={[styles.noMeSale, { left: Math.max(insets.left, 15) }]}
+      textStyle={styles.noMeSaleTexto}
+    />
+  ) : null;
+
   if (jugandoInmersiva) {
     const instruccionCorta = instruccionConsigna || leccion.instrucciones?.[indice] || null;
     return (
@@ -252,6 +280,7 @@ export function LeccionScreen({ route, navigation }) {
               <View style={styles.barraPausa} />
             </View>
           </Pressable>
+          {botonNoMeSale}
           {pausado ? (
             <MenuPausa
               onReanudar={() => setPausado(false)}
@@ -324,6 +353,9 @@ const styles = StyleSheet.create({
   tituloInmersivo: { color: '#fff', fontSize: 20, fontFamily: FUENTE_TITULO, fontWeight: 'bold', textAlign: 'center' },
   instruccionInmersiva: { color: 'rgba(255,255,255,0.8)', fontSize: 13, textAlign: 'center' },
   zonaInmersiva: { flex: 1, justifyContent: 'center' },
+  // Abajo a la izquierda, fuera de la zona que abre la pausa
+  noMeSale: { position: 'absolute', bottom: 12, width: 'auto', minHeight: 40, paddingVertical: 8, paddingHorizontal: 16, marginVertical: 0 },
+  noMeSaleTexto: { fontSize: 14 },
   pistaPausa: { position: 'absolute', top: 14, flexDirection: 'row', gap: 3, opacity: 0.35 },
   barraPausa: { width: 4, height: 14, borderRadius: 2, backgroundColor: '#fff' },
 });

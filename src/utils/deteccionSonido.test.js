@@ -8,6 +8,7 @@ import {
   crearDetector, crearMedidorRuido,
   crearVerificador,
   encontrarFundamentales,
+  analizarPicos,
   midiAFrecuencia,
   midiDePosicion,
   nombreDeMidi,
@@ -25,6 +26,8 @@ const FORMAS = {
   Lam: [[5, 0], [4, 2], [3, 2], [2, 1], [1, 0]],
   Mim: [[6, 0], [5, 2], [4, 2], [3, 0], [2, 0], [1, 0]],
   Rem: [[4, 0], [3, 2], [2, 3], [1, 1]],
+  // El Fa#4 de la 1ra cuerda cae justo en el 3er armónico del Si2 de la 5ta
+  Si7: [[5, 2], [4, 1], [3, 2], [2, 0], [1, 2]],
 };
 const midisDe = (forma) => forma.map(([c, t]) => midiDePosicion(c, t));
 
@@ -75,7 +78,12 @@ for (const [sr, factor] of [[48000, 4], [44100, 3]]) {
     const potencias = calcularPotencias(reducirBloque(sintetizar(midisSonando, sr, 4096 * factor, opciones), factor));
     return encontrarFundamentales(potencias, sr / factor / 4096);
   };
-  const compararEn = (midisSonando, midisEsperados, opciones) => compararAcorde(fundamentalesDe(midisSonando, opciones), midisEsperados);
+  // Como en la app: también se le pasan los picos descartados como armónicos
+  const compararEn = (midisSonando, midisEsperados, opciones) => {
+    const potencias = calcularPotencias(reducirBloque(sintetizar(midisSonando, sr, 4096 * factor, opciones), factor));
+    const { fundamentales, armonicos } = analizarPicos(potencias, sr / factor / 4096);
+    return compararAcorde(fundamentales, midisEsperados, fundamentales, armonicos);
+  };
 
   test(`reconoce los acordes de cada forma (${sr} Hz)`, () => {
     for (const [nombre, forma] of Object.entries(FORMAS)) {

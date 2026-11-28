@@ -20,7 +20,10 @@ const MS_RETOMAR_PAUSA = 1500;
 const MS_AVISO_RETROCESO = 1300; // Lo que se ve el aviso "volvamos" antes de retomar
 const MS_RELOJ = 30;
 const MS_CAMBIO_MICROFONO = 400; // Al volver de practicar, deja que la práctica suelte el micrófono
-const LECTURAS_RECIENTES = 4; // Un rasgueo hace sonar las cuerdas de a una: se juntan las últimas lecturas
+// Un rasgueo hace sonar las cuerdas de a una: se juntan las lecturas de los últimos ~600 ms
+// (el detector rápido lee cada 75 ms)
+const LECTURAS_RECIENTES = 8;
+const juntar = (lecturas, campo) => lecturas.flatMap((l) => l[campo]);
 
 // fase: 'listo' | 'preparando' (abriendo el micrófono) | 'tocando' | 'retrocediendo'
 //   | 'practicando' (frenado: se practica `practica.nota` aparte, con su propio micrófono)
@@ -46,7 +49,7 @@ export function useRiff(riff) {
   const esperando = useRef(false); // Frenado en la primera nota (ver esperaLaPrimera): el reloj no corre
   const recientes = useRef([]);
   const practicaActual = useRef(null); // Lo mismo que `practica`, para no depender del render
-  const esperaVolver = useRef(null); // El regreso de la práctica, por si se para antes
+  const esperaVolver = useRef(null); // El regreso de la práctica o de volver atrás, por si se para antes
   const desdePendiente = useRef(null); // Desde dónde arranca cuando el micrófono esté listo
   const retomarEn = useRef(null); // Desde dónde sigue al reanudar una pausa (ms del recorrido)
   const errores = useRef({}); // Por acorde o nota (ver claveDeNota)
@@ -57,7 +60,7 @@ export function useRiff(riff) {
   const publicar = () => setResultados([...marcas.current]);
 
   const suena = (nota, lectura) => (nota.tipo === 'acorde'
-    ? compararAcorde(lectura.fundamentales, nota.midis, recientes.current.flat()).correcta
+    ? compararAcorde(lectura.fundamentales, nota.midis, juntar(recientes.current, 'fundamentales'), juntar(recientes.current, 'armonicos')).correcta
     : compararNota(lectura.fundamentales, nota.midi).correcta);
 
   const procesarBuffer = ({ data, sampleRate, channels }) => {
@@ -73,7 +76,7 @@ export function useRiff(riff) {
 
     const lectura = detector.current.agregarBuffer(crudo, canales, sampleRate, ahora);
     if (!lectura) return;
-    recientes.current.push(lectura.fundamentales || []);
+    recientes.current.push({ fundamentales: lectura.fundamentales || [], armonicos: lectura.armonicos || [] });
     if (recientes.current.length > LECTURAS_RECIENTES) recientes.current.shift();
     if (!enMarcha.current || !lectura.fundamentales?.length) return;
 
@@ -115,7 +118,7 @@ export function useRiff(riff) {
   const preparar = (desde) => {
     // El objetivo del detector no importa: se usan las notas oídas (fundamentales) de cada lectura
     const primera = recorrido.notas[0];
-    detector.current = crearDetector({ tipo: 'nota', nombre: '', posiciones: [], midis: [primera.midi ?? primera.midis[0]] }, { ruido: ruidoMedido() });
+    detector.current = crearDetector({ tipo: 'nota', nombre: '', posiciones: [], midis: [primera.midi ?? primera.midis[0]] }, { ruido: ruidoMedido(), rapido: true });
     recientes.current = [];
     muestras.current = 0;
     desfase.current = null;
@@ -210,13 +213,16 @@ export function useRiff(riff) {
         publicar();
         const tropiezo = decidirTropiezo(recorrido.notas, marcas.current, nuevosErrores, errores.current, retrocesosPorClave.current);
         if (tropiezo) {
-          // Se borran los resultados desde ahí: esas notas se vuelven a tocar
           const volverA = tropiezo.desde;
+          // Desde ahí se vuelve a tocar: se borran los resultados
+          const borrarDesdeAhi = () => {
+            for (let i = volverA; i < marcas.current.length; i++) marcas.current[i] = null;
+            publicar();
+          };
           enMarcha.current = false;
-          for (let i = volverA; i < marcas.current.length; i++) marcas.current[i] = null;
-          publicar();
           setTramo({ desde: t, inicio: null }); // Quieto donde quedó
           if (tropiezo.accion === 'practicar') {
+            borrarDesdeAhi();
             // Se suelta el micrófono para que lo use la práctica
             detector.current = null;
             reloj.current = null;
@@ -227,8 +233,11 @@ export function useRiff(riff) {
           }
           setRetrocesos((r) => r + 1);
           setFase('retrocediendo');
-          setTimeout(() => {
-            if (reloj.current) arrancarDesde(recorrido.notas[volverA].t - MS_ENTRADA_RETOMAR);
+          esperaVolver.current = setTimeout(() => {
+            // Los rojos quedan a la vista mientras dura el aviso y se limpian al retomar
+            if (!reloj.current) return;
+            borrarDesdeAhi();
+            arrancarDesde(recorrido.notas[volverA].t - MS_ENTRADA_RETOMAR);
           }, MS_AVISO_RETROCESO);
           return;
         }

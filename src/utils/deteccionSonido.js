@@ -14,6 +14,10 @@ export const NIVEL_MINIMO = 0.0005; // Por debajo de este volumen lo tomamos com
 const FRECUENCIA_TRABAJO = 12000;
 const VENTANA = 4096;
 const MS_ENTRE_ANALISIS = 150;
+// En el riff y las canciones se analiza el doble de seguido: el acorde tiene que reconocerse antes
+// de que salga del mástil. Lo que se cuenta en lecturas se duplica para cubrir el mismo tiempo.
+const MS_ENTRE_ANALISIS_RAPIDO = 75;
+const LECTURAS_POR_ANALISIS_NORMAL = MS_ENTRE_ANALISIS / MS_ENTRE_ANALISIS_RAPIDO;
 const FRECUENCIA_MIN = 70;
 const FRECUENCIA_MAX = 1400;
 
@@ -319,6 +323,14 @@ function esArmonicoDe(pico, grave) {
 // notas suena más fuerte sirve la fuerza: el micrófono del celular capta poco la base de las
 // cuerdas graves, y por su pico solo parecerían más débiles de lo que son.
 export function encontrarFundamentales(potencias, hzPorBin, ruido = null) {
+  return analizarPicos(potencias, hzPorBin, ruido).fundamentales;
+}
+
+// Lo mismo que encontrarFundamentales, más los picos que se descartaron por ser armónicos
+// ({ frecuencia, midi, potencia }, con la potencia en la misma escala). En un acorde, una cuerda
+// puede sonar justo donde cae el armónico de otra (en el B7, el Fa#4 de la 1ra es el 3er armónico
+// del Si2 de la 5ta): compararAcorde la busca ahí.
+export function analizarPicos(potencias, hzPorBin, ruido = null) {
   const binMin = Math.max(1, Math.floor(FRECUENCIA_MIN / hzPorBin));
   const binMax = Math.min(potencias.length - 2, Math.ceil(FRECUENCIA_MAX / hzPorBin));
 
@@ -330,7 +342,7 @@ export function encontrarFundamentales(potencias, hzPorBin, ruido = null) {
     limpias[i] = potencias[i] - nivelRuido;
     if (limpias[i] > maxima) maxima = limpias[i];
   }
-  if (maxima === 0) return [];
+  if (maxima === 0) return { fundamentales: [], armonicos: [] };
 
   const picos = [];
   for (let i = binMin; i <= binMax; i++) {
@@ -359,12 +371,15 @@ export function encontrarFundamentales(potencias, hzPorBin, ruido = null) {
   }
   const mayor = fundamentales.reduce((max, p) => Math.max(max, p.potencia), 0);
   const mayorFuerza = fundamentales.reduce((max, p) => Math.max(max, p.fuerza), 0);
-  return fundamentales.map((p) => ({
-    frecuencia: p.frecuencia,
-    midi: frecuenciaAMidi(p.frecuencia),
-    potencia: p.potencia / mayor,
-    fuerza: p.fuerza / mayorFuerza,
-  }));
+  return {
+    fundamentales: fundamentales.map((p) => ({
+      frecuencia: p.frecuencia,
+      midi: frecuenciaAMidi(p.frecuencia),
+      potencia: p.potencia / mayor,
+      fuerza: p.fuerza / mayorFuerza,
+    })),
+    armonicos: armonicos.map((p) => ({ frecuencia: p.frecuencia, midi: frecuenciaAMidi(p.frecuencia), potencia: p.potencia / mayor })),
+  };
 }
 
 const coincide = (frecuencia, objetivo) => Math.abs(1200 * Math.log2(frecuencia / objetivo)) <= TOLERANCIA_ARMONICO_CENTS;
@@ -466,7 +481,10 @@ export function compararNota(fundamentalesOidas, midiEsperado) {
 // Sol4 y Re5, y ese Re no es una nota de más en un Do.
 // Cada nota del acorde tiene que sonar afinada (a menos de TOLERANCIA_ACORDE_CENTS): si solo se
 // oye corrida va a `desafinadas` y el acorde no aprueba.
-export function compararAcorde(fundamentales, midis, recientes = fundamentales) {
+// `armonicosRecientes`: los picos descartados como armónicos (ver analizarPicos). Una nota del
+// acorde que suena justo donde cae el armónico de otra cuerda cuenta si está en esa misma octava:
+// el 3er armónico de un Do3 es Sol4, así que no reemplaza al Sol3 de un Do.
+export function compararAcorde(fundamentales, midis, recientes = fundamentales, armonicosRecientes = []) {
   const frecuenciasEsperadas = midis.map(midiAFrecuencia);
   const esArmonicoDelAcorde = (f) =>
     frecuenciasEsperadas.some((base) => ARMONICOS_DEL_ACORDE.some((j) => coincide(f.frecuencia, base * j)));
@@ -483,10 +501,14 @@ export function compararAcorde(fundamentales, midis, recientes = fundamentales) 
   const oidas = potenciasPorNota(recientes);
   const oidasAfinadas = potenciasPorNota(recientes.filter(afinada));
 
+  const tapadaPorArmonico = (clase) => midis.some((midi) => claseDeMidi(midi) === clase && armonicosRecientes.some(
+    (a) => a.potencia >= UMBRAL_PRESENTE && Math.abs(a.midi - midi) * 100 <= TOLERANCIA_ACORDE_CENTS,
+  ));
+
   const esperadas = [...new Set(midis.map(claseDeMidi))];
-  const faltantes = esperadas.filter((clase) => oidas[clase] < UMBRAL_PRESENTE).map((clase) => NOTAS[clase]);
+  const faltantes = esperadas.filter((clase) => oidas[clase] < UMBRAL_PRESENTE && !tapadaPorArmonico(clase)).map((clase) => NOTAS[clase]);
   const desafinadas = esperadas
-    .filter((clase) => oidas[clase] >= UMBRAL_PRESENTE && oidasAfinadas[clase] < UMBRAL_PRESENTE)
+    .filter((clase) => oidas[clase] >= UMBRAL_PRESENTE && oidasAfinadas[clase] < UMBRAL_PRESENTE && !tapadaPorArmonico(clase))
     .map((clase) => NOTAS[clase]);
   const sobrantes = NOTAS.filter((_, clase) => !esperadas.includes(clase) && actuales[clase] >= UMBRAL_SOBRANTE);
   const correcta = fundamentales.length > 0 && faltantes.length === 0 && desafinadas.length === 0 && sobrantes.length === 0;
@@ -520,7 +542,7 @@ export function crearVerificador(msParaAprobar = MS_PARA_APROBAR, msDeGracia = M
 
 // Junta los buffers del micrófono y, cada cierto tiempo, entrega la ventana de audio a analizar.
 // agregar devuelve null si todavía no toca, o { nivel, potencias, factor }.
-function crearVentana() {
+function crearVentana(msEntreAnalisis = MS_ENTRE_ANALISIS) {
   let anillo = null;
   let ordenadas = null; // Se reusan en cada análisis: crear arreglos de 16.000 muestras cada 150 ms pesa
   let reducidas = null;
@@ -548,7 +570,7 @@ function crearVentana() {
         posicion = (posicion + 1) % tamano;
       }
       llenas = Math.min(tamano, llenas + cantidad);
-      if (llenas < tamano || ahora - ultimoAnalisis < MS_ENTRE_ANALISIS) return null;
+      if (llenas < tamano || ahora - ultimoAnalisis < msEntreAnalisis) return null;
       ultimoAnalisis = ahora;
 
       // Ordenamos el anillo: lo más viejo primero
@@ -602,16 +624,22 @@ export function crearMedidorRuido({ ruido = null } = {}) {
 // cambiarObjetivo pasa a otra nota.
 // `ruido` (opcional, de crearMedidorRuido) es el ruido del lugar, que se descuenta de lo que suena.
 // Sin él no se descuenta nada: no se mide acá, porque lo primero que suena puede ser la guitarra.
-export function crearDetector(objetivoInicial, { ruido = null } = {}) {
+// Con `rapido` analiza cada MS_ENTRE_ANALISIS_RAPIDO (para el riff); el ruido del lugar se sigue
+// aprendiendo al mismo ritmo de siempre.
+export function crearDetector(objetivoInicial, { ruido = null, rapido = false } = {}) {
+  const lecturasPorAnalisis = rapido ? LECTURAS_POR_ANALISIS_NORMAL : 1;
+  const memoriaAcorde = LECTURAS_MEMORIA_ACORDE * lecturasPorAnalisis;
+  let lecturas = 0;
   let objetivo = objetivoInicial;
   let esAcorde = objetivo.tipo === 'acorde';
   let verificador = crearVerificador();
   const lugar = crearRuidoDelLugar(ruido);
-  const ventana = crearVentana();
+  const ventana = crearVentana(rapido ? MS_ENTRE_ANALISIS_RAPIDO : MS_ENTRE_ANALISIS);
   let aprobado = false;
   let ultimaClave = null;
   let repeticiones = 0;
   const recientes = [];
+  const armonicosRecientes = [];
 
   return {
     cambiarObjetivo(nuevo) {
@@ -622,6 +650,7 @@ export function crearDetector(objetivoInicial, { ruido = null } = {}) {
       ultimaClave = null;
       repeticiones = 0;
       recientes.length = 0;
+      armonicosRecientes.length = 0;
     },
 
     agregarBuffer(entrada, canales, sampleRate, ahora) {
@@ -632,16 +661,20 @@ export function crearDetector(objetivoInicial, { ruido = null } = {}) {
 
       const conRuido = lugar.perfil.listo(potencias.length);
       const hzPorBin = sampleRate / factor / VENTANA;
-      const fundamentales = nivel >= NIVEL_MINIMO
-        ? encontrarFundamentales(potencias, hzPorBin, conRuido ? lugar.perfil.potencias() : null)
-        : [];
-      if (conRuido) lugar.perfil.agregar(potencias); // Después de analizar: la nota actual no debe contar como ruido
+      const { fundamentales, armonicos } = nivel >= NIVEL_MINIMO
+        ? analizarPicos(potencias, hzPorBin, conRuido ? lugar.perfil.potencias() : null)
+        : { fundamentales: [], armonicos: [] };
+      // Después de analizar: la nota actual no debe contar como ruido
+      lecturas += 1;
+      if (conRuido && lecturas % lecturasPorAnalisis === 0) lugar.perfil.agregar(potencias);
 
       recientes.push(fundamentales);
-      if (recientes.length > LECTURAS_MEMORIA_ACORDE) recientes.shift();
+      if (recientes.length > memoriaAcorde) recientes.shift();
+      armonicosRecientes.push(armonicos);
+      if (armonicosRecientes.length > memoriaAcorde) armonicosRecientes.shift();
 
       const comparacion = esAcorde
-        ? compararAcorde(fundamentales, objetivo.midis, recientes.flat())
+        ? compararAcorde(fundamentales, objetivo.midis, recientes.flat(), armonicosRecientes.flat())
         : compararNota(fundamentales, objetivo.midis[0]);
       if (verificador.agregar(comparacion.correcta, ahora)) aprobado = true;
 
@@ -658,6 +691,7 @@ export function crearDetector(objetivoInicial, { ruido = null } = {}) {
         oidas: fundamentales.map((f) => nombreDeMidi(f.midi)),
         // Las notas oídas, para comparar contra otra nota que la del objetivo (el riff en movimiento)
         fundamentales,
+        armonicos,
       };
     },
   };

@@ -53,6 +53,47 @@ export function obtenerConsignas(leccion) {
   return consignas.length > 0 ? consignas : null;
 }
 
+// Una clase de cambios con `practica.acordeSegunAprobado` (ej. 'Fa') usa la forma de ese acorde más
+// avanzada que el alumno aprobó: la `formaAprendida` de la clase completada (no salteada) de mayor
+// orden entre `lecciones` (las del curso, ya pasadas por mapearLeccion). Cambia las posiciones de
+// los pasos de acorde con ese nombre. Si no aprobó ninguna, queda la que trae la clase.
+const formaAprobada = (leccion, nombre) => {
+  const forma = leccion?.practica?.formaAprendida;
+  return leccion?.estado === 'completada' && !leccion.omitida && forma?.acorde === nombre && Array.isArray(forma.posiciones) && forma.posiciones.length > 0;
+};
+
+// La clase aprobada de mayor orden que enseña una forma de `nombre` (sin contar `excluirId`), o null
+function ultimaFormaAprobada(nombre, lecciones, excluirId) {
+  if (!Array.isArray(lecciones)) return null;
+  return lecciones
+    .filter((l) => l?.id !== excluirId && formaAprobada(l, nombre))
+    .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))
+    .pop() ?? null;
+}
+
+// En una clase con `practica.noMeSale` ("No me sale" la saltea): ¿ya se aprobó otra forma de ese
+// acorde antes? Así el cierre puede decir que se sigue con la que ya sale.
+export function hayFormaPrevia(leccion, lecciones = []) {
+  const nombre = leccion?.practica?.formaAprendida?.acorde;
+  const previa = typeof nombre === 'string' ? ultimaFormaAprobada(nombre, lecciones, leccion.id) : null;
+  return !!previa && (previa.orden ?? 0) < (leccion.orden ?? 0);
+}
+
+export function conFormaAprobada(leccion, lecciones = []) {
+  const nombre = leccion?.practica?.acordeSegunAprobado;
+  if (typeof nombre !== 'string' || !nombre.trim()) return leccion;
+  const elegida = ultimaFormaAprobada(nombre, lecciones, leccion.id);
+  if (!elegida) return leccion;
+  const posiciones = elegida.practica.formaAprendida.posiciones;
+  const conForma = (practica) => (practica?.tipo === 'secuencia' && Array.isArray(practica.pasos)
+    ? { ...practica, pasos: practica.pasos.map((paso) => (paso?.tipo === 'acorde' && paso.nombre === nombre ? { ...paso, posiciones } : paso)) }
+    : practica);
+  const practica = leccion.practica.tipo === 'consignas' && Array.isArray(leccion.practica.consignas)
+    ? { ...leccion.practica, consignas: leccion.practica.consignas.map(conForma) }
+    : conForma(leccion.practica);
+  return { ...leccion, practica };
+}
+
 // Lista de enteros únicos dentro de [minimo, maximo], o null si no queda ninguno
 function enteros(valor, minimo, maximo) {
   if (!Array.isArray(valor)) return null;

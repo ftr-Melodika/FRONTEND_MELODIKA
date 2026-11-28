@@ -140,6 +140,17 @@ export function acordesDeContexto(secuencia) {
 // cuerdas son pasos adentro de ella); cada nota suelta o acorde solo es una consigna.
 // Devuelve [{ desde, hasta }] con los índices de `secuencia` (hasta incluido), en orden.
 // `contextos` (opcional) es el resultado de acordesDeContexto(secuencia), si ya se calculó.
+// ¿La consigna `i` es un acorde y la siguiente es el mismo acorde? (tocarlo varias veces seguidas)
+const posicionesIguales = (a, b) => {
+  const clave = (posiciones) => posiciones.map((p) => `${Number(p.cuerda)}-${Number(p.traste)}`).sort().join(',');
+  return Array.isArray(a) && Array.isArray(b) && clave(a) === clave(b);
+};
+export function repiteAcorde(secuencia, i) {
+  const actual = secuencia[i];
+  const siguiente = secuencia[i + 1];
+  return actual?.tipo === 'acorde' && siguiente?.tipo === 'acorde' && posicionesIguales(actual.posiciones, siguiente.posiciones);
+}
+
 export function agruparConsignas(secuencia, contextos = acordesDeContexto(secuencia)) {
   const grupos = [];
   let desde = 0;

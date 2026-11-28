@@ -32,7 +32,7 @@ function PracticaLibre({ onBack, onFinish, finishing, leccion }) {
 }
 
 // Una sola práctica: un quiz, afinar la guitarra, un ritmo, una canción o tocar una o varias notas
-function PracticaUnica({ onBack, onFinish, finishing, leccion: leccionOriginal }) {
+function PracticaUnica({ onBack, onFinish, finishing, hayMas, leccion: leccionOriginal }) {
   // Las notas al azar se arman una vez, al entrar a la práctica
   const leccion = useMemo(() => resolverNotasAlAzar(leccionOriginal), [leccionOriginal]);
   const quiz = useMemo(() => obtenerQuiz(leccion), [leccion]);
@@ -47,8 +47,8 @@ function PracticaUnica({ onBack, onFinish, finishing, leccion: leccionOriginal }
 
   const cancion = useMemo(() => obtenerCancion(leccion), [leccion]);
 
-  if (cancion) return <CancionStep cancionId={cancion.cancionId} fase={cancion.fase} bpm={cancion.bpm} escalon={cancion.escalon} onBack={onBack} onFinish={onFinish} finishing={finishing} />;
-  if (ritmo) return <RitmoStep ritmo={ritmo} onBack={onBack} onFinish={onFinish} finishing={finishing} autoTerminar />;
+  if (cancion) return <CancionStep cancionId={cancion.cancionId} fase={cancion.fase} bpm={cancion.bpm} rasgueo={cancion.rasgueo} escalon={cancion.escalon} onBack={onBack} onFinish={onFinish} finishing={finishing} />;
+  if (ritmo) return <RitmoStep ritmo={ritmo} onBack={onBack} onFinish={onFinish} finishing={finishing} hayMas={hayMas} autoTerminar />;
   if (quiz) return <QuizStep quiz={quiz} onBack={onBack} onFinish={onFinish} finishing={finishing} autoTerminar />;
   if (afinacion) return <AfinacionStep afinacion={afinacion} onBack={onBack} onFinish={onFinish} finishing={finishing} autoTerminar />;
   // Se separan porque el hook del micrófono solo debe existir si hay algo que detectar

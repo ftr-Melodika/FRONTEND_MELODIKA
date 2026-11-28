@@ -7,6 +7,9 @@ import { ruidoMedido } from '../utils/ruidoAmbiente';
 
 // Lo que la pantalla muestra de una lectura. Si no cambió, no hace falta volver a dibujar:
 // llega una lectura cada 150 ms y redibujar todo (mástil incluido) pesa en un celular lento.
+// Con `esperarSilencio` no aprueba nada: avisa `callado` cuando la guitarra lleva este rato sin sonar
+const MS_SILENCIO = 300;
+
 const claveVisible = (l) =>
   l ? [l.hayNota, l.correcta, l.aprobado, l.notaDetectada, l.registro, l.afinacion, l.faltantes?.join(), l.sobrantes?.join(), l.desafinadas?.join()].join('|') : '';
 
@@ -14,9 +17,16 @@ const claveVisible = (l) =>
 // lectura: última evaluación, ver crearDetector
 // Con seguirAlAprobar el micrófono no se corta al acertar: sirve para encadenar notas
 // sin esperar a que el micrófono vuelva a arrancar.
-export function useDeteccionPractica(objetivo, activo = true, { seguirAlAprobar = false } = {}) {
+// Con esperarSilencio (entre dos veces del mismo acorde) solo se escucha si la guitarra se calló;
+// al volver a false se empieza de cero, así el acorde que siguió sonando no aprueba el siguiente.
+export function useDeteccionPractica(objetivo, activo = true, { seguirAlAprobar = false, esperarSilencio = false } = {}) {
   const [lectura, setLectura] = useState(null);
   const [aprobado, setAprobado] = useState(false);
+  const [callado, setCallado] = useState(false);
+  const esperando = useRef(esperarSilencio);
+  esperando.current = esperarSilencio;
+  const silencioDesde = useRef(null);
+  const calladoActual = useRef(false);
 
   // Cambia decenas de veces por segundo: no debe provocar renders
   const detector = useRef(null);
@@ -26,6 +36,17 @@ export function useDeteccionPractica(objetivo, activo = true, { seguirAlAprobar 
     if (!detector.current) return;
     const resultado = detector.current.agregarBuffer(new Float32Array(data), channels || 1, sampleRate, Date.now());
     if (!resultado) return;
+    if (esperando.current) {
+      const ahora = Date.now();
+      if (resultado.fundamentales?.length) silencioDesde.current = null;
+      else if (silencioDesde.current === null) silencioDesde.current = ahora;
+      const ya = silencioDesde.current !== null && ahora - silencioDesde.current >= MS_SILENCIO;
+      if (ya !== calladoActual.current) {
+        calladoActual.current = ya;
+        setCallado(ya);
+      }
+      return;
+    }
     const clave = claveVisible(resultado);
     if (clave === ultimaClave.current) return;
     ultimaClave.current = clave;
@@ -47,6 +68,18 @@ export function useDeteccionPractica(objetivo, activo = true, { seguirAlAprobar 
     setAprobado(false);
   }, [objetivo]);
 
+  // Al terminar de esperar el silencio, el acorde se escucha de cero
+  useEffect(() => {
+    silencioDesde.current = null;
+    calladoActual.current = false;
+    setCallado(false);
+    if (esperarSilencio) return;
+    if (detector.current && objetivo) detector.current.cambiarObjetivo(objetivo);
+    ultimaClave.current = '';
+    setLectura(null);
+    setAprobado(false);
+  }, [esperarSilencio]);
+
   useEffect(() => {
     if (estado !== 'pausado') return;
     // En la pausa se vuelve a medir el ruido: al reanudar, el detector arranca con lo último medido
@@ -55,5 +88,5 @@ export function useDeteccionPractica(objetivo, activo = true, { seguirAlAprobar 
     setLectura(null);
   }, [estado]);
 
-  return { estado, lectura, aprobado };
+  return { estado, lectura, aprobado, callado };
 }

@@ -3,6 +3,7 @@
 // Vienen en el campo `practica` de la lección. Los valida un CHECK de la BD, pero puede cambiar:
 // un dato inválido se trata como si no existiera.
 // Es lógica pura: se prueba en actividades.test.js.
+import { esRasgueo } from './canciones.js';
 import { CENTS_AFINADA } from './afinador.js';
 import { midiAFrecuencia, midiDePosicion, nombreDeMidi } from './deteccionSonido.js';
 
@@ -42,6 +43,8 @@ export function obtenerCancion(leccion) {
   if (practica.fase === 'tocar') {
     if (typeof practica.bpm === 'number' && practica.bpm >= 30 && practica.bpm <= 240) cancion.bpm = practica.bpm;
     if (typeof practica.escalon === 'number' && practica.escalon > 0 && practica.escalon < 1) cancion.escalon = practica.escalon;
+    // `rasgueo` pisa el de todos los compases de la canción (ver conRasgueo)
+    if (esRasgueo(practica.rasgueo)) cancion.rasgueo = practica.rasgueo;
   }
   return cancion;
 }

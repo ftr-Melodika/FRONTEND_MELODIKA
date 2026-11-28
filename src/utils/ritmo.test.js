@@ -274,3 +274,9 @@ test('tramos: con el clic que desaparece, el ciclo es de dos compases y solo el 
   assert.strictEqual(pulso1.outputRange.filter((o) => o === 1).length, 1); // un solo destello por ciclo
   assert.strictEqual(pulso1.inputRange[pulso1.outputRange.indexOf(1)], 0);
 });
+
+test('obtenerRitmo: solo el rasgueo seguido con guitarra queda sin puntaje', () => {
+  assert.strictEqual(obtenerRitmo(leccion({ con: 'guitarra', subdivision: 2 })).sinPuntaje, true);
+  assert.strictEqual(obtenerRitmo(leccion({ con: 'guitarra' })).sinPuntaje, false); // un golpe por pulso
+  assert.strictEqual(obtenerRitmo(leccion({ subdivision: 2 })).sinPuntaje, false); // aplaudiendo
+});

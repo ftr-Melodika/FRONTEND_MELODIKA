@@ -10,7 +10,7 @@ const NOTA_MAXIMA = 46;
 const PROPORCION_NOTA = 0.88; // De lo que mide una cuerda de alto
 const ACORDE_BASE = 48;
 const GOLPE_BASE = 34; // Entra entre corchea y corchea con aire; en semicorcheas se achica
-const LINEA_BASE = 56; // Dónde está la línea para tocar, desde el borde izquierdo del mástil
+const LINEA_BASE = 76; // Dónde está la línea para tocar, desde el borde izquierdo del mástil
 const PX_POR_PULSO_BASE = 110;
 const ETIQUETA_BASE = 20;
 

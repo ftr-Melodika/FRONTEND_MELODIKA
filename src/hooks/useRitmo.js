@@ -1,9 +1,10 @@
 // Archivo: src/hooks/useRitmo.js
 // Un ejercicio de tempo: hace sonar el metrónomo, escucha los golpes por el micrófono y los evalúa.
 // El audio se procesa en el celular: no se guarda ni se envía a ningún lado.
+// Con `config.sinPuntaje` es solo una guía: no abre el micrófono ni evalúa.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-import { useAudioPlayer } from 'expo-audio';
+import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { useMicrofono } from './useMicrofono';
 import { armarLineaDeTiempo, crearDetectorGolpes, evaluarGolpes, LATENCIA_MAX } from '../utils/ritmo';
 
@@ -14,14 +15,15 @@ const MS_DESPUES = 500; // Se sigue escuchando un poco después del último golp
 const MS_MEDIDOR = 100; // Cada cuánto se actualiza el medidor de volumen en pantalla
 
 // En iOS, mientras el micrófono escucha, expo-audio pone el audio en modo "solo grabación"
-// (AVAudioSession .record): no suena nada. Ahí el metrónomo es solo visual.
-export const CLIC_DISPONIBLE = Platform.OS !== 'ios';
+// (AVAudioSession .record): no suena nada. Ahí el metrónomo es solo visual mientras se escucha.
+const CLIC_CON_MICROFONO = Platform.OS !== 'ios';
 
 // fase: 'listo' | 'preparando' (abriendo el micrófono) | 'tocando' | 'terminado'
 // estado: el del micrófono (ver useMicrofono)
 // nivel: volumen del micrófono (0 a 1). golpesDetectados: cuántos golpes escuchó en este intento.
 export function useRitmo(config, { conSonido: pedidoConSonido = true } = {}) {
-  const conSonido = pedidoConSonido && CLIC_DISPONIBLE;
+  const clicDisponible = config.sinPuntaje || CLIC_CON_MICROFONO;
+  const conSonido = pedidoConSonido && clicDisponible;
   const linea = useMemo(() => armarLineaDeTiempo(config), [config]);
   const [fase, setFase] = useState('listo');
   const [clicActual, setClicActual] = useState(null); // Índice en linea.clics
@@ -74,7 +76,7 @@ export function useRitmo(config, { conSonido: pedidoConSonido = true } = {}) {
     return () => clearInterval(reloj);
   }, [fase]);
 
-  const estado = useMicrofono(procesarBuffer, fase === 'preparando' || fase === 'tocando');
+  const estado = useMicrofono(procesarBuffer, !config.sinPuntaje && (fase === 'preparando' || fase === 'tocando'));
 
   // Golpes detectados, en ms desde el comienzo de la cuenta (la escala de la línea de tiempo)
   const golpesRelativos = () => golpesDelMicrofono.current.map((t) => t + (desfaseReloj.current ?? 0) - t0.current);
@@ -86,7 +88,9 @@ export function useRitmo(config, { conSonido: pedidoConSonido = true } = {}) {
     // el eco de un aplauso o una cuerda que sigue sonando pueden parecer más de un golpe
     const separacion = Math.min(...linea.golpes.slice(1).map((g, i) => g.t - linea.golpes[i].t));
     const refractarioMs = Math.min(300, Math.max(70, Number.isFinite(separacion) ? separacion * 0.5 : 70));
-    detector.current = crearDetectorGolpes({ banda: conSonido ? 'bajoClic' : 'todo', refractarioMs });
+    detector.current = config.sinPuntaje ? null : crearDetectorGolpes({ banda: conSonido ? 'bajoClic' : 'todo', refractarioMs });
+    // Sin micrófono: que el clic suene por el parlante aunque el iPhone esté en silencio
+    if (config.sinPuntaje) setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
     golpesDelMicrofono.current = [];
     setGolpesDetectados(0);
     setNivel(0);
@@ -106,9 +110,9 @@ export function useRitmo(config, { conSonido: pedidoConSonido = true } = {}) {
     setFase('listo');
   };
 
-  // Cuando el micrófono ya escucha, arranca la cuenta
+  // Cuando el micrófono ya escucha (o enseguida, si no se usa), arranca la cuenta
   useEffect(() => {
-    if (fase !== 'preparando' || estado !== 'escuchando') return;
+    if (fase !== 'preparando' || (!config.sinPuntaje && estado !== 'escuchando')) return;
     t0.current = Date.now() + MS_ANTES_DE_LA_CUENTA;
     setInicio(t0.current);
     setFase('tocando');
@@ -152,7 +156,7 @@ export function useRitmo(config, { conSonido: pedidoConSonido = true } = {}) {
         setClicActual(ultimoClic);
         // Resultado parcial: los golpes que ya no pueden recibir un golpe tardío
         const evaluables = linea.golpes.filter((g) => g.t + g.ventana + LATENCIA_MAX < t);
-        if (evaluables.length) {
+        if (!config.sinPuntaje && evaluables.length) {
           const { aciertos } = evaluarGolpes(evaluables, golpesRelativos(), { aprobar: config.aprobar });
           setParcial({ aciertos, evaluados: evaluables.length });
         }
@@ -160,7 +164,7 @@ export function useRitmo(config, { conSonido: pedidoConSonido = true } = {}) {
 
       if (t > linea.duracion + MS_DESPUES) {
         clearInterval(reloj);
-        setResultado(evaluarGolpes(linea.golpes, golpesRelativos(), { aprobar: config.aprobar }));
+        setResultado(config.sinPuntaje ? null : evaluarGolpes(linea.golpes, golpesRelativos(), { aprobar: config.aprobar }));
         setClicActual(null);
         setParteActual(null);
         detector.current = null;
@@ -171,5 +175,5 @@ export function useRitmo(config, { conSonido: pedidoConSonido = true } = {}) {
     return () => clearInterval(reloj);
   }, [fase, linea]);
 
-  return { fase, estado, empezar, detener, linea, clicActual, parteActual, parcial, resultado, nivel, golpesDetectados, conSonido, inicio };
+  return { fase, estado, empezar, detener, linea, clicActual, parteActual, parcial, resultado, nivel, golpesDetectados, conSonido, clicDisponible, inicio };
 }
