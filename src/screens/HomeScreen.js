@@ -95,6 +95,14 @@ export function HomeScreen({ navigation, route }) {
     navigation.setParams({ verCursos: false });
   }, [verCursos, navigation]);
 
+  // "Continuar con el curso" (en Progreso) pide entrar directo a los ejercicios de ese curso
+  const cursoPedido = route?.params?.cursoId;
+  useEffect(() => {
+    if (!cursoPedido) return;
+    setCursoElegido(cursoPedido);
+    navigation.setParams({ cursoId: undefined });
+  }, [cursoPedido, navigation]);
+
   // En Android, el botón "atrás" desde los ejercicios vuelve a la lista de cursos
   useEffect(() => {
     if (!cursoElegido) return undefined;

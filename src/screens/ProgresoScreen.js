@@ -29,6 +29,9 @@ export function ProgresoScreen({ navigation }) {
   };
   const cursoActual = resumen?.cursoActual;
 
+  // Va al Inicio ya dentro de los ejercicios del curso actual (sin curso, a la lista)
+  const continuarCurso = () => navigation.popTo('Home', cursoActual?.id ? { cursoId: cursoActual.id } : undefined);
+
   return (
     <Background>
       <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20), paddingRight: Math.max(insets.right, 20), paddingBottom: Math.max(insets.bottom, 20) }]}>
@@ -95,32 +98,7 @@ export function ProgresoScreen({ navigation }) {
                 </View>
               </View>
 
-              {cursoActual?.proximaLeccion ? (
-                <Text style={styles.nextLessonInfo}>
-                  Próxima lección: <Text style={{ fontWeight: 'bold', color: '#fff' }}>{cursoActual.proximaLeccion}</Text>
-                </Text>
-              ) : cursoActual?.completado ? (
-                <TextoConIcono nombre="trofeo" tamano={18} acento={COLORES_ICONO.oro} style={styles.nextLessonInfo}>¡Terminaste este curso!</TextoConIcono>
-              ) : null}
-
-              {/* Resto de los cursos */}
-              {(resumen?.cursos || []).filter((c) => c.id !== cursoActual?.id).map((c) => (
-                <View key={c.id} style={styles.otroCurso}>
-                  <TextoConIcono
-                    nombre={c.completado ? 'completado' : c.desbloqueado ? 'guitarra' : 'candado'}
-                    tamano={18}
-                    acento={c.completado ? COLORES_ICONO.verde : undefined}
-                    contenedorStyle={styles.otroCursoFila}
-                    style={styles.otroCursoNombre}
-                    numberOfLines={1}
-                  >
-                    {c.nombre}
-                  </TextoConIcono>
-                  <Text style={styles.otroCursoPct}>{c.porcentaje ?? 0}%</Text>
-                </View>
-              ))}
-
-              <Button title="Continuar aprendiendo" iconoDerecha="adelante" onPress={() => navigation.navigate('Home')} style={styles.continueBtn} />
+              <Button title="Continuar con el curso" iconoDerecha="adelante" onPress={continuarCurso} />
             </ScrollView>
           </View>
 
@@ -150,7 +128,8 @@ const styles = StyleSheet.create({
   statValue: { color: '#fff', fontSize: 20, fontWeight: 'bold' },
 
   // Tarjeta de Curso (Derecha)
-  courseCard: { flex: 1, backgroundColor: '#111122', borderRadius: 20, borderWidth: 1, borderColor: 'rgba(178, 140, 255, 0.2)' },
+  // Mismo estilo que las tarjetas de Canciones (ver TarjetaCancion)
+  courseCard: { flex: 1, backgroundColor: 'rgba(30,26,92,0.88)', borderRadius: 16, borderWidth: 1.5, borderColor: '#b28cff' },
   courseCardContenido: { flexGrow: 1, justifyContent: 'center', padding: 20, paddingBottom: 28 },
   courseOverline: { color: '#fff', fontSize: 12, fontWeight: 'bold', letterSpacing: 1.5, marginBottom: 8 },
   courseTitleFila: { marginBottom: 20 },
@@ -163,10 +142,4 @@ const styles = StyleSheet.create({
   progressBarBg: { height: 12, backgroundColor: 'rgba(0,0,0,0.4)', borderRadius: 6, overflow: 'hidden' },
   progressBarFill: { height: '100%', backgroundColor: '#b28cff', borderRadius: 6 },
 
-  nextLessonInfo: { color: 'rgba(255, 255, 255, 0.6)', fontSize: 14, marginBottom: 20 },
-  otroCurso: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' },
-  otroCursoFila: { flex: 1 },
-  otroCursoNombre: { color: 'rgba(255,255,255,0.8)', fontSize: 14 },
-  otroCursoPct: { color: '#a3fba3', fontSize: 14, fontWeight: 'bold', marginLeft: 10 },
-  continueBtn: { marginTop: 16 },
 });
