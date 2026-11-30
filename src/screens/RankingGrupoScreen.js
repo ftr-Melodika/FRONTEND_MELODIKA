@@ -1,13 +1,15 @@
 // Archivo: src/screens/RankingGrupoScreen.js
 // Ranking de XP entre los miembros de un grupo que aceptaron la invitación.
 import { Icono, TextoConIcono, COLORES_ICONO } from '../components/icono/Icono';
-import { useContext } from 'react';
+import { useContext, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from '../components/Background';
 import { ListaSkeleton } from '../components/Skeleton';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { Button } from '../components/Button';
+import { rankingsService } from '../services/rankingsService';
 import { AuthContext } from '../context/AuthContext';
 import { useRankingGrupo, useActualizarAlEnfocar, mensajeError } from '../hooks/useConsultas';
 
@@ -27,6 +29,34 @@ export function RankingGrupoScreen({ route, navigation }) {
   const ranking = consulta.data?.participantes ?? [];
   const loading = consulta.isPending;
   const error = mensajeError(consulta);
+
+  // Salir pide un segundo toque para confirmar, como "Salir del grupo" en el chat
+  const [confirmandoSalida, setConfirmandoSalida] = useState(false);
+  const [saliendo, setSaliendo] = useState(false);
+  const [errorSalida, setErrorSalida] = useState(null);
+
+  const salir = async () => {
+    setSaliendo(true);
+    setErrorSalida(null);
+    try {
+      await rankingsService.salir(perfil.id, grupoId);
+      navigation.goBack();
+    } catch (e) {
+      setErrorSalida(e.message);
+      setSaliendo(false);
+      setConfirmandoSalida(false);
+    }
+  };
+
+  // Solo quien está en el ranking puede salirse
+  const botonSalir = !consulta.data?.unido ? null : confirmandoSalida ? (
+    <View style={styles.confirmacion}>
+      <Button title="Cancelar" variant="secondary" onPress={() => setConfirmandoSalida(false)} disabled={saliendo} style={styles.botonSalir} />
+      <Button title="Confirmar salida" variant="danger" onPress={salir} loading={saliendo} style={styles.botonSalir} />
+    </View>
+  ) : (
+    <Button title="Salir del ranking" variant="secondary" onPress={() => setConfirmandoSalida(true)} style={styles.botonSalir} />
+  );
 
   const renderItem = ({ item, index }) => {
     const posicion = item.posicion ?? index + 1;
@@ -60,9 +90,10 @@ export function RankingGrupoScreen({ route, navigation }) {
   return (
     <Background>
       <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20) }]}>
-        <ScreenHeader title={nombreGrupo ? `Ranking · ${nombreGrupo}` : 'Ranking del grupo'} />
+        <ScreenHeader title={nombreGrupo ? `Ranking · ${nombreGrupo}` : 'Ranking del grupo'} right={botonSalir} />
 
         {!!error && <Text style={styles.mensaje}>{error}</Text>}
+        {!!errorSalida && <Text style={styles.errorSalida}>{errorSalida}</Text>}
         {!loading && !error && ranking.length === 0 && (
           <Text style={styles.mensaje}>Nadie aceptó la invitación todavía.</Text>
         )}
@@ -84,6 +115,9 @@ export function RankingGrupoScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, width: '100%' },
   mensaje: { color: 'rgba(255,255,255,0.8)', fontSize: 15, textAlign: 'center', marginTop: 20 },
+  errorSalida: { color: '#ffb3bd', textAlign: 'center', marginBottom: 8 },
+  confirmacion: { flexDirection: 'row', gap: 8 },
+  botonSalir: { width: 'auto', minHeight: 40, paddingVertical: 6, marginVertical: 0 },
   row: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 15, marginBottom: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   rowYo: { borderColor: '#b28cff', backgroundColor: 'rgba(178,140,255,0.15)' },
   medalla: { width: 44, alignItems: 'center' },
