@@ -4,6 +4,7 @@
 // mástil; se cierra solo cuando la guitarra se calla (o al rato, para no quedar trabado).
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, View, Text, StyleSheet } from 'react-native';
+import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { Button } from '../Button';
 import { GuitarNeck, dedoSugerido } from './GuitarNeck';
 import { EstadoDeteccion, microfonoCaido } from './EstadoDeteccion';
@@ -142,7 +143,7 @@ export function PracticaConDeteccion({
   const cartelSoltar = (
     <Modal
       visible={soltando}
-      transparent
+      {...PROPS_CORTINA}
       animationType="fade"
       supportedOrientations={['landscape', 'landscape-left', 'landscape-right', 'portrait']}
     >
@@ -223,5 +224,5 @@ const styles = StyleSheet.create({
   btnRow: { flexDirection: 'row', width: '100%', justifyContent: 'space-between', gap: 15, paddingTop: 4 },
   btnHalf: { flex: 1 },
   btnTerminar: { backgroundColor: '#4c52d9' },
-  fondoSoltar: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center', padding: 16 },
+  fondoSoltar: { flex: 1, backgroundColor: colorCortina('rgba(0,0,0,0.55)'), justifyContent: 'center', alignItems: 'center', padding: 16 },
 });

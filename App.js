@@ -1,11 +1,14 @@
 import React from 'react';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient, opcionesPersistencia } from './src/api/queryClient';
 // Importamos el Provider que acabamos de crear
 import { AuthProvider } from './src/context/AuthContext';
 // El StreakProvider va acá para que la animación de racha pueda aparecer desde cualquier pantalla.
 import { StreakProvider } from './src/context/StreakContext';
+// El permiso del micrófono va arriba de todo: su ventana puede aparecer sobre cualquier pantalla
+import { PermisoMicrofonoProvider } from './src/context/PermisoMicrofonoContext';
 // Importamos tu sistema de navegación (las pantallas)
 import { AppNavigator } from './src/navigation/AppNavigator';
 
@@ -18,8 +21,12 @@ export default function App() {
     <PersistQueryClientProvider client={queryClient} persistOptions={opcionesPersistencia}>
       {/* Envolvemos al Navigator. Ahora TODAS las pantallas pueden saber si hay sesión */}
       <AuthProvider>
+        {/* La app es apaisada: escondemos la barra de arriba del celular (hora, batería) para ganar espacio */}
+        <StatusBar hidden />
         <StreakProvider>
-          <AppNavigator />
+          <PermisoMicrofonoProvider>
+            <AppNavigator />
+          </PermisoMicrofonoProvider>
         </StreakProvider>
       </AuthProvider>
     </PersistQueryClientProvider>

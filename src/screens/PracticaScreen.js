@@ -11,6 +11,7 @@ import { ModoAdivinar } from '../components/practica/ModoAdivinar';
 import { ModoContrarreloj } from '../components/practica/ModoContrarreloj';
 import { ModoLibre } from '../components/practica/ModoLibre';
 import { useAcordes } from '../hooks/useAcordes';
+import { usePedirMicrofono } from '../hooks/usePedirMicrofono';
 
 const MODOS = [
   { id: 'adivinar', titulo: 'Adivinar', Componente: ModoAdivinar },
@@ -46,6 +47,8 @@ function Selector({ opciones, elegida, onCambiar }) {
 }
 
 export function PracticaScreen() {
+  // Usa el micrófono: si falta el permiso, se pide al entrar
+  usePedirMicrofono();
   const insets = useSafeAreaInsets();
   const [modo, setModo] = useState('adivinar');
   const [material, setMaterial] = useState('notas');

@@ -5,6 +5,7 @@
 // - Tocarla: los acordes avanzan por el mástil y se rasguea cada uno cuando llega a la línea.
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { PROPS_CORTINA, colorCortina } from '../theme/cortina';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Background } from '../components/Background';
@@ -24,6 +25,7 @@ import {
   OPCIONES_VELOCIDAD, riffDeCancion, VELOCIDADES, estrellasDeResultado,
 } from '../utils/canciones';
 import { FUENTE_TITULO } from '../theme/fuentes';
+import { usePedirMicrofono } from '../hooks/usePedirMicrofono';
 
 // Los pasos de "Aprenderla"
 const PASOS_APRENDER = ['acordes', 'cambios', 'tocar'];
@@ -67,7 +69,7 @@ function DiagramaAcorde({ cancion, nombre, onCerrar }) {
   return (
     <Modal
       visible={!!nombre}
-      transparent
+      {...PROPS_CORTINA}
       animationType="fade"
       onRequestClose={onCerrar}
       supportedOrientations={['landscape', 'landscape-left', 'landscape-right', 'portrait']}
@@ -109,6 +111,8 @@ function Opciones({ opciones, valor, onCambiar }) {
 }
 
 export function CancionScreen({ route, navigation }) {
+  // Usa el micrófono: si falta el permiso, se pide al entrar
+  usePedirMicrofono();
   const insets = useSafeAreaInsets();
   const { perfil } = useContext(AuthContext);
   const id = route.params?.id;
@@ -346,7 +350,7 @@ const styles = StyleSheet.create({
   opcionActiva: { backgroundColor: '#4c52d9' },
   opcionTexto: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   capo: { padding: 14, borderRadius: 14, backgroundColor: 'rgba(255,211,92,0.12)', borderWidth: 1, borderColor: 'rgba(255,211,92,0.4)', gap: 6 },
-  fondoModal: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  fondoModal: { flex: 1, backgroundColor: colorCortina('rgba(0,0,0,0.6)'), justifyContent: 'center', alignItems: 'center', padding: 20 },
   tarjetaModal: { width: '100%', maxWidth: 640, padding: 16, borderRadius: 18, backgroundColor: '#2b2660', gap: 10 },
   tituloModal: { color: '#fff', fontSize: 20, fontWeight: 'bold', fontFamily: FUENTE_TITULO, textAlign: 'center' },
   ayudaModal: { color: 'rgba(255,255,255,0.8)', fontSize: 13, textAlign: 'center' },

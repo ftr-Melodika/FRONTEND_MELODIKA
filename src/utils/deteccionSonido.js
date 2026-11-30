@@ -63,6 +63,13 @@ const ADAPTACION_BAJA_RAPIDA = 0.3;
 const CAIDA_BRUSCA = 16;
 const LIMITE_SUBIDA = 3;
 
+// Sin ruido medido de antes, el piso se estima en cada lectura: la mediana de la potencia por
+// tramos de frecuencia. Una cuerda sobresale mucho de ese piso; el ruido de una habitación callada,
+// no. Antes, sin medición, no se descontaba nada: el silencio dejaba picos al azar, alguno caía en
+// la nota pedida y la práctica se aprobaba sola (en el riff, casi todas las notas).
+const BINS_POR_TRAMO_PISO = 32; // Unos 94 Hz: entran muy pocas notas de una guitarra en cada tramo
+const MARGEN_SOBRE_PISO = 16; // Unos 12 dB, como MARGEN_SOBRE_RUIDO
+
 // Una nota debe mantenerse para contar: una voz o un ruido cambian de frecuencia enseguida
 const LECTURAS_ESTABLES = 3;
 const MS_PARA_APROBAR = 300;
@@ -307,6 +314,27 @@ function crearPerfilRuido() {
   };
 }
 
+// El piso de ruido de esta misma lectura (ver BINS_POR_TRAMO_PISO), del mismo largo que `potencias`.
+// La mediana no se mueve con unas pocas notas fuertes: sigue marcando el fondo.
+let pisoReusado = null;
+let tramoReusado = null;
+export function pisoDelEspectro(potencias, binMin, binMax) {
+  if (!pisoReusado || pisoReusado.length !== potencias.length) pisoReusado = new Float64Array(potencias.length);
+  if (!tramoReusado) tramoReusado = new Float64Array(BINS_POR_TRAMO_PISO);
+  const desde = Math.max(0, binMin - 1);
+  const hasta = Math.min(potencias.length - 1, binMax + 1);
+  for (let inicio = desde; inicio <= hasta; inicio += BINS_POR_TRAMO_PISO) {
+    const fin = Math.min(hasta, inicio + BINS_POR_TRAMO_PISO - 1);
+    const largo = fin - inicio + 1;
+    const tramo = tramoReusado.subarray(0, largo);
+    tramo.set(potencias.subarray(inicio, fin + 1));
+    tramo.sort();
+    const mediana = tramo[Math.floor(largo / 2)];
+    pisoReusado.fill(mediana, inicio, fin + 1);
+  }
+  return pisoReusado;
+}
+
 function esArmonicoDe(pico, grave) {
   const multiplo = Math.round(pico.frecuencia / grave.frecuencia);
   if (multiplo < 2 || multiplo > ARMONICO_MAXIMO_DEBIL) return false;
@@ -334,11 +362,14 @@ export function analizarPicos(potencias, hzPorBin, ruido = null) {
   const binMin = Math.max(1, Math.floor(FRECUENCIA_MIN / hzPorBin));
   const binMax = Math.min(potencias.length - 2, Math.ceil(FRECUENCIA_MAX / hzPorBin));
 
+  // Sin ruido medido, el de esta misma lectura. Con ruido medido no se usa: en un lugar más ruidoso
+  // que la guitarra, la cuerda no llega a sobresalir tanto del piso y se dejaría de reconocer.
+  const piso = ruido ? null : pisoDelEspectro(potencias, binMin, binMax);
   const limpias = new Float64Array(binMax + 2);
   let maxima = 0;
   for (let i = binMin - 1; i <= binMax + 1; i++) {
-    const nivelRuido = ruido ? ruido[i] : 0;
-    if (potencias[i] <= nivelRuido * MARGEN_SOBRE_RUIDO) continue;
+    const nivelRuido = ruido ? ruido[i] : piso[i];
+    if (potencias[i] <= nivelRuido * (ruido ? MARGEN_SOBRE_RUIDO : MARGEN_SOBRE_PISO)) continue;
     limpias[i] = potencias[i] - nivelRuido;
     if (limpias[i] > maxima) maxima = limpias[i];
   }

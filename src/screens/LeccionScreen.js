@@ -26,6 +26,7 @@ import { obtenerRitmo } from '../utils/ritmo';
 import { armarNotasAlAzar, conFormaAprobada, hayFormaPrevia, obtenerConsignas } from '../utils/consignas';
 import { usaVistaInmersiva } from '../utils/vistaInmersiva';
 import { useRuidoAmbiente } from '../hooks/useRuidoAmbiente';
+import { usePedirMicrofono } from '../hooks/usePedirMicrofono';
 
 // Texto por defecto de la barra lateral según el tipo de paso
 const INSTRUCCION_POR_DEFECTO = {
@@ -53,6 +54,8 @@ function armarPasos(leccion) {
 }
 
 export function LeccionScreen({ route, navigation }) {
+  // Usa el micrófono: si falta el permiso, se pide al entrar
+  usePedirMicrofono();
   // La lección siguiente del mismo curso (Home pasa la lista), para seguir sin volver al mapa
   const lecciones = route.params?.lecciones || [];
   const leccionOriginal = route.params?.leccion || {};

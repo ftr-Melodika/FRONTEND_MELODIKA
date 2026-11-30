@@ -18,6 +18,33 @@ export const APROBAR = 0.75;
 export const MS_ANTES = 150;
 export const MS_DESPUES = 500;
 
+// Una nota se marca acertada si suena en estas lecturas seguidas (~150 ms con el detector rápido).
+// Con una sola alcanzaba: en un lugar con ruido que sube y baja, el silencio marcaba notas solas.
+export const LECTURAS_PARA_MARCAR = 2;
+
+// Lleva cuántas lecturas seguidas suena cada nota del recorrido (por índice).
+// agregar(sonando) recibe los índices que suenan en esta lectura y devuelve los ya confirmados.
+// Una nota que deja de sonar en una lectura vuelve a contar desde cero.
+export function crearConfirmador(lecturasNecesarias = LECTURAS_PARA_MARCAR) {
+  let seguidas = new Map();
+  return {
+    agregar(sonando) {
+      const nuevas = new Map();
+      const confirmadas = [];
+      for (const i of sonando) {
+        const cuenta = (seguidas.get(i) || 0) + 1;
+        nuevas.set(i, cuenta);
+        if (cuenta >= lecturasNecesarias) confirmadas.push(i);
+      }
+      seguidas = nuevas;
+      return confirmadas;
+    },
+    reiniciar() {
+      seguidas = new Map();
+    },
+  };
+}
+
 // Cuándo se frena y vuelve atrás: 3 errores seguidos, o 4 entre las últimas 6 notas
 const ERRORES_SEGUIDOS = 3;
 const ERRORES_EN_TRAMO = 4;

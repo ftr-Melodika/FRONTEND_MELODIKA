@@ -4,6 +4,7 @@
 // horizontal) una lista desplegada dentro del formulario quedaría tapada.
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { useAlturaTeclado } from '../../hooks/useAlturaTeclado';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icono } from '../icono/Icono';
@@ -36,7 +37,7 @@ export function PaisField({ value, onSelect, label = 'País (opcional)' }) {
 
       <Modal
         visible={abierto}
-        transparent
+        {...PROPS_CORTINA}
         animationType="fade"
         onRequestClose={cerrar}
         supportedOrientations={['landscape', 'landscape-left', 'landscape-right', 'portrait']}
@@ -93,7 +94,7 @@ export function PaisField({ value, onSelect, label = 'País (opcional)' }) {
 
 const styles = StyleSheet.create({
   contenedor: { width: '100%' },
-  fondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  fondo: { flex: 1, backgroundColor: colorCortina('rgba(0,0,0,0.6)'), alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   tarjeta: { width: '100%', maxWidth: 480, flexShrink: 1, maxHeight: 420, backgroundColor: '#fff', borderRadius: 14, overflow: 'hidden' },
   buscador: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(0,0,0,0.1)' },
   input: { flex: 1, height: 46, fontSize: 15, color: '#333' },

@@ -3,14 +3,19 @@
 // Todo se procesa en el celular: el audio no se guarda ni se envía a ningún lado.
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { useAudioStream, requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio';
+import { useAudioStream, setAudioModeAsync } from 'expo-audio';
+import { usePermisoMicrofonoGlobal } from '../context/PermisoMicrofonoContext';
 
 // Devuelve el estado: 'pausado' | 'iniciando' | 'escuchando' | 'sin-permiso' | 'no-disponible' | 'error'
-export function useMicrofono(onBuffer, activo = true) {
+// Con medicionInicial es la medición del ruido al dar el permiso: la única que escucha mientras dura
+export function useMicrofono(onBuffer, activo = true, { medicionInicial = false } = {}) {
   const [estado, setEstado] = useState('pausado');
   const [appActiva, setAppActiva] = useState(AppState.currentState === 'active');
 
   const { stream } = useAudioStream({ onBuffer });
+  // El permiso lo pide la ventana global (PermisoMicrofonoContext): acá solo se respeta
+  const permisos = usePermisoMicrofonoGlobal();
+  const concedido = medicionInicial ? permisos.concedidoParaMedir : permisos.concedido;
 
   useEffect(() => {
     const suscripcion = AppState.addEventListener('change', (nuevo) => setAppActiva(nuevo === 'active'));
@@ -30,6 +35,15 @@ export function useMicrofono(onBuffer, activo = true) {
       setEstado('no-disponible');
       return undefined;
     }
+    // null: todavía se está averiguando
+    if (concedido === null) {
+      setEstado('iniciando');
+      return undefined;
+    }
+    if (!concedido) {
+      setEstado('sin-permiso');
+      return undefined;
+    }
 
     let cancelado = false;
     let iniciado = false;
@@ -47,12 +61,6 @@ export function useMicrofono(onBuffer, activo = true) {
     (async () => {
       setEstado('iniciando');
       try {
-        const { granted } = await requestRecordingPermissionsAsync();
-        if (cancelado) return;
-        if (!granted) {
-          setEstado('sin-permiso');
-          return;
-        }
         await stream.start();
         iniciado = true;
         if (cancelado) {
@@ -70,7 +78,7 @@ export function useMicrofono(onBuffer, activo = true) {
       cancelado = true;
       if (iniciado) detener();
     };
-  }, [debeEscuchar, stream]);
+  }, [debeEscuchar, stream, concedido]);
 
   return estado;
 }

@@ -11,6 +11,7 @@ import { AvisoMicrofono } from '../components/leccion/EstadoDeteccion';
 import { LecturaAfinador, COLOR_AFINADA } from '../components/afinador/LecturaAfinador';
 import { useAfinacionGuiada } from '../hooks/useAfinacionGuiada';
 import { AFINACIONES, cuerdasDeAfinacion } from '../utils/afinador';
+import { usePedirMicrofono } from '../hooks/usePedirMicrofono';
 
 const notasDe = (id) => cuerdasDeAfinacion(id).map((c) => c.nota).join(' ');
 
@@ -29,6 +30,8 @@ function OpcionCuerda({ titulo, activa, hecha, onPress }) {
 }
 
 export function AfinadorScreen() {
+  // Usa el micrófono: si falta el permiso, se pide al entrar
+  usePedirMicrofono();
   const insets = useSafeAreaInsets();
   const [afinacionId, setAfinacionId] = useState(AFINACIONES[0].id);
   const [eligiendoAfinacion, setEligiendoAfinacion] = useState(false);

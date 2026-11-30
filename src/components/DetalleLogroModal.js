@@ -2,6 +2,7 @@
 // La ventanita que se abre al tocar un logro: qué hay que hacer para desbloquearlo, cuánto falta
 // y un botón que lleva a la pantalla donde se consigue. No sabe nada del backend: recibe el logro armado.
 import { Modal, Pressable, View, Text, StyleSheet } from 'react-native';
+import { PROPS_CORTINA, colorCortina } from '../theme/cortina';
 import { Icono, COLORES_ICONO } from './icono/Icono';
 import { Button } from './Button';
 import { FUENTE_TITULO } from '../theme/fuentes';
@@ -13,7 +14,7 @@ export function DetalleLogroModal({ logro, onCerrar, onIr }) {
   const { conseguido } = logro;
 
   return (
-    <Modal visible transparent animationType="fade" supportedOrientations={['landscape']} onRequestClose={onCerrar}>
+    <Modal visible {...PROPS_CORTINA} animationType="fade" supportedOrientations={['landscape']} onRequestClose={onCerrar}>
       <Pressable style={styles.fondo} onPress={onCerrar} accessibilityLabel="Cerrar">
         {/* El Pressable de adentro evita que un toque en la tarjeta la cierre */}
         <Pressable style={styles.tarjeta} onPress={() => {}} accessibilityViewIsModal>
@@ -49,7 +50,7 @@ export function DetalleLogroModal({ logro, onCerrar, onIr }) {
 }
 
 const styles = StyleSheet.create({
-  fondo: { flex: 1, backgroundColor: 'rgba(8,8,12,0.7)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  fondo: { flex: 1, backgroundColor: colorCortina('rgba(8,8,12,0.7)'), alignItems: 'center', justifyContent: 'center', padding: 20 },
   tarjeta: { flexDirection: 'row', alignItems: 'center', gap: 20, width: '100%', maxWidth: 560, backgroundColor: '#111122', borderRadius: 20, padding: 20, borderWidth: 1, borderColor: '#b28cff' },
   textos: { flex: 1 },
   estadoConseguido: { color: '#a3fba3' },

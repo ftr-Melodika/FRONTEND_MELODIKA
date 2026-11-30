@@ -16,7 +16,8 @@ const MS_ANTES_DE_ABRIR = 400;
 const MS_REVISAR_PERMISO = 3000;
 const MS_ENTRE_GUARDADOS = 1000;
 
-export function useRuidoAmbiente(medir) {
+// Con medicionInicial es la medición de la ventana del permiso (ver MedicionRuidoInicial)
+export function useRuidoAmbiente(medir, { medicionInicial = false } = {}) {
   const [abierto, setAbierto] = useState(false);
   const medidor = useRef(null);
   const ultimoGuardado = useRef(0);
@@ -66,5 +67,5 @@ export function useRuidoAmbiente(medir) {
     guardarRuido(ruido);
   };
 
-  useMicrofono(procesarBuffer, escuchando);
+  useMicrofono(procesarBuffer, escuchando, { medicionInicial });
 }

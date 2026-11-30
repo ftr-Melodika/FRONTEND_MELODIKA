@@ -4,7 +4,8 @@
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync } from 'expo-audio';
+import { getRecordingPermissionsAsync } from 'expo-audio';
+import { usePermisoMicrofonoGlobal } from '../context/PermisoMicrofonoContext';
 
 const CLAVE_RESPONDIDO = 'permisoMicrofonoRespondido';
 // En iOS, abrir otra ventana mientras esta se cierra puede dejar la segunda sin aparecer
@@ -23,6 +24,8 @@ async function hayQuePreguntar() {
 // paso: 'comprobando' | 'preguntar' | 'cerrando' | 'resuelto'
 export function usePermisoMicrofono() {
   const [paso, setPaso] = useState('comprobando');
+  // Se pide por el contexto para que el resto de la app se entere de la respuesta
+  const { solicitar } = usePermisoMicrofonoGlobal();
 
   useEffect(() => {
     let cancelado = false;
@@ -44,7 +47,7 @@ export function usePermisoMicrofono() {
 
   const responder = async (permitir) => {
     AsyncStorage.setItem(CLAVE_RESPONDIDO, '1').catch(() => {});
-    if (permitir) await requestRecordingPermissionsAsync().catch(() => {});
+    if (permitir) await solicitar();
     setPaso('cerrando');
   };
 

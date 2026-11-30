@@ -15,7 +15,14 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ],
+      "package": "com.anonymous.Melodika"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -28,7 +35,12 @@
           "photosPermission": "Melodika necesita acceso a tus fotos para elegir tu foto de perfil."
         }
       ],
-      "expo-status-bar",
+      [
+        "expo-status-bar",
+        {
+          "hidden": true
+        }
+      ],
       [
         "expo-audio",
         {
@@ -39,6 +51,7 @@
       "expo-secure-store",
       "expo-web-browser",
       "expo-image",
+      "./plugins/withModalEnRecorte",
       [
         "expo-splash-screen",
         {

@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMicrofono } from './useMicrofono';
 import { crearDetector, compararAcorde, compararNota } from '../utils/deteccionSonido';
 import { ruidoMedido } from '../utils/ruidoAmbiente';
-import { armarRecorrido, decidirTropiezo, enVentana, esperaLaPrimera, finDeVentana, olvidarTropiezo, resumir, MS_DESPUES } from '../utils/riff';
+import { armarRecorrido, crearConfirmador, decidirTropiezo, enVentana, esperaLaPrimera, finDeVentana, olvidarTropiezo, resumir, MS_DESPUES } from '../utils/riff';
 
 // Antes de la primera nota: tiempo para ver cómo se acercan las notas
 export const MS_ENTRADA = 2500;
@@ -48,6 +48,8 @@ export function useRiff(riff) {
   const enMarcha = useRef(false);
   const esperando = useRef(false); // Frenado en la primera nota (ver esperaLaPrimera): el reloj no corre
   const recientes = useRef([]);
+  // Cada nota tiene que sonar en lecturas seguidas para marcarse (ver LECTURAS_PARA_MARCAR)
+  const confirmador = useRef(crearConfirmador());
   const practicaActual = useRef(null); // Lo mismo que `practica`, para no depender del render
   const esperaVolver = useRef(null); // El regreso de la práctica o de volver atrás, por si se para antes
   const desdePendiente = useRef(null); // Desde dónde arranca cuando el micrófono esté listo
@@ -78,12 +80,16 @@ export function useRiff(riff) {
     if (!lectura) return;
     recientes.current.push({ fundamentales: lectura.fundamentales || [], armonicos: lectura.armonicos || [] });
     if (recientes.current.length > LECTURAS_RECIENTES) recientes.current.shift();
-    if (!enMarcha.current || !lectura.fundamentales?.length) return;
+    if (!enMarcha.current || !lectura.fundamentales?.length) {
+      // Una lectura sin sonido corta las seguidas
+      confirmador.current.agregar([]);
+      return;
+    }
 
     // Frenado en la primera: solo se escucha esa y, al sonar bien, el recorrido sigue desde ella
     if (esperando.current) {
       const primera = recorrido.notas[0];
-      if (!suena(primera, lectura)) return;
+      if (!confirmador.current.agregar(suena(primera, lectura) ? [0] : []).length) return;
       marcas.current[0] = true;
       publicar();
       arrancarDesde(primera.t);
@@ -92,15 +98,16 @@ export function useRiff(riff) {
 
     // ¿La nota que suena es la de alguna nota que está pasando por la línea?
     const t = posicion(ahora);
-    let cambio = false;
+    const sonando = [];
     recorrido.notas.forEach((nota, i) => {
       if (marcas.current[i] !== null || !enVentana(nota, t)) return;
-      if (suena(nota, lectura)) {
-        marcas.current[i] = true;
-        cambio = true;
-      }
+      if (suena(nota, lectura)) sonando.push(i);
     });
-    if (cambio) publicar();
+    const confirmadas = confirmador.current.agregar(sonando);
+    confirmadas.forEach((i) => {
+      marcas.current[i] = true;
+    });
+    if (confirmadas.length) publicar();
   };
 
   // Mientras se practica aparte, la práctica usa su propio micrófono
@@ -114,12 +121,18 @@ export function useRiff(riff) {
     setFase('tocando');
   };
 
+  // El objetivo del detector no importa: se usan las notas oídas (fundamentales) de cada lectura.
+  // Toma lo último medido del ruido del lugar.
+  const nuevoDetector = () => {
+    const primera = recorrido.notas[0];
+    return crearDetector({ tipo: 'nota', nombre: '', posiciones: [], midis: [primera.midi ?? primera.midis[0]] }, { ruido: ruidoMedido(), rapido: true });
+  };
+
   // Abre el micrófono de cero y arranca desde `desde` (ms del recorrido) cuando escuche
   const preparar = (desde) => {
-    // El objetivo del detector no importa: se usan las notas oídas (fundamentales) de cada lectura
-    const primera = recorrido.notas[0];
-    detector.current = crearDetector({ tipo: 'nota', nombre: '', posiciones: [], midis: [primera.midi ?? primera.midis[0]] }, { ruido: ruidoMedido(), rapido: true });
+    detector.current = nuevoDetector();
     recientes.current = [];
+    confirmador.current.reiniciar();
     muestras.current = 0;
     desfase.current = null;
     reloj.current = null;
@@ -188,7 +201,12 @@ export function useRiff(riff) {
 
   // Cuando el micrófono ya escucha, arranca el recorrido
   useEffect(() => {
-    if (fase === 'preparando' && estado === 'escuchando') arrancarDesde(desdePendiente.current ?? -MS_ENTRADA);
+    if (fase !== 'preparando' || estado !== 'escuchando') return;
+    // El ruido pudo medirse recién, mientras se esperaba el micrófono (al dar el permiso, ver MedicionRuidoInicial)
+    detector.current = nuevoDetector();
+    recientes.current = [];
+    confirmador.current.reiniciar();
+    arrancarDesde(desdePendiente.current ?? -MS_ENTRADA);
   }, [fase, estado]);
 
   // Las notas que pasaron sin sonar son errores; si hay muchos, se vuelve atrás

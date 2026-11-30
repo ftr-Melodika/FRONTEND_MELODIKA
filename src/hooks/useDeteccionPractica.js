@@ -81,6 +81,12 @@ export function useDeteccionPractica(objetivo, activo = true, { seguirAlAprobar 
   }, [esperarSilencio]);
 
   useEffect(() => {
+    if (estado === 'escuchando') {
+      // Al abrir el micrófono se toma lo último medido: puede haberse medido recién
+      // (al dar el permiso, ver MedicionRuidoInicial) después de crear el detector
+      if (detector.current && objetivo) detector.current = crearDetector(objetivo, { ruido: ruidoMedido() });
+      return;
+    }
     if (estado !== 'pausado') return;
     // En la pausa se vuelve a medir el ruido: al reanudar, el detector arranca con lo último medido
     if (detector.current && objetivo) detector.current = crearDetector(objetivo, { ruido: ruidoMedido() });

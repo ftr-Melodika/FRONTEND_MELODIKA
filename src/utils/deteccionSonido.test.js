@@ -397,15 +397,16 @@ function reproducir(detector, audio, sr, desde = 0) {
   return lecturas;
 }
 
-// Una sala con gente: ruido grave de fondo, zumbido de 100 Hz y un murmullo que sube y baja
-function ambiente(sr, n, { nivel = 0.05, semilla = 11, musica = null } = {}) {
+// Una sala con gente: ruido grave de fondo, zumbido de 100 Hz y un murmullo que sube y baja.
+// Con `zumbido: 0` es una habitación callada: solo el soplido de fondo del micrófono.
+function ambiente(sr, n, { nivel = 0.05, semilla = 11, musica = null, zumbido = 0.25 } = {}) {
   const azar = crearAzar(semilla);
   const b = new Float32Array(n);
   let filtrado = 0;
   for (let i = 0; i < n; i++) {
     filtrado += 0.15 * ((azar() * 2 - 1) - filtrado);
     const murmullo = 0.75 + 0.25 * Math.sin((2 * Math.PI * 0.7 * i) / sr);
-    b[i] = filtrado * 2.5 * murmullo + 0.25 * Math.sin((2 * Math.PI * 100 * i) / sr) + 0.12 * (azar() * 2 - 1);
+    b[i] = filtrado * 2.5 * murmullo + zumbido * Math.sin((2 * Math.PI * 100 * i) / sr) + 0.12 * (azar() * 2 - 1);
     if (musica) b[i] += 0.5 * Math.sin((2 * Math.PI * musica * i) / sr);
   }
   const factor = nivel / rms(b);
@@ -433,10 +434,11 @@ function medirRuido(audio, sr) {
 }
 
 // Mide el ruido del lugar y después toca
-function tocarEnRuido(objetivo, midis, dbSobreRuido, opciones = {}) {
+// Con `sinMedir` el detector arranca sin el ruido del lugar (se entró a la clase sin haberlo medido)
+function tocarEnRuido(objetivo, midis, dbSobreRuido, { sinMedir = false, ...opciones } = {}) {
   const previo = ambiente(SR, SR * 2.5, opciones);
   const durante = ambiente(SR, SR * 2.5, { ...opciones, semilla: 23 });
-  const detector = crearDetector(objetivo, { ruido: medirRuido(previo, SR) });
+  const detector = crearDetector(objetivo, { ruido: sinMedir ? null : medirRuido(previo, SR) });
   // El micrófono ya está abierto un momento antes de que suene la cuerda
   const antes = ambiente(SR, SR * 0.5, { ...opciones, semilla: 31 });
   return reproducir(detector, concatenar(antes, pasaje(midis, SR, 2.5, durante, dbSobreRuido)), SR, 100000);
@@ -506,6 +508,33 @@ test('un lugar silencioso, sin tocar, no dispara notas', () => {
       assert.ok(!lecturas.some((l) => l.hayNota));
     }
   }
+});
+
+// Sin el ruido del lugar medido (se entró rápido a la clase, o se acaba de dar el permiso) el
+// silencio aprobaba solo: el soplido del micrófono deja picos al azar y alguno caía en la nota pedida.
+test('sin ruido medido, el silencio no aprueba ni muestra notas', () => {
+  for (const nivel of [0.0003, 0.001, 0.003, 0.01]) {
+    for (const semilla of [11, 37, 91]) {
+      const audio = ambiente(SR, SR * 15, { nivel, semilla, zumbido: 0 });
+      for (const objetivo of [nota(6, 0), nota(6, 3), nota(5, 0), nota(4, 2), nota(3, 0), nota(2, 1), nota(1, 3), acorde(FORMAS.Do), acorde(FORMAS.Mim)]) {
+        const lecturas = reproducir(crearDetector(objetivo), audio, SR);
+        assert.ok(!lecturas.at(-1).aprobado, `aprobó solo, nivel ${nivel}, semilla ${semilla}`);
+        assert.ok(!lecturas.some((l) => l.hayNota), `mostró una nota solo, nivel ${nivel}, semilla ${semilla}`);
+      }
+    }
+  }
+});
+
+test('sin ruido medido reconoce notas y acordes con el celular lejos', () => {
+  const sinMedir = { ...LEJOS, zumbido: 0, sinMedir: true };
+  for (const [c, t] of [[6, 0], [5, 0], [4, 2], [3, 0], [2, 1], [1, 0], [1, 3]]) {
+    assert.ok(tocarEnRuido(nota(c, t), [midiDePosicion(c, t)], 12, sinMedir).at(-1).aprobado, `cuerda ${c} traste ${t}`);
+  }
+  for (const [nombre, forma] of Object.entries(FORMAS)) {
+    assert.ok(tocarEnRuido(acorde(forma), midisDe(forma), 12, sinMedir).at(-1).aprobado, nombre);
+  }
+  assert.ok(!tocarEnRuido(nota(1, 0), [65], 12, sinMedir).at(-1).aprobado);
+  assert.ok(!tocarEnRuido(acorde(FORMAS.Do), midisDe(FORMAS.Lam), 12, sinMedir).at(-1).aprobado);
 });
 
 test('reconoce los acordes con el ruido igual de fuerte que la guitarra', () => {

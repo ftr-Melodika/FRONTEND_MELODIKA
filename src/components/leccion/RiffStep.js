@@ -16,6 +16,7 @@
 //   Al pausar el riff se frena donde estaba y, al reanudar, sigue desde ahí (un instante antes, para ver venir las notas).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { Button } from '../Button';
 import { Icono } from '../icono/Icono';
 import { PracticaConDeteccion } from './PracticaConDeteccion';
@@ -215,7 +216,7 @@ export function RiffStep({
   const modalPractica = (
     <Modal
       visible={!!practica}
-      transparent
+      {...PROPS_CORTINA}
       animationType="fade"
       onRequestClose={volverDePracticar}
       supportedOrientations={['landscape', 'landscape-left', 'landscape-right', 'portrait']}
@@ -360,7 +361,7 @@ const styles = StyleSheet.create({
   estado: { color: 'rgba(255,255,255,0.9)', fontSize: 14, textAlign: 'center', paddingHorizontal: 12 },
   estadoError: { color: '#ff9aa5' },
   estadoRetroceso: { color: '#ffd35c', fontWeight: 'bold' },
-  fondoPractica: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', alignItems: 'center', padding: 16 },
+  fondoPractica: { flex: 1, backgroundColor: colorCortina('rgba(0,0,0,0.65)'), justifyContent: 'center', alignItems: 'center', padding: 16 },
   tarjetaPractica: { width: '100%', maxWidth: 760, height: '100%', maxHeight: 420, padding: 14, borderRadius: 18, backgroundColor: '#2b2660', gap: 6 },
   tituloPractica: { color: '#fff', fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
   ayudaPractica: { color: 'rgba(255,255,255,0.85)', fontSize: 13, textAlign: 'center' },

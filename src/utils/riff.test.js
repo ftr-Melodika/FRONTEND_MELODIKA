@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import {
   obtenerRiff, armarRecorrido, enVentana, dondeRetroceder, resumir, MS_ANTES, MS_DESPUES,
-  claveDeNota, decidirTropiezo, olvidarTropiezo, secuenciaDePractica, obtenerEscalon, opcionesConEscalon, velocidadesDeClase, esperaLaPrimera,
+  claveDeNota, crearConfirmador, decidirTropiezo, olvidarTropiezo, secuenciaDePractica, obtenerEscalon, opcionesConEscalon, velocidadesDeClase, esperaLaPrimera,
 } from './riff.js';
 
 const nota = (cuerda, traste, dedo) => ({ tipo: 'nota', nombre: 'x', posiciones: [traste ? { cuerda, traste, dedo } : { cuerda, traste }] });
@@ -156,4 +156,16 @@ test('esperaLaPrimera: frena al llegar la primera nota y solo si todavía no son
   assert.strictEqual(esperaLaPrimera(notas, [true, null], 900), false);
   // Ya frenado el reloj no corre (-Infinity)
   assert.strictEqual(esperaLaPrimera(notas, [null, null], -Infinity), false);
+});
+
+test('crearConfirmador: una nota se marca recién al sonar en lecturas seguidas', () => {
+  const confirmador = crearConfirmador(2);
+  assert.deepStrictEqual(confirmador.agregar([3]), []);
+  assert.deepStrictEqual(confirmador.agregar([3, 4]), [3]);
+  // Una lectura sin la nota corta las seguidas
+  assert.deepStrictEqual(confirmador.agregar([]), []);
+  assert.deepStrictEqual(confirmador.agregar([4]), []);
+  assert.deepStrictEqual(confirmador.agregar([4]), [4]);
+  confirmador.reiniciar();
+  assert.deepStrictEqual(confirmador.agregar([4]), []);
 });

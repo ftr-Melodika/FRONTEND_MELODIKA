@@ -5,6 +5,7 @@
 // El audio se procesa en el celular: no se guarda ni se envía a ningún lado.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { PROPS_CORTINA, colorCortina } from '../theme/cortina';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Button } from './Button';
 import { useMicrofono } from '../hooks/useMicrofono';
@@ -173,7 +174,7 @@ export function PrimeraCuerdaModal({ visible, onCerrar }) {
   return (
     <Modal
       visible={visible}
-      transparent
+      {...PROPS_CORTINA}
       animationType="fade"
       onRequestClose={onCerrar}
       supportedOrientations={['landscape', 'landscape-left', 'landscape-right', 'portrait']}
@@ -194,7 +195,7 @@ export function PrimeraCuerdaModal({ visible, onCerrar }) {
 }
 
 const styles = StyleSheet.create({
-  fondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  fondo: { flex: 1, backgroundColor: colorCortina('rgba(0,0,0,0.65)'), justifyContent: 'center', alignItems: 'center', padding: 20 },
   tarjeta: { width: '100%', maxWidth: 460, padding: 20, borderRadius: 20, backgroundColor: '#2b2660', alignItems: 'center', gap: 10 },
   titulo: { color: '#fff', fontSize: 20, fontWeight: 'bold', fontFamily: FUENTE_TITULO, textAlign: 'center' },
   centro: { height: 100, justifyContent: 'center', alignItems: 'center' },

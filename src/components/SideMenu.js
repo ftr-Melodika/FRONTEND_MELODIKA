@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useContext } from 'react';
 import { View, StyleSheet, Animated, Pressable, ScrollView, Modal, Linking } from 'react-native';
+import { PROPS_CORTINA, colorCortina } from '../theme/cortina';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -83,7 +84,7 @@ export function SideMenu({ visible, onClose }) {
   return (
     <Modal
       visible={isRendering}
-      transparent
+      {...PROPS_CORTINA}
       animationType="none"
       onRequestClose={onClose}
       statusBarTranslucent
@@ -176,7 +177,7 @@ export function SideMenu({ visible, onClose }) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { backgroundColor: 'rgba(0, 0, 0, 0.6)' },
+  backdrop: { backgroundColor: colorCortina('rgba(0, 0, 0, 0.6)') },
   drawer: {
     position: 'absolute', top: 0, bottom: 0, left: 0,
     backgroundColor: '#3E3876', // Fondo Deep Dark Figma
