@@ -23,6 +23,7 @@ const PESTANAS = [
   { id: 'ranking', titulo: 'Ranking' },
 ];
 const SIN_RANKING = { activo: false, unido: false, participantes: [] };
+const SOLICITUD_ENVIADA = 'Solicitud enviada. Falta que la acepte quien creó el ranking.';
 
 // Agrega mensajes sin repetir: uno recién enviado también puede llegar en la consulta periódica
 function combinar(actuales, nuevos) {
@@ -242,12 +243,18 @@ export function GrupoChatScreen({ route, navigation }) {
   const renderMensaje = ({ item }) => {
     if (item.tipo === 'invitacion_ranking') {
       const quien = item.esMio ? 'Invitaste al grupo' : `${item.remitente?.nombre || 'Alguien'} invitó al grupo`;
+      // Solo si el servidor ya contestó: SIN_RANKING también es "todavía no cargó" o "falló la consulta"
+      const borrado = ranking !== SIN_RANKING && !ranking.activo;
       return (
         <View style={styles.invitacion}>
           <Text style={styles.invitacionTitulo}>Ranking del grupo</Text>
           <Text style={styles.invitacionTexto}>{quien} a competir por XP.</Text>
-          {ranking.unido ? (
+          {borrado ? (
+            <Text style={styles.invitacionTexto}>Este ranking ya no existe.</Text>
+          ) : ranking.unido ? (
             <Button title="Ver ranking" variant="secondary" onPress={verRanking} style={styles.invitacionBoton} />
+          ) : ranking.solicitudPendiente ? (
+            <Text style={styles.invitacionTexto}>{SOLICITUD_ENVIADA}</Text>
           ) : (
             <Button title="Aceptar" onPress={aceptarRanking} loading={accionRanking} style={styles.invitacionBoton} />
           )}
@@ -387,7 +394,9 @@ export function GrupoChatScreen({ route, navigation }) {
                       <Text style={styles.rankingAyuda}>Todavía no hay ranking. Invitá al grupo: cada uno entra al aceptar.</Text>
                     )}
                     {ranking.activo && !ranking.unido && (
-                      <Text style={styles.rankingAyuda}>El grupo tiene un ranking. Aceptá para competir por XP.</Text>
+                      <Text style={styles.rankingAyuda}>
+                        {ranking.solicitudPendiente ? SOLICITUD_ENVIADA : 'El grupo tiene un ranking. Aceptá para competir por XP.'}
+                      </Text>
                     )}
                     {ranking.activo && (
                       <FlatList
@@ -407,7 +416,9 @@ export function GrupoChatScreen({ route, navigation }) {
                     {ranking.unido ? (
                       <Button title="Ver ranking completo" variant="secondary" onPress={verRanking} style={styles.botonSalir} />
                     ) : ranking.activo ? (
-                      <Button title="Aceptar y entrar" onPress={aceptarRanking} loading={accionRanking} style={styles.botonSalir} />
+                      !ranking.solicitudPendiente && (
+                        <Button title="Aceptar y entrar" onPress={aceptarRanking} loading={accionRanking} style={styles.botonSalir} />
+                      )
                     ) : (
                       <Button title="Invitar a ranking" onPress={invitarARanking} loading={accionRanking} style={styles.botonSalir} />
                     )}

@@ -23,7 +23,7 @@ export function RankingScreen({ navigation }) {
   const loading = consulta.isPending;
   const error = mensajeError(consulta);
 
-  const abrir = (item) => navigation.navigate('RankingGrupo', { grupoId: item.grupoId, nombre: item.grupoNombre });
+  const abrir = (item) => navigation.navigate('RankingGrupo', { grupoId: item.grupoId, nombre: item.rankingNombre || item.grupoNombre });
 
   return (
     <Background>
@@ -50,7 +50,7 @@ export function RankingScreen({ navigation }) {
           renderItem={({ item }) => (
             <TouchableOpacity style={styles.fila} onPress={() => abrir(item)} activeOpacity={0.7}>
               <View style={styles.textos}>
-                <Text style={styles.nombre} numberOfLines={1}>{item.grupoNombre}</Text>
+                <Text style={styles.nombre} numberOfLines={1}>{item.rankingNombre || item.grupoNombre}</Text>
                 <Text style={styles.detalle}>{textoParticipantes(item.totalParticipantes)}</Text>
               </View>
               {!!item.miPosicion && <Text style={styles.posicion}>#{item.miPosicion}</Text>}

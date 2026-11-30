@@ -9,6 +9,7 @@ import { Background } from '../components/Background';
 import { ListaSkeleton } from '../components/Skeleton';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Button } from '../components/Button';
+import { EditarRankingModal } from '../components/ranking/EditarRankingModal';
 import { rankingsService } from '../services/rankingsService';
 import { AuthContext } from '../context/AuthContext';
 import { useRankingGrupo, useActualizarAlEnfocar, mensajeError } from '../hooks/useConsultas';
@@ -35,6 +36,12 @@ export function RankingGrupoScreen({ route, navigation }) {
   const [saliendo, setSaliendo] = useState(false);
   const [errorSalida, setErrorSalida] = useState(null);
 
+  const [editando, setEditando] = useState(false);
+  const esCreador = !!consulta.data?.esCreador;
+  const pendientes = consulta.data?.solicitudes?.length ?? 0;
+  // El nombre propio del ranking; mientras carga, el que llega desde la pantalla anterior
+  const titulo = consulta.data?.nombre || nombreGrupo;
+
   const salir = async () => {
     setSaliendo(true);
     setErrorSalida(null);
@@ -56,6 +63,19 @@ export function RankingGrupoScreen({ route, navigation }) {
     </View>
   ) : (
     <Button title="Salir del ranking" variant="secondary" onPress={() => setConfirmandoSalida(true)} style={styles.botonSalir} />
+  );
+
+  const acciones = (
+    <View style={styles.acciones}>
+      {esCreador && !confirmandoSalida && (
+        <Button
+          title={pendientes > 0 ? `Editar ranking (${pendientes})` : 'Editar ranking'}
+          onPress={() => setEditando(true)}
+          style={styles.botonSalir}
+        />
+      )}
+      {botonSalir}
+    </View>
   );
 
   const renderItem = ({ item, index }) => {
@@ -90,7 +110,7 @@ export function RankingGrupoScreen({ route, navigation }) {
   return (
     <Background>
       <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20) }]}>
-        <ScreenHeader title={nombreGrupo ? `Ranking · ${nombreGrupo}` : 'Ranking del grupo'} right={botonSalir} />
+        <ScreenHeader title={titulo ? `Ranking · ${titulo}` : 'Ranking del grupo'} right={acciones} />
 
         {!!error && <Text style={styles.mensaje}>{error}</Text>}
         {!!errorSalida && <Text style={styles.errorSalida}>{errorSalida}</Text>}
@@ -108,6 +128,18 @@ export function RankingGrupoScreen({ route, navigation }) {
           windowSize={5}
         />
       </View>
+      {editando && esCreador && (
+        <EditarRankingModal
+          ranking={consulta.data}
+          miId={perfil.id}
+          grupoId={grupoId}
+          onCerrar={() => setEditando(false)}
+          onBorrado={() => {
+            setEditando(false);
+            navigation.goBack();
+          }}
+        />
+      )}
     </Background>
   );
 }
@@ -116,6 +148,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, width: '100%' },
   mensaje: { color: 'rgba(255,255,255,0.8)', fontSize: 15, textAlign: 'center', marginTop: 20 },
   errorSalida: { color: '#ffb3bd', textAlign: 'center', marginBottom: 8 },
+  acciones: { flexDirection: 'row', gap: 8 },
   confirmacion: { flexDirection: 'row', gap: 8 },
   botonSalir: { width: 'auto', minHeight: 40, paddingVertical: 6, marginVertical: 0 },
   row: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 15, marginBottom: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
