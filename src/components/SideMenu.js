@@ -48,7 +48,6 @@ export function SideMenu({ visible, onClose }) {
   // Solo un acordeón abierto a la vez
   const seccionDe = (pantalla) => {
     if (['EditUser', 'AjustesCuenta', 'Logros', 'Progreso', 'Ranking'].includes(pantalla)) return 'Perfil';
-    if (['Practica', 'Canciones', 'Cancion'].includes(pantalla)) return 'Práctica';
     if (['Solicitudes', 'Feedback', 'Grupos', 'GrupoChat'].includes(pantalla)) return 'Comunidad';
     if (['PreguntasFrecuentes', 'UsoMicrofono', 'ReportarError', 'Contacto'].includes(pantalla)) return 'Soporte';
     return null;
@@ -130,15 +129,12 @@ export function SideMenu({ visible, onClose }) {
               <SubMenuItem title="Ranking" icon="medalla1" isActive={pantallaActual === 'Ranking'} onPress={() => irA('Ranking')} />
             </AccordotionItem>
 
-            <AccordotionItem title="Práctica" icon="pua" {...acordeon('Práctica')}>
-              <SubMenuItem title="Práctica" icon="rayo" isActive={pantallaActual === 'Practica'} onPress={() => irA('Practica')} />
-              <SubMenuItem
-                title="Canciones"
-                icon="partitura"
-                isActive={pantallaActual === 'Canciones' || pantallaActual === 'Cancion'}
-                onPress={() => irA('Canciones')}
-              />
-            </AccordotionItem>
+            <MenuItem
+              title="Canciones"
+              icon="partitura"
+              isActive={pantallaActual === 'Canciones' || pantallaActual === 'Cancion'}
+              onPress={() => irA('Canciones')}
+            />
 
             <MenuItem title="Afinador" icon="notas" isActive={pantallaActual === 'Afinador'} onPress={() => irA('Afinador')} />
 

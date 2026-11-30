@@ -43,7 +43,7 @@ export function LoginScreen({ navigation }) {
 
   return (
     <Background>
-      <FormScroll style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <FormScroll style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} alwaysBounceVertical={false}>
       <View style={styles.glassCard}>
         <Text style={styles.title}>Inicio de sesión</Text>
         
@@ -52,14 +52,14 @@ export function LoginScreen({ navigation }) {
         <InputField placeholder="Contraseña" secureTextEntry value={password} onChangeText={setPassword} />
 
         
-        <Button title="Iniciar sesión" onPress={handleLogin} loading={loading} />
+        <Button title="Iniciar sesión" onPress={handleLogin} loading={loading} style={styles.boton} />
 
         <View style={styles.containerLinks}>
-          <Text style={{color: 'rgba(255,255,255,0.7)'}}>¿No creaste tu cuenta todavía?</Text>
+          <Text style={styles.textoLink}>¿No creaste tu cuenta todavía?</Text>
           <Button title="Crea tu cuenta" variant="link" onPress={() => navigation.navigate('Register')} />
         </View>
 
-        <Button title="Inicia sesión con Google" variant="secondary" onPress={handleGoogleLogin} loading={loadingGoogle} />
+        <Button title="Inicia sesión con Google" variant="secondary" onPress={handleGoogleLogin} loading={loadingGoogle} style={styles.boton} />
       </View>
       </FormScroll>
     </Background>
@@ -68,8 +68,10 @@ export function LoginScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1, width: '100%' },
-  scrollContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: 20, paddingBottom: 20 },
-  glassCard: { alignSelf: 'center', width: '70%', maxWidth: 560, backgroundColor: 'rgba(255, 255, 255, 0.1)', borderRadius: 25, paddingVertical: 18, paddingHorizontal: 25, borderColor: 'rgba(255, 255, 255, 0.2)', borderWidth: 1 },
-  title: { fontSize: 24, color: '#fff', textAlign: 'center', marginBottom: 20, fontFamily: FUENTE_TITULO, fontWeight: 'bold' },
-  containerLinks: { alignItems: 'center', marginVertical: 10 }
+  scrollContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: 8, paddingBottom: 8 },
+  glassCard: { alignSelf: 'center', width: '70%', maxWidth: 560, backgroundColor: 'rgba(255, 255, 255, 0.1)', borderRadius: 25, paddingVertical: 12, paddingHorizontal: 25, borderColor: 'rgba(255, 255, 255, 0.2)', borderWidth: 1 },
+  title: { fontSize: 24, color: '#fff', textAlign: 'center', marginBottom: 10, fontFamily: FUENTE_TITULO, fontWeight: 'bold' },
+  containerLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 6, marginVertical: 6 },
+  textoLink: { color: 'rgba(255,255,255,0.7)' },
+  boton: { marginVertical: 4 }
 });
