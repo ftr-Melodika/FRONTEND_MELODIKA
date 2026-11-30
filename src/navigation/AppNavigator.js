@@ -10,7 +10,6 @@ import { RankingScreen } from '../screens/RankingScreen';
 import { RankingGrupoScreen } from '../screens/RankingGrupoScreen';
 import { LogrosScreen } from '../screens/LogrosScreen';
 import { PreguntasFrecuentesScreen } from '../screens/PreguntasFrecuentesScreen';
-import { PracticaScreen } from '../screens/PracticaScreen';
 import { PerfilPublicoScreen } from '../screens/PerfilPublicoScreen';
 import { SolicitudesScreen } from '../screens/SolicitudesScreen';
 import { FeedbackScreen } from '../screens/FeedbackScreen';
@@ -92,7 +91,6 @@ export function AppNavigator() {
             <Stack.Screen name="RankingGrupo" component={RankingGrupoScreen} />
             <Stack.Screen name="Logros" component={LogrosScreen} />
             <Stack.Screen name="PreguntasFrecuentes" component={PreguntasFrecuentesScreen} />
-            <Stack.Screen name="Practica" component={PracticaScreen} />
             <Stack.Screen name="PerfilPublico" component={PerfilPublicoScreen} />
             <Stack.Screen name="Solicitudes" component={SolicitudesScreen} />
             <Stack.Screen name="AgregarAmigo" component={AgregarAmigoScreen} />
