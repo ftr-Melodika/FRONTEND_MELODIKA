@@ -15,7 +15,8 @@ import { CourseMap } from '../components/home/CourseMap';
 import { CourseList } from '../components/home/CourseList';
 import { TarjetasSkeleton } from '../components/Skeleton';
 import { PrimeraCuerdaModal } from '../components/PrimeraCuerdaModal';
-import { usePermisoMicrofonoGlobal } from '../context/PermisoMicrofonoContext';
+import { PermisoMicrofonoModal } from '../components/PermisoMicrofonoModal';
+import { usePermisoMicrofono } from '../hooks/usePermisoMicrofono';
 
 import { useMapa, useSolicitudes, useActualizarAlEnfocar } from '../hooks/useConsultas';
 import { useServicioLecciones } from '../hooks/useServicios';
@@ -51,14 +52,7 @@ export function HomeScreen({ navigation, route }) {
 
   useActualizarAlEnfocar(consultaMapa);
 
-  // El micrófono solo se pide si hace falta: en la bienvenida de un perfil nuevo ("Tocá cualquier cuerda").
-  // Se pregunta primero y recién después aparece esa ventana (dos ventanas a la vez no se ven bien).
-  const { pedirSiFalta, ventanaAbierta } = usePermisoMicrofonoGlobal();
-  const [permisoPreguntado, setPermisoPreguntado] = useState(false);
-  useEffect(() => {
-    if (!bienvenida || cargando || permisoPreguntado) return;
-    pedirSiFalta().finally(() => setPermisoPreguntado(true));
-  }, [bienvenida, cargando, permisoPreguntado, pedirSiFalta]);
+  const permisoMicrofono = usePermisoMicrofono();
 
   useEffect(() => {
     if (!perfilId) navigation.replace('SelectUser');
@@ -191,7 +185,12 @@ export function HomeScreen({ navigation, route }) {
         onClose={() => setIsMenuOpen(false)}
       />
       {/* Después de la carga y de a uno (primero el permiso): dos modales a la vez no se ven bien */}
-      <PrimeraCuerdaModal visible={bienvenida && !cargando && permisoPreguntado && !ventanaAbierta} onCerrar={cerrarBienvenida} />
+      <PermisoMicrofonoModal
+        visible={enfocada && !cargando && permisoMicrofono.preguntando}
+        onPermitir={permisoMicrofono.permitir}
+        onOmitir={permisoMicrofono.omitir}
+      />
+      <PrimeraCuerdaModal visible={bienvenida && !cargando && permisoMicrofono.resuelto} onCerrar={cerrarBienvenida} />
     </Background>
   );
 }
