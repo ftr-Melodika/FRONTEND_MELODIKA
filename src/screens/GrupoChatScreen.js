@@ -2,6 +2,7 @@
 // Chat de un grupo. Los mensajes nuevos se consultan cada 5 segundos mientras la pantalla está visible.
 // A la derecha, dos pestañas: los miembros (y el código, si el grupo es privado) y el ranking del grupo.
 // A un grupo privado se entra con su código.
+// Desde un mensaje de otra persona (botón ⋯ o mantener apretado) o desde un miembro se puede denunciar y bloquear.
 import { useCallback, useContext, useRef, useState } from 'react';
 import { View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { useAlturaTeclado } from '../hooks/useAlturaTeclado';
@@ -12,9 +13,11 @@ import { Button } from '../components/Button';
 import { LoadingModal } from '../components/LoadingModal';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { EntradaCodigo } from '../components/grupos/EntradaCodigo';
+import { DenunciarBloquearModal } from '../components/grupos/DenunciarBloquearModal';
 import { AuthContext } from '../context/AuthContext';
 import { gruposService } from '../services/gruposService';
 import { rankingsService } from '../services/rankingsService';
+import { quitarMensajesDe, sePuedeModerar } from '../utils/moderacion';
 
 const INTERVALO_MS = 5000;
 const MAXIMO_CARACTERES = 1000;
@@ -60,6 +63,8 @@ export function GrupoChatScreen({ route, navigation }) {
   const [ranking, setRanking] = useState(SIN_RANKING);
   const [accionRanking, setAccionRanking] = useState(false);
   const [pestana, setPestana] = useState('miembros');
+  // Denunciar o bloquear: { perfil, mensaje } (mensaje es null si se abrió desde un miembro)
+  const [moderando, setModerando] = useState(null);
 
   // Si el ranking falla no tiramos abajo el chat: simplemente no se muestran las acciones de ranking
   const cargarRanking = useCallback(async () => {
@@ -237,6 +242,32 @@ export function GrupoChatScreen({ route, navigation }) {
     }
   };
 
+  const estaBloqueado = (perfilId) => !!grupo?.miembros?.some((m) => m.id === perfilId && m.bloqueado);
+
+  // Sus mensajes se van enseguida; el detalle se pide de nuevo para marcarlo como bloqueado en Miembros
+  const alBloquear = async (perfilId) => {
+    setMensajes((actuales) => quitarMensajesDe(actuales, perfilId));
+    try {
+      setGrupo(await gruposService.obtener(miId, grupoId));
+    } catch (e) {
+      // Si falla, la marca en Miembros se actualiza la próxima vez que se abra el grupo
+    }
+  };
+
+  // Sus mensajes vuelven: se recarga todo como al entrar
+  const alDesbloquear = async () => {
+    try {
+      const { detalle, lista, hayMas } = await cargarTodo();
+      setGrupo(detalle);
+      setHayMasAnteriores(hayMas);
+      setMensajes(recordarUltimo(lista));
+    } catch (e) {
+      setErrorEnvio(e.message);
+    }
+  };
+
+  const abrirModeracion = (perfilDe, mensaje = null) => setModerando({ perfil: perfilDe, mensaje });
+
   // La lista está invertida para arrancar abajo de todo, como cualquier chat
   const invertidos = [...mensajes].reverse();
 
@@ -262,19 +293,38 @@ export function GrupoChatScreen({ route, navigation }) {
       );
     }
     const nombre = item.remitente?.nombre || 'Usuario eliminado';
+    const moderable = sePuedeModerar(item);
     return (
-      <View style={[styles.burbuja, item.esMio ? styles.burbujaMia : styles.burbujaOtro]}>
+      <TouchableOpacity
+        style={[styles.burbuja, item.esMio ? styles.burbujaMia : styles.burbujaOtro]}
+        disabled={!moderable}
+        onLongPress={() => abrirModeracion(item.remitente, item)}
+        activeOpacity={0.9}
+      >
         {!item.esMio && (
-          <TouchableOpacity
-            disabled={!item.remitente}
-            onPress={() => navigation.navigate('PerfilPublico', { perfilId: item.remitente.id })}
-          >
-            <Text style={styles.remitente} numberOfLines={1}>{nombre}</Text>
-          </TouchableOpacity>
+          <View style={styles.cabeceraBurbuja}>
+            <TouchableOpacity
+              style={styles.flexibleChico}
+              disabled={!item.remitente}
+              onPress={() => navigation.navigate('PerfilPublico', { perfilId: item.remitente.id })}
+            >
+              <Text style={styles.remitente} numberOfLines={1}>{nombre}</Text>
+            </TouchableOpacity>
+            {moderable && (
+              <TouchableOpacity
+                onPress={() => abrirModeracion(item.remitente, item)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={`Denunciar o bloquear a ${nombre}`}
+              >
+                <Text style={styles.masOpciones}>⋯</Text>
+              </TouchableOpacity>
+            )}
+          </View>
         )}
         <Text style={styles.contenido}>{item.contenido}</Text>
         <Text style={styles.hora}>{horaDe(item.createdAt)}</Text>
-      </View>
+      </TouchableOpacity>
     );
   };
 
@@ -375,14 +425,28 @@ export function GrupoChatScreen({ route, navigation }) {
                       data={grupo.miembros || []}
                       keyExtractor={(m) => String(m.id)}
                       renderItem={({ item }) => (
-                        <TouchableOpacity
-                          style={styles.miembro}
-                          onPress={() => navigation.navigate('PerfilPublico', { perfilId: item.id })}
-                          activeOpacity={0.7}
-                        >
-                          <Text style={styles.miembroNombre} numberOfLines={1}>{item.nombre}{item.id === miId ? ' (vos)' : ''}</Text>
-                          <Text style={styles.miembroUsuario} numberOfLines={1}>@{item.username}</Text>
-                        </TouchableOpacity>
+                        <View style={styles.miembroFila}>
+                          <TouchableOpacity
+                            style={styles.miembro}
+                            onPress={() => navigation.navigate('PerfilPublico', { perfilId: item.id })}
+                            activeOpacity={0.7}
+                          >
+                            <Text style={styles.miembroNombre} numberOfLines={1}>{item.nombre}{item.id === miId ? ' (vos)' : ''}</Text>
+                            <Text style={styles.miembroUsuario} numberOfLines={1}>
+                              @{item.username}{item.bloqueado ? ' · Bloqueado' : ''}
+                            </Text>
+                          </TouchableOpacity>
+                          {item.id !== miId && (
+                            <TouchableOpacity
+                              onPress={() => abrirModeracion(item)}
+                              hitSlop={10}
+                              accessibilityRole="button"
+                              accessibilityLabel={item.bloqueado ? `Desbloquear a ${item.nombre}` : `Bloquear a ${item.nombre}`}
+                            >
+                              <Text style={styles.masOpciones}>⋯</Text>
+                            </TouchableOpacity>
+                          )}
+                        </View>
                       )}
                     />
                   </>
@@ -435,6 +499,18 @@ export function GrupoChatScreen({ route, navigation }) {
           )}
         </View>
       </View>
+      {!!moderando && (
+        <DenunciarBloquearModal
+          miId={miId}
+          grupoId={grupoId}
+          perfil={moderando.perfil}
+          mensaje={moderando.mensaje}
+          bloqueado={estaBloqueado(moderando.perfil.id)}
+          onCerrar={() => setModerando(null)}
+          onBloqueado={alBloquear}
+          onDesbloqueado={alDesbloquear}
+        />
+      )}
       <LoadingModal visible={loading} text="Abriendo el grupo..." />
     </Background>
   );
@@ -461,7 +537,11 @@ const styles = StyleSheet.create({
   puestoXp: { color: '#a3fba3', fontSize: 12, fontWeight: 'bold' },
   columnaMiembros: { width: '30%', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, padding: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   miembrosTitulo: { color: '#fff', fontSize: 14, fontWeight: 'bold', marginBottom: 8 },
-  miembro: { paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
+  miembroFila: { flexDirection: 'row', alignItems: 'center', gap: 6, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
+  miembro: { flex: 1, paddingVertical: 6 },
+  cabeceraBurbuja: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  flexibleChico: { flexShrink: 1 },
+  masOpciones: { color: 'rgba(255,255,255,0.75)', fontSize: 18, fontWeight: 'bold', paddingHorizontal: 4 },
   miembroNombre: { color: '#fff', fontSize: 13, fontWeight: '600' },
   miembroUsuario: { color: 'rgba(255,255,255,0.6)', fontSize: 12 },
   botonSalir: { minHeight: 40, paddingVertical: 6, marginVertical: 0, marginTop: 8 },

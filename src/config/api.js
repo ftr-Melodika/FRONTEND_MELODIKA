@@ -36,6 +36,10 @@ export const ENDPOINTS = {
   invitacionPorToken: (id, token) => `${BASE_URL}/perfiles/${id}/invitacion/${encodeURIComponent(token)}`,
   grupos: (id) => `${BASE_URL}/perfiles/${id}/grupos`,
   grupo: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}`,
+  // Moderación: denunciar un mensaje del chat y bloquear perfiles (lo pide Google Play)
+  denunciaMensaje: (id, grupoId, mensajeId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/mensajes/${mensajeId}/denuncia`,
+  bloqueados: (id) => `${BASE_URL}/perfiles/${id}/bloqueados`,
+  bloqueado: (id, otroId) => `${BASE_URL}/perfiles/${id}/bloqueados/${otroId}`,
 
   // Rankings: uno por grupo, al que cada miembro entra aceptando la invitación
   rankings: (id) => `${BASE_URL}/perfiles/${id}/rankings`,
