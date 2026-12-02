@@ -25,13 +25,18 @@ export const persister = createAsyncStoragePersister({
   throttleTime: 2000,
 });
 
-// Solo se guarda lo liviano y estable. Rankings, grupos y solicitudes traen fotos en base64 (pesadas)
-// y cambian seguido: quedan solo en memoria.
-const CLAVES_PERSISTIDAS = ['mapa', 'resumen', 'canciones', 'cancion', 'perfiles'];
+// Solo se guarda lo liviano y estable. Perfiles, rankings, grupos y solicitudes traen fotos en base64
+// (unos 100 KB cada una, según el backend) y cambian seguido: quedan solo en memoria.
+const CLAVES_PERSISTIDAS = ['mapa', 'resumen', 'canciones', 'cancion'];
+
+// Versión de lo guardado: si una actualización de la app cambia la forma de los datos, se sube este número
+// y la caché vieja se descarta sola en vez de leerse con la forma anterior.
+const VERSION_CACHE = '1';
 
 export const opcionesPersistencia = {
   persister,
   maxAge: UN_DIA_MS,
+  buster: VERSION_CACHE,
   dehydrateOptions: {
     shouldDehydrateQuery: (query) =>
       query.state.status === 'success' && CLAVES_PERSISTIDAS.includes(query.queryKey[0]),

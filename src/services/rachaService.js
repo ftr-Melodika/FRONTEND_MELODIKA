@@ -15,7 +15,8 @@ export const rachaService = {
     } catch (error) {
       console.log('Error chequeando la racha:', getErrorMessage(error));
       // Si falla, devolvemos un resultado neutro para no romper el flujo de "Terminar lección".
-      return { exito: false, mostrarAnimacion: false };
+      // `error: true` deja que la pantalla avise que la racha no se pudo actualizar.
+      return { exito: false, mostrarAnimacion: false, error: true };
     }
   }
 };
