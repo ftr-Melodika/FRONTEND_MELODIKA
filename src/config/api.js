@@ -51,7 +51,6 @@ export const ENDPOINTS = {
   cursoDetalle:(perfilId, cursoId) => `${BASE_URL}/cursos/perfil/${perfilId}/curso/${cursoId}`,
   completarLeccion: (perfilId, cursoId, leccionId) =>
     `${BASE_URL}/cursos/perfil/${perfilId}/curso/${cursoId}/lecciones/${leccionId}/completar`,
-  completarCurso: (perfilId, cursoId) => `${BASE_URL}/cursos/perfil/${perfilId}/curso/${cursoId}/completar`,
 
   // Canciones de la sección Canciones (y de las clases finales de los cursos)
   canciones: `${BASE_URL}/canciones`,

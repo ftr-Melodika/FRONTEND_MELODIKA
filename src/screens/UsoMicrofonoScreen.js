@@ -13,7 +13,7 @@ const USOS = [
     titulo: 'Para reconocer lo que tocás',
     donde: [
       'Prácticas de las lecciones: notas, acordes, ritmo, riffs y canciones.',
-      'La sección Práctica y las canciones para tocar.',
+      'Las canciones de la sección Canciones (Aprenderla y Tocarla).',
       'El afinador y las lecciones de afinación.',
       'La bienvenida de un perfil nuevo ("Tocá cualquier cuerda").',
     ],

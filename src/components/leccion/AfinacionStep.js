@@ -12,7 +12,7 @@ const SEGUNDOS_PARA_SALTEAR = 45; // Afinar seis cuerdas lleva más que tocar un
 
 const MS_AUTO_TERMINAR = 1200;
 
-export function AfinacionStep({ afinacion, onBack, onFinish, finishing, autoTerminar = false }) {
+export function AfinacionStep({ afinacion, onBack, onFinish, finishing, textoFinal = 'Terminar Lección', autoTerminar = false }) {
   const { cuerdas, toleranciaCents, msEstable } = afinacion;
   const { estado, frecuencia, resultado, cuerdaElegida, afinadas, terminado } = useAfinacionGuiada({ cuerdas, toleranciaCents, msEstable });
   const [puedeSaltear, setPuedeSaltear] = useState(false);
@@ -68,7 +68,7 @@ export function AfinacionStep({ afinacion, onBack, onFinish, finishing, autoTerm
           <Button title="Saltear (sin XP)" variant="secondary" onPress={() => onFinish({ omitida: true })} loading={finishing} style={styles.btnHalf} />
         ) : (
           <Button
-            title="Terminar Lección"
+            title={textoFinal}
             onPress={() => onFinish()}
             loading={finishing && terminado}
             disabled={!terminado}

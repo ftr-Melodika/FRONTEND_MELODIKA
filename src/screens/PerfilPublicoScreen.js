@@ -79,7 +79,7 @@ export function PerfilPublicoScreen({ route, navigation }) {
   };
 
   const amistadId = datos?.relacion?.amistadId;
-  const seguir = () => ejecutar(() => amistadesService.enviarSolicitud(miId, otroId));
+  const agregarAmigo = () => ejecutar(() => amistadesService.enviarSolicitud(miId, otroId));
   const responder = (accion) => ejecutar(() => amistadesService.responderSolicitud(miId, amistadId, accion));
   const quitar = () => ejecutar(() => amistadesService.eliminarAmistad(miId, amistadId));
 
@@ -93,9 +93,9 @@ export function PerfilPublicoScreen({ route, navigation }) {
           <>
             <TextoConIcono nombre="union" tamano={18} centrado style={styles.estado}>Son amigos</TextoConIcono>
             {confirmando ? (
-              <Button title="Confirmar: dejar de seguir" variant="danger" onPress={quitar} loading={procesando} />
+              <Button title="Confirmar: eliminar amigo" variant="danger" onPress={quitar} loading={procesando} />
             ) : (
-              <Button title="Dejar de seguir" variant="secondary" onPress={() => setConfirmando(true)} disabled={procesando} />
+              <Button title="Eliminar amigo" variant="secondary" onPress={() => setConfirmando(true)} disabled={procesando} />
             )}
           </>
         );
@@ -115,7 +115,7 @@ export function PerfilPublicoScreen({ route, navigation }) {
           </>
         );
       default:
-        return <Button title="Seguir" onPress={seguir} loading={procesando} />;
+        return <Button title="Agregar amigo" onPress={agregarAmigo} loading={procesando} />;
     }
   };
 

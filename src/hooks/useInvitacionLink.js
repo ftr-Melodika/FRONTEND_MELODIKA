@@ -1,16 +1,27 @@
 // Archivo: src/hooks/useInvitacionLink.js
 // Captura los links melodika://invitar/<token> y abre la pantalla de invitación.
 // Si todavía no hay sesión o perfil activo, guarda el token y lo usa apenas haya uno
-// (también si la app se cierra en el medio).
-import { useCallback, useEffect, useState } from 'react';
+// (también si la app se cierra en el medio). Si se cierra la sesión, la invitación pendiente se descarta
+// para que no la abra la cuenta que entre después.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Linking from 'expo-linking';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { extraerTokenInvitacion } from '../utils/invitaciones';
 
 const CLAVE = 'invitacionPendiente';
 
-export function useInvitacionLink({ navigationRef, navegacionLista, hayPerfil }) {
+export function useInvitacionLink({ navigationRef, navegacionLista, haySesion, hayPerfil }) {
   const [token, setToken] = useState(null);
+
+  // Solo al pasar de "con sesión" a "sin sesión" (logout): al abrir la app sin sesión el token se conserva
+  const habiaSesion = useRef(haySesion);
+  useEffect(() => {
+    if (habiaSesion.current && !haySesion) {
+      setToken(null);
+      AsyncStorage.removeItem(CLAVE).catch(() => {});
+    }
+    habiaSesion.current = haySesion;
+  }, [haySesion]);
 
   const guardar = useCallback((nuevo) => {
     setToken(nuevo);

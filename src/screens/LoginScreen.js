@@ -56,10 +56,10 @@ export function LoginScreen({ navigation }) {
 
         <View style={styles.containerLinks}>
           <Text style={styles.textoLink}>¿No creaste tu cuenta todavía?</Text>
-          <Button title="Crea tu cuenta" variant="link" onPress={() => navigation.navigate('Register')} />
+          <Button title="Creá tu cuenta" variant="link" onPress={() => navigation.navigate('Register')} />
         </View>
 
-        <Button title="Inicia sesión con Google" variant="secondary" onPress={handleGoogleLogin} loading={loadingGoogle} style={styles.boton} />
+        <Button title="Iniciá sesión con Google" variant="secondary" onPress={handleGoogleLogin} loading={loadingGoogle} style={styles.boton} />
       </View>
       </FormScroll>
     </Background>

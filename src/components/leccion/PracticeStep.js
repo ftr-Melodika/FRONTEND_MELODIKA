@@ -16,8 +16,11 @@ import { obtenerRiff, opcionesConEscalon, velocidadesDeClase } from '../../utils
 import { obtenerConsignas, resolverNotasAlAzar } from '../../utils/consignas';
 import { ConsignasStep } from './ConsignasStep';
 
+const TEXTO_TERMINAR = 'Terminar Lección';
+const TEXTO_SIGUIENTE = 'Siguiente →';
+
 // Práctica de una lección que no permite detección, por no indicar qué tocar
-function PracticaLibre({ onBack, onFinish, finishing, leccion }) {
+function PracticaLibre({ onBack, onFinish, finishing, leccion, textoFinal }) {
   return (
     <View style={styles.container}>
       <View style={styles.content}>
@@ -25,7 +28,7 @@ function PracticaLibre({ onBack, onFinish, finishing, leccion }) {
       </View>
       <View style={styles.btnRow}>
         {onBack ? <Button title="Atrás" icono="volver" variant="secondary" onPress={onBack} style={styles.btnHalf} /> : null}
-        <Button title="Terminar Lección" onPress={() => onFinish()} loading={finishing} style={[styles.btnHalf, styles.btnTerminar]} />
+        <Button title={textoFinal} onPress={() => onFinish()} loading={finishing} style={[styles.btnHalf, styles.btnTerminar]} />
       </View>
     </View>
   );
@@ -46,13 +49,15 @@ function PracticaUnica({ onBack, onFinish, finishing, hayMas, leccion: leccionOr
   const riff = useMemo(() => obtenerRiff(leccion, velocidad), [leccion, velocidad]);
 
   const cancion = useMemo(() => obtenerCancion(leccion), [leccion]);
+  // Con más consignas por delante, el botón final pasa a la siguiente en vez de prometer terminar la clase
+  const textoFinal = hayMas ? TEXTO_SIGUIENTE : TEXTO_TERMINAR;
 
   if (cancion) return <CancionStep cancionId={cancion.cancionId} fase={cancion.fase} bpm={cancion.bpm} rasgueo={cancion.rasgueo} escalon={cancion.escalon} onBack={onBack} onFinish={onFinish} finishing={finishing} />;
   if (ritmo) return <RitmoStep ritmo={ritmo} onBack={onBack} onFinish={onFinish} finishing={finishing} hayMas={hayMas} autoTerminar />;
-  if (quiz) return <QuizStep quiz={quiz} onBack={onBack} onFinish={onFinish} finishing={finishing} autoTerminar />;
-  if (afinacion) return <AfinacionStep afinacion={afinacion} onBack={onBack} onFinish={onFinish} finishing={finishing} autoTerminar />;
+  if (quiz) return <QuizStep quiz={quiz} onBack={onBack} onFinish={onFinish} finishing={finishing} textoFinal={textoFinal} autoTerminar />;
+  if (afinacion) return <AfinacionStep afinacion={afinacion} onBack={onBack} onFinish={onFinish} finishing={finishing} textoFinal={textoFinal} autoTerminar />;
   // Se separan porque el hook del micrófono solo debe existir si hay algo que detectar
-  if (!secuencia) return <PracticaLibre onBack={onBack} onFinish={onFinish} finishing={finishing} leccion={leccion} />;
+  if (!secuencia) return <PracticaLibre onBack={onBack} onFinish={onFinish} finishing={finishing} leccion={leccion} textoFinal={textoFinal} />;
   // La clase a tiempo no repite el aprender: arranca directo con el mástil en movimiento
   if (riff) {
     return (
@@ -62,12 +67,13 @@ function PracticaUnica({ onBack, onFinish, finishing, hayMas, leccion: leccionOr
         onBack={onBack}
         onFinish={onFinish}
         finishing={finishing}
+        textoFinal={textoFinal}
         autoTerminar
         {...(escalon ? { velocidad, velocidades: opcionesConEscalon(escalon), onCambiarVelocidad: setVelocidad, velocidadParaAprobar: paraAprobar } : {})}
       />
     );
   }
-  return <PracticaConDeteccion onBack={onBack} onFinish={onFinish} finishing={finishing} secuencia={secuencia} autoTerminar />;
+  return <PracticaConDeteccion onBack={onBack} onFinish={onFinish} finishing={finishing} secuencia={secuencia} textoFinal={textoFinal} autoTerminar />;
 }
 
 // La práctica de una lección: una sola, o varias consignas seguidas (practica.tipo = 'consignas').

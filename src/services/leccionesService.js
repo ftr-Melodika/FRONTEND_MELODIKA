@@ -196,14 +196,4 @@ export const leccionesService = {
       throw new Error(mensaje);
     }
   },
-
-  completarCurso: async (perfilId, cursoId) => {
-    try {
-      const response = await axiosClient.post(ENDPOINTS.completarCurso(perfilId, cursoId));
-      invalidar('mapa', 'resumen');
-      return response.data;
-    } catch (error) {
-      throw new Error(getErrorMessage(error));
-    }
-  },
 };

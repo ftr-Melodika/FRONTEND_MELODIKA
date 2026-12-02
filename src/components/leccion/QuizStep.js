@@ -20,7 +20,7 @@ function encajar(area, proporcion) {
 
 const MS_AUTO_TERMINAR = 1200;
 
-export function QuizStep({ quiz, onBack, onFinish, finishing, autoTerminar = false }) {
+export function QuizStep({ quiz, onBack, onFinish, finishing, textoFinal = 'Terminar Lección', autoTerminar = false }) {
   // Los índices de las preguntas que se están respondiendo: todas, o solo las falladas al repasar
   const [ronda, setRonda] = useState(() => quiz.preguntas.map((_, i) => i));
   const [posicion, setPosicion] = useState(0);
@@ -90,7 +90,7 @@ export function QuizStep({ quiz, onBack, onFinish, finishing, autoTerminar = fal
           ) : (
             <Button title="Repasar las que fallé" icono="cambiar" variant="secondary" onPress={repasar} style={styles.btnHalf} />
           )}
-          <Button title="Terminar Lección" onPress={() => onFinish()} loading={finishing} style={[styles.btnHalf, styles.btnTerminar]} />
+          <Button title={textoFinal} onPress={() => onFinish()} loading={finishing} style={[styles.btnHalf, styles.btnTerminar]} />
         </View>
       </View>
     );

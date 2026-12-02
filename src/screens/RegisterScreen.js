@@ -27,7 +27,7 @@ export function RegisterScreen({ navigation }) {
     // Comparamos versiones recortadas para evitar espacios accidentales
     if (String(password).trim() !== String(confirmPassword).trim()) return Alert.alert('Error', 'Las contraseñas no coinciden.');
     if (!passwordValida(password)) return Alert.alert('Contraseña no válida', REQUISITOS_PASSWORD);
-    if (!acceptTerms) return Alert.alert('Error', 'Debes aceptar los términos y condiciones.');
+    if (!acceptTerms) return Alert.alert('Error', 'Tenés que aceptar los términos y condiciones.');
 
     setLoading(true);
     try {
@@ -76,7 +76,7 @@ export function RegisterScreen({ navigation }) {
 
           <View style={{alignItems: 'center', marginTop: 10}}>
             <Text style={{color: 'rgba(255,255,255,0.7)'}}>¿Ya tenés una cuenta?</Text>
-            <Button title="Inicia sesión" variant="link" onPress={() => navigation.navigate('Login')} />
+            <Button title="Iniciá sesión" variant="link" onPress={() => navigation.navigate('Login')} />
           </View>
         </FormScroll>
       </View>

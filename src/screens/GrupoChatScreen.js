@@ -124,6 +124,9 @@ export function GrupoChatScreen({ route, navigation }) {
           if (cancelado) return;
           setSinConexion(false);
           if (nuevos.length > 0) setMensajes((actuales) => recordarUltimo(combinar(actuales, nuevos)));
+          // Si alguien invitó al ranking mientras el chat está abierto, el ranking guardado quedó viejo:
+          // sin esto la invitación nueva diría "Este ranking ya no existe" y no se podría aceptar
+          if (nuevos.some((m) => m.tipo === 'invitacion_ranking')) cargarRanking();
         } catch (e) {
           if (!cancelado) setSinConexion(true);
         }
@@ -133,7 +136,7 @@ export function GrupoChatScreen({ route, navigation }) {
         cancelado = true;
         clearInterval(intervalo);
       };
-    }, [unido, miId, grupoId])
+    }, [unido, miId, grupoId, cargarRanking])
   );
 
   const cargarAnteriores = async () => {

@@ -85,7 +85,6 @@ export function acordesDeCancion(cancion) {
 export const tieneRasgueo = (cancion) => cancion.progresion.some((compas) =>
   partesDeCompas(compas).some((parte) => (parte.patron.match(/[DUX]/g) || []).length > 1));
 
-export const NIVELES = ['Fácil', 'Intermedia', 'Difícil'];
 const NIVEL_DEL_BACKEND = { facil: 'Fácil', intermedia: 'Intermedia', dificil: 'Difícil' };
 
 // Si el backend indica la `dificultad` ('facil' | 'intermedia' | 'dificil'), se usa esa. Si no, se deduce:

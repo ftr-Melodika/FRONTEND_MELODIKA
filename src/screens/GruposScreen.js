@@ -1,7 +1,7 @@
 // Archivo: src/screens/GruposScreen.js
 // Tres apartados: los grupos en los que estás, buscar grupos y crear uno nuevo.
 // En la búsqueda se ven todos los grupos; a los privados (🔒) se entra con su código.
-import { useCallback, useContext, useState } from 'react';
+import { useCallback, useContext, useRef, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -91,8 +91,11 @@ function BuscarGrupos({ miId, onAbrir }) {
     }
   }, [miId]);
 
-  // Al entrar mostramos los grupos más grandes, sin que haga falta escribir
-  useFocusEffect(useCallback(() => { buscar(''); }, [buscar]));
+  // Al entrar (sin texto) mostramos los grupos más grandes; al volver se repite lo que había escrito,
+  // así la lista coincide con el buscador. El ref evita volver a buscar con cada letra
+  const textoRef = useRef(texto);
+  textoRef.current = texto;
+  useFocusEffect(useCallback(() => { buscar(textoRef.current); }, [buscar]));
 
   const unirse = async (grupo) => {
     if (grupo.esPrivado) {

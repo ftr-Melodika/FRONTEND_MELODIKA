@@ -50,6 +50,7 @@ export function AppNavigator() {
   useInvitacionLink({
     navigationRef,
     navegacionLista,
+    haySesion: userToken !== null,
     hayPerfil: userToken !== null && !!perfil?.id,
   });
 
