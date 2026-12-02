@@ -8,9 +8,8 @@ import { Button } from '../Button';
 import { InputField } from '../InputField';
 import { FormScroll, avisarFoco } from '../FormScroll';
 import { SelectorAmigos } from './SelectorAmigos';
-import { amistadesService } from '../../services/amistadesService';
-import { gruposService } from '../../services/gruposService';
 import { alternarSeleccion } from '../../utils/amigos';
+import { useServicioAmistades, useServicioGrupos } from '../../hooks/useServicios';
 
 const PRIVACIDAD = [
   { id: false, titulo: 'Público', ayuda: 'Cualquiera lo encuentra y entra.' },
@@ -18,6 +17,8 @@ const PRIVACIDAD = [
 ];
 
 export function CrearGrupo({ miId, onCreado }) {
+  const amistadesService = useServicioAmistades();
+  const gruposService = useServicioGrupos();
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [esPrivado, setEsPrivado] = useState(false);

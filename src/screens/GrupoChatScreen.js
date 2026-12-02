@@ -3,7 +3,7 @@
 // A la derecha, dos pestañas: los miembros (y el código, si el grupo es privado) y el ranking del grupo.
 // A un grupo privado se entra con su código.
 import { useCallback, useContext, useRef, useState } from 'react';
-import { View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, FlatList, TextInput, StyleSheet } from 'react-native';
 import { useAlturaTeclado } from '../hooks/useAlturaTeclado';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,32 +12,17 @@ import { Button } from '../components/Button';
 import { LoadingModal } from '../components/LoadingModal';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { EntradaCodigo } from '../components/grupos/EntradaCodigo';
+import { MensajeChat } from '../components/grupos/MensajeChat';
+import { PanelGrupo } from '../components/grupos/PanelGrupo';
 import { AuthContext } from '../context/AuthContext';
-import { gruposService } from '../services/gruposService';
-import { rankingsService } from '../services/rankingsService';
+import { useServicioGrupos, useServicioRankings } from '../hooks/useServicios';
+import { SIN_RANKING, combinar, unirOrdenado } from '../utils/mensajesChat';
 
 const INTERVALO_MS = 5000;
 const MAXIMO_CARACTERES = 1000;
-const PESTANAS = [
-  { id: 'miembros', titulo: 'Miembros' },
-  { id: 'ranking', titulo: 'Ranking' },
-];
-const SIN_RANKING = { activo: false, unido: false, participantes: [] };
-const SOLICITUD_ENVIADA = 'Solicitud enviada. Falta que la acepte quien creó el ranking.';
-
-// Agrega mensajes sin repetir: uno recién enviado también puede llegar en la consulta periódica
-function combinar(actuales, nuevos) {
-  const ids = new Set(actuales.map((m) => m.id));
-  return [...actuales, ...nuevos.filter((m) => !ids.has(m.id))];
-}
-
-function horaDe(fecha) {
-  const d = new Date(fecha);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
 export function GrupoChatScreen({ route, navigation }) {
+  const gruposService = useServicioGrupos();
+  const rankingsService = useServicioRankings();
   const insets = useSafeAreaInsets();
   const alturaTeclado = useAlturaTeclado();
   const { perfil } = useContext(AuthContext);
@@ -59,7 +44,6 @@ export function GrupoChatScreen({ route, navigation }) {
   const [confirmandoSalida, setConfirmandoSalida] = useState(false);
   const [ranking, setRanking] = useState(SIN_RANKING);
   const [accionRanking, setAccionRanking] = useState(false);
-  const [pestana, setPestana] = useState('miembros');
 
   // Si el ranking falla no tiramos abajo el chat: simplemente no se muestran las acciones de ranking
   const cargarRanking = useCallback(async () => {
@@ -70,12 +54,15 @@ export function GrupoChatScreen({ route, navigation }) {
     }
   }, [miId, grupoId]);
 
-  // La consulta periódica lee siempre el último mensaje conocido, sin reiniciar el intervalo
+  // La consulta periódica pide "lo que vino después" del último mensaje que TRAJO EL SERVIDOR, sin reiniciar el intervalo.
+  // Un mensaje que acabo de enviar no mueve este marcador: si otra persona escribió justo antes que yo y todavía
+  // no lo habíamos descargado, quedaría atrás del marcador y nunca aparecería.
   const ultimoIdRef = useRef(null);
-  const recordarUltimo = (lista) => {
+  const recordarUltimoDelServidor = (lista) => {
     if (lista.length > 0) ultimoIdRef.current = lista[lista.length - 1].id;
-    return lista;
   };
+  const mensajesRef = useRef([]);
+  mensajesRef.current = mensajes;
 
   const cargarTodo = useCallback(async () => {
     const detalle = await gruposService.obtener(miId, grupoId);
@@ -98,8 +85,10 @@ export function GrupoChatScreen({ route, navigation }) {
           const { detalle, lista, hayMas } = await cargarTodo();
           if (cancelado) return;
           setGrupo(detalle);
-          setHayMasAnteriores(hayMas);
-          setMensajes(recordarUltimo(lista));
+          // Si ya había mensajes cargados (volvimos al chat), se conservan los anteriores y se suma lo nuevo
+          if (mensajesRef.current.length === 0) setHayMasAnteriores(hayMas);
+          recordarUltimoDelServidor(lista);
+          setMensajes((actuales) => unirOrdenado(actuales, lista));
           if (detalle?.unido) cargarRanking();
         } catch (e) {
           if (!cancelado) setError(e.message);
@@ -123,7 +112,10 @@ export function GrupoChatScreen({ route, navigation }) {
           const { mensajes: nuevos } = await gruposService.mensajes(miId, grupoId, params);
           if (cancelado) return;
           setSinConexion(false);
-          if (nuevos.length > 0) setMensajes((actuales) => recordarUltimo(combinar(actuales, nuevos)));
+          if (nuevos.length > 0) {
+            recordarUltimoDelServidor(nuevos);
+            setMensajes((actuales) => combinar(actuales, nuevos));
+          }
           // Si alguien invitó al ranking mientras el chat está abierto, el ranking guardado quedó viejo:
           // sin esto la invitación nueva diría "Este ranking ya no existe" y no se podría aceptar
           if (nuevos.some((m) => m.tipo === 'invitacion_ranking')) cargarRanking();
@@ -162,7 +154,7 @@ export function GrupoChatScreen({ route, navigation }) {
     try {
       const mensaje = await gruposService.enviarMensaje(miId, grupoId, contenido);
       setTexto('');
-      setMensajes((actuales) => recordarUltimo(combinar(actuales, [mensaje])));
+      setMensajes((actuales) => combinar(actuales, [mensaje])); // No mueve el marcador (ver ultimoIdRef)
     } catch (e) {
       // El texto queda en la caja para poder reintentar sin volver a escribirlo
       setErrorEnvio(e.message);
@@ -175,7 +167,8 @@ export function GrupoChatScreen({ route, navigation }) {
     const { detalle, lista, hayMas } = await cargarTodo();
     setGrupo(detalle);
     setHayMasAnteriores(hayMas);
-    setMensajes(recordarUltimo(lista));
+    recordarUltimoDelServidor(lista);
+    setMensajes(lista);
     cargarRanking();
   };
 
@@ -217,7 +210,10 @@ export function GrupoChatScreen({ route, navigation }) {
     // La invitación llega como mensaje del chat: la pedimos ya, sin esperar los 5 segundos
     const params = ultimoIdRef.current ? { despues: ultimoIdRef.current } : undefined;
     const { mensajes: nuevos } = await gruposService.mensajes(miId, grupoId, params);
-    if (nuevos.length > 0) setMensajes((actuales) => recordarUltimo(combinar(actuales, nuevos)));
+    if (nuevos.length > 0) {
+      recordarUltimoDelServidor(nuevos);
+      setMensajes((actuales) => combinar(actuales, nuevos));
+    }
   });
 
   const aceptarRanking = () => accionDeRanking(async () => {
@@ -243,43 +239,18 @@ export function GrupoChatScreen({ route, navigation }) {
   // La lista está invertida para arrancar abajo de todo, como cualquier chat
   const invertidos = [...mensajes].reverse();
 
-  const renderMensaje = ({ item }) => {
-    if (item.tipo === 'invitacion_ranking') {
-      const quien = item.esMio ? 'Invitaste al grupo' : `${item.remitente?.nombre || 'Alguien'} invitó al grupo`;
-      // Solo si el servidor ya contestó: SIN_RANKING también es "todavía no cargó" o "falló la consulta"
-      const borrado = ranking !== SIN_RANKING && !ranking.activo;
-      return (
-        <View style={styles.invitacion}>
-          <Text style={styles.invitacionTitulo}>Ranking del grupo</Text>
-          <Text style={styles.invitacionTexto}>{quien} a competir por XP.</Text>
-          {borrado ? (
-            <Text style={styles.invitacionTexto}>Este ranking ya no existe.</Text>
-          ) : ranking.unido ? (
-            <Button title="Ver ranking" variant="secondary" onPress={verRanking} style={styles.invitacionBoton} />
-          ) : ranking.solicitudPendiente ? (
-            <Text style={styles.invitacionTexto}>{SOLICITUD_ENVIADA}</Text>
-          ) : (
-            <Button title="Aceptar" onPress={aceptarRanking} loading={accionRanking} style={styles.invitacionBoton} />
-          )}
-        </View>
-      );
-    }
-    const nombre = item.remitente?.nombre || 'Usuario eliminado';
-    return (
-      <View style={[styles.burbuja, item.esMio ? styles.burbujaMia : styles.burbujaOtro]}>
-        {!item.esMio && (
-          <TouchableOpacity
-            disabled={!item.remitente}
-            onPress={() => navigation.navigate('PerfilPublico', { perfilId: item.remitente.id })}
-          >
-            <Text style={styles.remitente} numberOfLines={1}>{nombre}</Text>
-          </TouchableOpacity>
-        )}
-        <Text style={styles.contenido}>{item.contenido}</Text>
-        <Text style={styles.hora}>{horaDe(item.createdAt)}</Text>
-      </View>
-    );
-  };
+  const abrirPerfil = (perfilId) => navigation.navigate('PerfilPublico', { perfilId });
+
+  const renderMensaje = ({ item }) => (
+    <MensajeChat
+      mensaje={item}
+      ranking={ranking}
+      accionRanking={accionRanking}
+      onVerRanking={verRanking}
+      onAceptarRanking={aceptarRanking}
+      onAbrirPerfil={abrirPerfil}
+    />
+  );
 
   const volver = <Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />;
 
@@ -348,92 +319,20 @@ export function GrupoChatScreen({ route, navigation }) {
                 </View>
               </View>
 
-              <View style={styles.columnaMiembros}>
-                <View style={styles.pestanas}>
-                  {PESTANAS.map(({ id, titulo }) => (
-                    <TouchableOpacity
-                      key={id}
-                      style={[styles.pestana, pestana === id && styles.pestanaActiva]}
-                      onPress={() => setPestana(id)}
-                      accessibilityRole="tab"
-                      accessibilityState={{ selected: pestana === id }}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={styles.pestanaTexto}>{titulo}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-
-                {pestana === 'miembros' && (
-                  <>
-                    {grupo.esPrivado && !!grupo.codigo && (
-                      <View style={styles.codigoCaja}>
-                        <Text style={styles.codigoEtiqueta}>🔒 Código para invitar</Text>
-                        <Text style={styles.codigo} selectable>{grupo.codigo}</Text>
-                      </View>
-                    )}
-                    <Text style={styles.miembrosTitulo}>Miembros ({grupo.totalMiembros ?? 0})</Text>
-                    <FlatList
-                      style={styles.flex}
-                      data={grupo.miembros || []}
-                      keyExtractor={(m) => String(m.id)}
-                      renderItem={({ item }) => (
-                        <TouchableOpacity
-                          style={styles.miembro}
-                          onPress={() => navigation.navigate('PerfilPublico', { perfilId: item.id })}
-                          activeOpacity={0.7}
-                        >
-                          <Text style={styles.miembroNombre} numberOfLines={1}>{item.nombre}{item.id === miId ? ' (vos)' : ''}</Text>
-                          <Text style={styles.miembroUsuario} numberOfLines={1}>@{item.username}</Text>
-                        </TouchableOpacity>
-                      )}
-                    />
-                  </>
-                )}
-
-                {pestana === 'ranking' && (
-                  <>
-                    {!ranking.activo && (
-                      <Text style={styles.rankingAyuda}>Todavía no hay ranking. Invitá al grupo: cada uno entra al aceptar.</Text>
-                    )}
-                    {ranking.activo && !ranking.unido && (
-                      <Text style={styles.rankingAyuda}>
-                        {ranking.solicitudPendiente ? SOLICITUD_ENVIADA : 'El grupo tiene un ranking. Aceptá para competir por XP.'}
-                      </Text>
-                    )}
-                    {ranking.activo && (
-                      <FlatList
-                        style={styles.flex}
-                        data={ranking.participantes}
-                        keyExtractor={(p) => String(p.id)}
-                        ListEmptyComponent={<Text style={styles.rankingAyuda}>Nadie aceptó todavía.</Text>}
-                        renderItem={({ item }) => (
-                          <View style={[styles.puesto, item.id === miId && styles.puestoMio]}>
-                            <Text style={styles.puestoNumero}>#{item.posicion}</Text>
-                            <Text style={styles.puestoNombre} numberOfLines={1}>@{item.username}{item.id === miId ? ' (vos)' : ''}</Text>
-                            <Text style={styles.puestoXp}>{item.xp ?? 0} XP</Text>
-                          </View>
-                        )}
-                      />
-                    )}
-                    {ranking.unido ? (
-                      <Button title="Ver ranking completo" variant="secondary" onPress={verRanking} style={styles.botonSalir} />
-                    ) : ranking.activo ? (
-                      !ranking.solicitudPendiente && (
-                        <Button title="Aceptar y entrar" onPress={aceptarRanking} loading={accionRanking} style={styles.botonSalir} />
-                      )
-                    ) : (
-                      <Button title="Invitar a ranking" onPress={invitarARanking} loading={accionRanking} style={styles.botonSalir} />
-                    )}
-                  </>
-                )}
-
-                {confirmandoSalida ? (
-                  <Button title="Confirmar salida" variant="danger" onPress={salir} loading={saliendo} style={styles.botonSalir} />
-                ) : (
-                  <Button title="Salir del grupo" variant="secondary" onPress={() => setConfirmandoSalida(true)} style={styles.botonSalir} />
-                )}
-              </View>
+              <PanelGrupo
+                grupo={grupo}
+                miId={miId}
+                ranking={ranking}
+                accionRanking={accionRanking}
+                confirmandoSalida={confirmandoSalida}
+                saliendo={saliendo}
+                onAbrirPerfil={abrirPerfil}
+                onVerRanking={verRanking}
+                onAceptarRanking={aceptarRanking}
+                onInvitarRanking={invitarARanking}
+                onPedirSalir={() => setConfirmandoSalida(true)}
+                onConfirmarSalir={salir}
+              />
             </View>
           )}
         </View>
@@ -448,37 +347,8 @@ const styles = StyleSheet.create({
   container: { flex: 1, padding: 20 },
   fila: { flex: 1, flexDirection: 'row', gap: 14 },
   columnaChat: { flex: 1 },
-  pestanas: { flexDirection: 'row', gap: 6, marginBottom: 8 },
-  pestana: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  pestanaActiva: { backgroundColor: 'rgba(178,140,255,0.3)', borderColor: '#b28cff' },
-  pestanaTexto: { color: '#fff', fontSize: 12, fontWeight: 'bold' },
-  codigoCaja: { alignItems: 'center', padding: 8, marginBottom: 8, borderRadius: 10, backgroundColor: 'rgba(163,251,163,0.1)', borderWidth: 1, borderColor: 'rgba(163,251,163,0.5)' },
-  codigoEtiqueta: { color: 'rgba(255,255,255,0.8)', fontSize: 11 },
-  codigo: { color: '#a3fba3', fontSize: 18, fontWeight: 'bold', letterSpacing: 2, marginTop: 2 },
   codigoSinUnir: { width: '60%' },
-  rankingAyuda: { color: 'rgba(255,255,255,0.75)', fontSize: 12, textAlign: 'center', marginVertical: 6 },
-  puesto: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
-  puestoMio: { backgroundColor: 'rgba(178,140,255,0.15)', borderRadius: 6 },
-  puestoNumero: { color: '#fff', fontSize: 12, fontWeight: 'bold', width: 26 },
-  puestoNombre: { color: '#fff', fontSize: 12, flex: 1 },
-  puestoXp: { color: '#a3fba3', fontSize: 12, fontWeight: 'bold' },
-  columnaMiembros: { width: '30%', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, padding: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  miembrosTitulo: { color: '#fff', fontSize: 14, fontWeight: 'bold', marginBottom: 8 },
-  miembro: { paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
-  miembroNombre: { color: '#fff', fontSize: 13, fontWeight: '600' },
-  miembroUsuario: { color: 'rgba(255,255,255,0.6)', fontSize: 12 },
-  botonSalir: { minHeight: 40, paddingVertical: 6, marginVertical: 0, marginTop: 8 },
   mensajes: { flexGrow: 1, paddingVertical: 6 },
-  burbuja: { maxWidth: '78%', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, marginBottom: 6 },
-  burbujaMia: { alignSelf: 'flex-end', backgroundColor: 'rgba(178,140,255,0.45)' },
-  burbujaOtro: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.12)' },
-  remitente: { color: '#a3fba3', fontSize: 12, fontWeight: 'bold', marginBottom: 2 },
-  contenido: { color: '#fff', fontSize: 15, lineHeight: 20 },
-  hora: { color: 'rgba(255,255,255,0.6)', fontSize: 10, alignSelf: 'flex-end', marginTop: 2 },
-  invitacion: { alignSelf: 'center', width: '78%', borderRadius: 14, padding: 12, marginBottom: 8, backgroundColor: 'rgba(163,251,163,0.12)', borderWidth: 1, borderColor: '#a3fba3', alignItems: 'center' },
-  invitacionTitulo: { color: '#a3fba3', fontSize: 15, fontWeight: 'bold' },
-  invitacionTexto: { color: '#fff', fontSize: 14, textAlign: 'center', marginVertical: 4 },
-  invitacionBoton: { width: 160, minHeight: 40, paddingVertical: 6, marginVertical: 0, marginTop: 6 },
   anteriores: { alignSelf: 'center', marginVertical: 8 },
   redactor: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 6 },
   entrada: { flex: 1, minHeight: 44, maxHeight: 100, backgroundColor: 'rgba(255, 255, 255, 0.15)', borderColor: 'rgba(255, 255, 255, 0.3)', borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: '#fff', fontSize: 15 },

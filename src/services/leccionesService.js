@@ -155,7 +155,7 @@ export const leccionesService = {
 
     const cursos = await leccionesService.obtenerCursos(perfilId);
     const detalles = await Promise.all(
-      cursos.map((c) => leccionesService.obtenerDetalleCurso(perfilId, c.id).catch(() => ({ ...c, lecciones: [] })))
+      cursos.map((c) => leccionesService.obtenerDetalleCurso(perfilId, c.id)) // Si uno falla, falla todo: mejor un error con "Reintentar" que un 0% falso
     );
     const resumenCursos = detalles.map((d, i) => {
       const completadas = d.lecciones.filter((l) => l.estado === 'completada').length;

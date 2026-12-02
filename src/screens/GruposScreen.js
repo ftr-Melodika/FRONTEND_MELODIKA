@@ -12,9 +12,9 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { CrearGrupo } from '../components/grupos/CrearGrupo';
 import { EntradaCodigo } from '../components/grupos/EntradaCodigo';
 import { AuthContext } from '../context/AuthContext';
-import { gruposService } from '../services/gruposService';
 import { ListaSkeleton } from '../components/Skeleton';
 import { useMisGrupos, useActualizarAlEnfocar, mensajeError } from '../hooks/useConsultas';
+import { useServicioGrupos } from '../hooks/useServicios';
 
 const nombreConCandado = (grupo) => `${grupo.esPrivado ? '🔒 ' : ''}${grupo.nombre}`;
 
@@ -70,6 +70,7 @@ function MisGrupos({ miId, onAbrir, onBuscar }) {
 }
 
 function BuscarGrupos({ miId, onAbrir }) {
+  const gruposService = useServicioGrupos();
   const [texto, setTexto] = useState('');
   const [grupos, setGrupos] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -79,15 +80,23 @@ function BuscarGrupos({ miId, onAbrir }) {
   const [codigoParaId, setCodigoParaId] = useState(null);
   const [conCodigo, setConCodigo] = useState(false);
 
+  // Número de la última búsqueda: si el usuario escribe rápido, una respuesta lenta de una búsqueda
+  // anterior no debe pisar el resultado de la última
+  const ultimaBusqueda = useRef(0);
+
   const buscar = useCallback(async (consulta) => {
+    const numero = ++ultimaBusqueda.current;
     setCargando(true);
     setError(null);
     try {
-      setGrupos(await gruposService.buscar(miId, consulta.trim()));
+      const resultado = await gruposService.buscar(miId, consulta.trim());
+      if (numero !== ultimaBusqueda.current) return;
+      setGrupos(resultado);
     } catch (e) {
+      if (numero !== ultimaBusqueda.current) return;
       setError(e.message);
     } finally {
-      setCargando(false);
+      if (numero === ultimaBusqueda.current) setCargando(false);
     }
   }, [miId]);
 

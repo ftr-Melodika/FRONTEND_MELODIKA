@@ -29,7 +29,8 @@ export const CUENTA_RASGUEO = cuentaDelCompas(4, 2); // 1 y 2 y 3 y 4 y
 // Cuántas partes tiene el compás: 8 (corcheas) o 16 (semicorcheas), sin contar los "|"
 export const partesDelRasgueo = (patron) => (patron || '').replace(/\|/g, '').length || CORCHEAS_POR_COMPAS;
 // La cuenta de cada parte: "1 y 2 y…" en corcheas, "1 e y a 2 e y a…" en semicorcheas
-export const cuentaDeRasgueo = (patron) => cuentaDelCompas(4, partesDelRasgueo(patron) / 4);
+// Con un largo que no es de 8 ni de 16 partes se usa la cuenta de corcheas (el rasgueo no se dibuja igual: ver esRasgueo)
+export const cuentaDeRasgueo = (patron) => cuentaDelCompas(4, esRasgueo(patron) ? partesDelRasgueo(patron) / 4 : 2);
 
 // 'D-DU-UDU' -> ['↓', null, '↓', '↑', null, '↑', '↓', '↑'] (null = la mano pasa sin tocar).
 // La marca de cambio de acorde ("|") no es un golpe: se saltea.
@@ -38,13 +39,18 @@ export const golpesDeRasgueo = (patron) => [...(patron || '').replace(/\|/g, '')
 // La parte del compás de cada acorde: [{ nombre, patron, inicio, corcheas }], donde inicio y
 // corcheas se cuentan en partes del rasgueo (corcheas o semicorcheas, según el patrón).
 // Con "|" en el rasgueo, cada acorde dura lo que marca; si no, el compás se reparte en partes iguales.
+// Un rasgueo que no es válido (falta, o no tiene 8 ni 16 partes) se trata como 8 corcheas sin golpes:
+// la canción se puede tocar igual, solo sin la guía del rasgueo. Lo mismo si las "|" no encajan con
+// la cantidad de acordes del compás.
 export function partesDeCompas(compas) {
   const acordes = acordesDeCompas(compas);
-  const rasgueo = compas.rasgueo || '';
-  const total = partesDelRasgueo(rasgueo);
-  const tramos = rasgueo.includes('|')
+  const rasgueo = esRasgueo(compas.rasgueo) ? compas.rasgueo : '-'.repeat(CORCHEAS_POR_COMPAS);
+  const plano = rasgueo.replace(/\|/g, '');
+  const total = plano.length;
+  const marcasSirven = rasgueo.includes('|') && rasgueo.split('|').length === acordes.length;
+  const tramos = marcasSirven
     ? rasgueo.split('|')
-    : acordes.map((_, j) => rasgueo.slice((j * total) / acordes.length, ((j + 1) * total) / acordes.length));
+    : acordes.map((_, j) => plano.slice(Math.floor((j * total) / acordes.length), Math.floor(((j + 1) * total) / acordes.length)));
   let inicio = 0;
   return acordes.map((nombre, j) => {
     const patron = tramos[j] ?? '';
@@ -62,6 +68,7 @@ export const textoDeRasgueo = (patron) => golpesDeRasgueo(patron).map((g) => g ?
 export function rasgueosDeCancion(cancion) {
   const rasgueos = [];
   cancion.progresion.forEach((compas, indice) => {
+    if (!esRasgueo(compas.rasgueo)) return; // Sin rasgueo válido no hay nada que mostrar
     let r = rasgueos.find((x) => x.patron === compas.rasgueo);
     if (!r) {
       r = { patron: compas.rasgueo, golpes: golpesDeRasgueo(compas.rasgueo), compases: [] };
@@ -109,12 +116,17 @@ export function objetivoDeAcorde(cancion, nombre) {
   return { tipo: 'acorde', nombre, posiciones, midis: posiciones.map((pos) => midiConCapo(pos, cancion.capo || 0)) };
 }
 
+// Los acordes de la canción de los que no se conoce la forma (ni la canción la trae ni está entre las comunes).
+// Esos acordes no se pueden dibujar ni detectar: se saltean al aprender y al tocar, en vez de romper la pantalla.
+export const acordesSinForma = (cancion) => acordesDeCancion(cancion).filter((nombre) => !formaDeAcorde(cancion, nombre));
+
 // Aprender la canción, en dos partes que usan la práctica de siempre (consignas una por una):
 // - acordes: cada acorde cuerda por cuerda (de la más grave a la más aguda) y después rasgueado.
 // - cambios: cada cambio de la canción, ida y vuelta dos veces (A B A B A).
 export function aprendizajeDeCancion(cancion) {
   const acordes = acordesDeCancion(cancion).flatMap((nombre) => {
     const objetivo = objetivoDeAcorde(cancion, nombre);
+    if (!objetivo) return []; // Sin forma conocida: se saltea
     return secuenciaDePractica(objetivo); // Cada cuerda, de la más grave a la más aguda, y el acorde entero
   });
 
@@ -126,7 +138,10 @@ export function aprendizajeDeCancion(cancion) {
     const clave = [a, b].sort().join('|');
     if (a !== b && !pares.some((par) => par.clave === clave)) pares.push({ clave, a, b });
   });
-  const cambios = pares.flatMap(({ a, b }) => [a, b, a, b, a].map((nombre) => objetivoDeAcorde(cancion, nombre)));
+  // Una canción de un solo acorde no tiene cambios: la lista queda vacía y la pantalla saltea ese paso
+  const cambios = pares
+    .filter(({ a, b }) => objetivoDeAcorde(cancion, a) && objetivoDeAcorde(cancion, b))
+    .flatMap(({ a, b }) => [a, b, a, b, a].map((nombre) => objetivoDeAcorde(cancion, nombre)));
 
   return { acordes, cambios };
 }
@@ -153,11 +168,15 @@ export function riffDeCancion(cancion, velocidad = VELOCIDADES.original) {
   let t = 0;
   for (const compas of cancion.progresion) {
     // Lo que dura cada parte del rasgueo: una corchea, o una semicorchea si el patrón tiene 16
-    const partes = partesDelRasgueo(compas.rasgueo);
+    const partes = esRasgueo(compas.rasgueo) ? partesDelRasgueo(compas.rasgueo) : CORCHEAS_POR_COMPAS;
     const msParte = (msPulso * PULSOS_POR_COMPAS) / partes;
     partesDeCompas(compas).forEach(({ nombre, patron, corcheas }) => {
       const pulsos = corcheas * (PULSOS_POR_COMPAS / partes);
       const objetivo = objetivoDeAcorde(cancion, nombre);
+      if (!objetivo) { // Sin forma conocida no hay nota que mostrar, pero el tiempo sigue corriendo
+        t += pulsos * msPulso;
+        return;
+      }
       const cuerdas = objetivo.posiciones.map((pos) => pos.cuerda);
       notas.push({
         tipo: 'acorde',

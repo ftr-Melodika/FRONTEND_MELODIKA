@@ -14,6 +14,7 @@ export const ENDPOINTS = {
   login: `${BASE_URL}/cuentas/login`,
   cuentaActual: `${BASE_URL}/cuentas/yo`,
   refresh: `${BASE_URL}/cuentas/refresh`,
+  logout: `${BASE_URL}/cuentas/logout`,
   register: `${BASE_URL}/cuentas/registrar`,
   cambiarPassword: `${BASE_URL}/cuentas/yo/password`,
   eliminarCuenta: `${BASE_URL}/cuentas/yo`,
@@ -36,12 +37,22 @@ export const ENDPOINTS = {
   invitacionPorToken: (id, token) => `${BASE_URL}/perfiles/${id}/invitacion/${encodeURIComponent(token)}`,
   grupos: (id) => `${BASE_URL}/perfiles/${id}/grupos`,
   grupo: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}`,
+  gruposMios: (id) => `${BASE_URL}/perfiles/${id}/grupos/mios`,
+  gruposBuscar: (id) => `${BASE_URL}/perfiles/${id}/grupos/buscar`,
+  gruposUnirseConCodigo: (id) => `${BASE_URL}/perfiles/${id}/grupos/unirse-con-codigo`,
+  grupoUnirse: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/unirse`,
+  grupoSalir: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/salir`,
+  grupoMensajes: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/mensajes`,
 
   // Rankings: uno por grupo, al que cada miembro entra aceptando la invitación
   rankings: (id) => `${BASE_URL}/perfiles/${id}/rankings`,
   rankingGrupo: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/ranking`,
+  rankingAceptar: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/ranking/aceptar`,
+  rankingSalir: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/ranking/salir`,
   rankingSolicitud: (id, grupoId, solicitanteId) =>
     `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/ranking/solicitudes/${solicitanteId}`,
+  rankingSolicitudAceptar: (id, grupoId, solicitanteId) =>
+    `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/ranking/solicitudes/${solicitanteId}/aceptar`,
   rankingParticipante: (id, grupoId, participanteId) =>
     `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/ranking/participantes/${participanteId}`,
 

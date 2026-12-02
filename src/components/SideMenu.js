@@ -62,7 +62,8 @@ export function SideMenu({ visible, onClose }) {
   // Navega y cierra el menú. Si ya estamos en esa pantalla, solo cierra.
   const irA = (pantalla, params) => {
     onClose();
-    if (pantalla !== pantallaActual) navigation.navigate(pantalla, params);
+    // popTo vuelve a la pantalla si ya está abierta (no apila otra copia) o la abre si no
+    if (pantalla !== pantallaActual) navigation.popTo(pantalla, params);
   };
 
   const abrirSitioWeb = () => {

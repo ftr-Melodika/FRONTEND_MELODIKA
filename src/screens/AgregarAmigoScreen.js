@@ -10,10 +10,11 @@ import { InputField } from '../components/InputField';
 import { FormScroll } from '../components/FormScroll';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { AuthContext } from '../context/AuthContext';
-import { amistadesService } from '../services/amistadesService';
 import { mensajeInvitacion } from '../utils/invitaciones';
+import { useServicioAmistades } from '../hooks/useServicios';
 
 export function AgregarAmigoScreen({ navigation }) {
+  const amistadesService = useServicioAmistades();
   const insets = useSafeAreaInsets();
   const { perfil } = useContext(AuthContext);
   const miId = perfil?.id;

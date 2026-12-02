@@ -10,7 +10,7 @@ import { InputField } from './InputField';
 import { FormScroll, avisarFoco } from './FormScroll';
 import { ScreenHeader } from './ScreenHeader';
 import { AuthContext } from '../context/AuthContext';
-import { mensajesService } from '../services/mensajesService';
+import { useServicioMensajes } from '../hooks/useServicios';
 
 const MINIMO_CARACTERES = 10;
 const MAXIMO_CARACTERES = 2000;
@@ -19,6 +19,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // pedirContacto: agrega los campos Nombre y Email antes de la consulta
 export function MensajeForm({ titulo, tipo, intro, etiquetaCategoria, categorias, placeholder, textoExito, pedirContacto = false }) {
+  const mensajesService = useServicioMensajes();
   const insets = useSafeAreaInsets();
   const { perfil } = useContext(AuthContext);
   const [categoria, setCategoria] = useState(categorias[0]);

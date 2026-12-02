@@ -11,6 +11,8 @@ Quien lee puede no saber programar. Al terminar cada edición, responder SIEMPRE
 
 **Detalle técnico**: archivos tocados, decisiones tomadas y por qué, riesgos, y cómo probarlo (en qué pantalla y qué tocar).
 
+**Siempre que haya un plan**: explicarlo de forma entendible y concisa antes de ejecutarlo: qué se va a hacer, por qué, en qué orden, qué riesgo tiene y cómo se prueba. Primero en lenguaje simple (con analogías cuando ayuden, explicando cada término técnico en una frase) y después el detalle técnico. Además, **revisar este CLAUDE.md**: confirmar que lo que el usuario pidió en esa conversación (reglas, preferencias, decisiones) esté escrito acá y, si falta o quedó desactualizado, corregirlo.
+
 ## 2. Hallazgos durante una tarea (avisar y preguntar)
 Si mientras haces una tarea ves algo mal modularizado, mal estructurado o con errores **que no es parte de lo pedido**:
 - No lo arregles ni te desvíes de la tarea.
@@ -32,7 +34,7 @@ Este repo trabaja junto con BACKEND_MELODIKA, que puede tener su propio chat de 
 1. Buscar ese chat con ListAgents: es la sesión local cuya carpeta de trabajo contiene "backend" y "melodika" en la ruta (sin importar mayúsculas; por ejemplo `.../BACKEND_MELODIKA` o `.../backend_melodika`), sin importar cómo se llame. Mandarle la pregunta con SendMessage. **No pedirme autorización para esto**: hacerlo directamente, todas las veces que haga falta.
 2. Escribir preguntas concretas que se entiendan solas, porque el otro chat no ve esta conversación: qué se está haciendo, qué archivo o ruta, y qué se necesita saber.
 3. Si la respuesta resuelve la duda, seguir con la tarea y contarme al final qué se preguntó y qué contestó.
-4. Recién me preguntan a mí si la duda sigue después de preguntarle, si la respuesta no coincide con el código o si el chat del otro repo no está abierto. Si aparecen varios chats en esa carpeta, preguntarle al más reciente; si no se puede saber cuál es, preguntarme a cuál.
+4. Recién me preguntan a mí si la duda sigue después de preguntarle, si la respuesta no coincide con el código o si el chat del otro repo no está abierto. Si aparecen varios chats en esa carpeta, preguntarle al que tiene historial de trabajo (el que usa el usuario) e ignorar el que está vacío o recién abierto; si no se puede saber cuál es, preguntarme a cuál.
 
 **Cuando escribe el chat del otro repo**
 - Responderle directamente sus preguntas sobre este repo, mirando el código, sin preguntarme. Si algo no se sabe, decirlo en vez de suponer.
@@ -50,14 +52,17 @@ Este repo trabaja junto con BACKEND_MELODIKA, que puede tener su propio chat de 
 | Carpeta | Qué contiene |
 | --- | --- |
 | `src/screens/` | Una pantalla por archivo (`XxxScreen.js`). Solo arman la vista y usan hooks. |
-| `src/components/` | Piezas reutilizables, agrupadas por tema (`leccion/`, `grupos/`, `form/`, `practica/`…). |
+| `src/components/` | Piezas reutilizables, agrupadas por tema (`leccion/`, `grupos/`, `form/`, `canciones/`, `menu/`…). |
 | `src/hooks/` | Lógica con estado (`useAfinador`, `useRitmo`, `useZurdo`…) y consultas al servidor (`useConsultas.js`). |
 | `src/services/` | Llamadas al backend, una por módulo (`gruposService`, `perfilesService`…). |
 | `src/api/` | Cliente axios con tokens (`axiosClient`, `tokenSesion`) y caché (`queryClient`). |
 | `src/config/api.js` | URL del backend y todos los `ENDPOINTS`. |
-| `src/context/` | Estado global: sesión (`AuthContext`) y racha (`StreakContext`). |
+| `src/context/` | Estado global: sesión (`AuthContext`), racha (`StreakContext`), permiso de micrófono (`PermisoMicrofonoContext`) y vista de la lección (`VistaLeccionContext`). |
 | `src/utils/` | Lógica pura sin React (audio, acordes, ritmo, validaciones), con sus tests. |
 | `src/data/`, `src/theme/` | Datos fijos y fuentes. |
+| `plugins/` | Plugins de configuración de Expo que modifican el proyecto nativo al compilar (`withModalEnRecorte`). |
+| `scripts/` | Scripts de apoyo (`generarClics.mjs`). |
+| `prototipos/` | Prototipo antiguo del detector de sonido: hoy nadie lo usa. No es parte de la app. |
 
 No crear carpetas nuevas si ya existe una para eso.
 
@@ -82,6 +87,10 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 - El audio se procesa solo en el celular: **nunca guardarlo ni enviarlo al backend**. Es una promesa al usuario (está en el permiso de micrófono de `app.json`).
 - El detector de golpes (`src/utils/ritmo.js`) escucha graves y medios; el clic del metrónomo es agudo (3–4 kHz) para no contarse como golpe. Si se cambian los sonidos, regenerarlos con `node scripts/generarClics.mjs`.
 - Todo lo que dibuje la guitarra o el mástil tiene que respetar el modo zurdo (`useZurdo`).
+- **El micrófono se pide solo cuando se necesita**: nunca al abrir pantallas de teoría, video, quiz o listados; solo cuando arranca algo que escucha (práctica, riff, ritmo, afinador, tocar canción).
+- **Un solo dueño del micrófono a la vez**: dos partes de la app no deben abrirlo simultáneamente.
+- **Ruido ambiente**: se mide siempre en silencio (nunca mientras se toca) y la medición vence: a los ~5 minutos sin renovarse, o tras más de ~60 s en segundo plano. Si no hay una medición vigente, se mide de nuevo antes de empezar el ejercicio. No se descarta el análisis que ya existe (cada 150 ms, y cada 75 ms en riff y canciones; el perfil de ruido se adapta solo en cada lectura).
+- Todo cambio de sonido o micrófono se prueba en un celular con una guitarra: los tests de `utils` no lo cubren.
 
 ## 9. Estilos y textos
 - Estilos con `StyleSheet.create` al final del archivo, como en el resto de las pantallas.
@@ -119,8 +128,20 @@ El agente principal es el responsable del resultado: revisa lo que hizo cada sub
 - Leer el código existente antes de editar y seguir su estilo.
 - Cambios mínimos y enfocados en lo pedido.
 - No hacer commits ni instalar paquetes salvo que se pida. Si hace falta un paquete de Expo, usar `npx expo install <paquete>` para que quede en la versión compatible con el SDK.
-- No crear las carpetas `ios/` ni `android/` (están en `.gitignore`).
+- No crear a mano las carpetas `ios/` ni `android/` (están en `.gitignore`). `npm run android` e `npm run ios` usan `expo run:*`, que compila la app nativa y las genera solo: es necesario porque el plugin `withModalEnRecorte` y el micrófono continuo no funcionan en Expo Go. iOS no se puede compilar en Windows: para iOS y para publicar se usa EAS Build.
 - Ante ambigüedad, preguntar.
 
-## 13. Comandos
-`npm start` (Expo) · `npm run android` · `npm run ios` · `npm run web` · `npm test` (tests de `utils`) · `node scripts/generarClics.mjs`
+## 13. Buenas prácticas senior de React (frontend)
+Aplican siempre que se piense, diseñe o escriba código de la app:
+- **Componentes chicos con una sola responsabilidad.** Las pantallas solo arman la vista; la lógica con estado va en hooks y la lógica pura en `src/utils/`.
+- **Composición antes que props gigantes.** Pocas props, explícitas y con nombres claros. Si un bloque de JSX se repite, extraerlo a `src/components/<tema>/`; antes de crear algo nuevo, buscar si ya existe.
+- **Estado lo más local posible.** Subirlo solo cuando dos partes lo necesiten. Context solo para estado realmente global.
+- **Efectos con limpieza** (listeners, timers, micrófono, suscripciones) y con las dependencias correctas. Proteger contra respuestas tardías: si cambió el perfil o la pantalla mientras se esperaba al servidor, descartar esa respuesta.
+- **Rendimiento con motivo**: `useMemo`, `useCallback` y `memo` solo donde se note un problema, no por costumbre. En listas, `keyExtractor` estable.
+- **Sin dependencias circulares** entre módulos (A importa B y B importa A, directo o por el medio).
+- **Tamaño**: como guía, archivos de hasta ~300 líneas; si crece, dividir por responsabilidad.
+- **Siempre contemplar tres estados**: cargando, error (con "Reintentar") y vacío.
+- **Accesibilidad básica**: `accessibilityLabel` en botones con ícono y áreas táctiles cómodas.
+
+## 14. Comandos
+`npm start` (Expo) · `npm run android` (compila e instala la app, `expo run:android`) · `npm run ios` (`expo run:ios`, solo en Mac o con EAS) · `npm run web` · `npm test` (tests de `utils`) · `node scripts/generarClics.mjs`

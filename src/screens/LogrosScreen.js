@@ -4,9 +4,10 @@
 import { Icono, COLORES_ICONO } from '../components/icono/Icono';
 import { useContext, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { Background } from '../components/Background';
 import { LoadingModal } from '../components/LoadingModal';
+import { Button } from '../components/Button';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { DetalleLogroModal } from '../components/DetalleLogroModal';
 import { AuthContext } from '../context/AuthContext';
@@ -16,7 +17,7 @@ import { armarLogros } from '../utils/logros';
 const ACENTO_BLOQUEADO = 'rgba(255,255,255,0.25)';
 
 export function LogrosScreen({ navigation }) {
-  const insets = useSafeAreaInsets();
+  const margenes = useMargenesSeguros();
   const { perfil } = useContext(AuthContext);
   const consulta = useResumen(perfil?.id);
   const consultaCanciones = useCanciones();
@@ -39,14 +40,21 @@ export function LogrosScreen({ navigation }) {
 
   const irA = (pantalla) => {
     setElegido(null);
-    navigation.navigate(pantalla);
+    navigation.popTo(pantalla); // Si ya está abierta vuelve a ella, no apila otra copia
   };
 
   return (
     <Background>
-      <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20) }]}>
+      <View style={[styles.container, margenes]}>
         <ScreenHeader title="Logros y recompensas" />
         <Text style={styles.subtitulo}>{desbloqueados} de {logros.length} logros desbloqueados · Tocá uno para ver cómo conseguirlo</Text>
+
+        {consulta.isError && !consulta.data ? (
+          <View style={styles.error}>
+            <Text style={styles.errorTexto}>No pudimos cargar tus logros. Revisá tu conexión.</Text>
+            <Button title="Reintentar" onPress={() => consulta.refetch()} />
+          </View>
+        ) : null}
 
         <ScrollView contentContainerStyle={styles.grid}>
           {logros.map((logro) => (
@@ -78,6 +86,8 @@ export function LogrosScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, width: '100%' },
   subtitulo: { color: '#fff', fontSize: 14, marginBottom: 12, fontWeight: '600' },
+  error: { alignItems: 'center', gap: 10, paddingVertical: 12 },
+  errorTexto: { color: '#ffb3bd', fontSize: 14, textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingBottom: 20 },
   card: { flexGrow: 1, flexBasis: 170, backgroundColor: 'rgba(178,140,255,0.15)', borderRadius: 16, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: '#b28cff' },
   cardBloqueada: { backgroundColor: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.12)' },

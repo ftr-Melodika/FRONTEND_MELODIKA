@@ -8,12 +8,13 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { InputField } from '../components/InputField';
 import { Button } from '../components/Button';
 import { AuthContext } from '../context/AuthContext';
-import { authService } from '../services/authService';
 import { FormScroll } from '../components/FormScroll';
 import { REQUISITOS_PASSWORD, passwordValida } from '../utils/password';
 import { FUENTE_TITULO } from '../theme/fuentes';
+import { useServicioAuth } from '../hooks/useServicios';
 
 export function AjustesCuentaScreen() {
+  const authService = useServicioAuth();
   const { userData: cuenta, logout } = useContext(AuthContext);
   const cardWidth = Math.round(Dimensions.get('window').width * 0.94);
 

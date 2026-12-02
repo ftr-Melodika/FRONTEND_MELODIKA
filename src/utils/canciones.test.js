@@ -6,7 +6,7 @@ import { CANCIONES } from './canciones.fixture.js';
 import {
   acordesDeCancion, aprendizajeDeCancion, filtrarCanciones, formaDeAcorde, golpesDeRasgueo, nivelDeCancion, objetivoDeAcorde, partesDeCompas, cuentaDeRasgueo,
   rasgueosDeCancion, riffDeCancion, textoDeRasgueo, VELOCIDADES, generosDeCanciones, columnasDeCanciones,
-  seccionesDeCanciones, estrellasDeResultado, estrellasPorCancion, conRasgueo, esRasgueo,
+  seccionesDeCanciones, estrellasDeResultado, estrellasPorCancion, conRasgueo, esRasgueo, acordesSinForma,
 } from './canciones.js';
 import { midiDePosicion } from './deteccionSonido.js';
 import { armarRecorrido } from './riff.js';
@@ -238,4 +238,57 @@ test('esRasgueo: solo 8 o 16 partes de D, U, X o -', () => {
   assert.ok(!esRasgueo('D-DU-UDZ'));
   assert.ok(!esRasgueo(null));
   assert.strictEqual(conRasgueo({ progresion: [] }, 'mal').progresion.length, 0);
+});
+
+// Defensas: datos raros del backend no deben romper la pantalla
+const cancionDe = (progresion, extra = {}) => ({ id: 'x', titulo: 'X', artista: 'Y', bpm: 100, capo: 0, formas: {}, progresion, ...extra });
+
+test('un acorde sin forma se sasaltea al aprender y al tocar, sin romper', () => {
+  const cancion = cancionDe([{ acordes: 'Em Cadd9', rasgueo: 'D-D-UUDD' }, { acordes: 'Em', rasgueo: 'D-D-UUDD' }]);
+  assert.deepStrictEqual(acordesSinForma(cancion), ['Cadd9']);
+  const aprendizaje = aprendizajeDeCancion(cancion);
+  assert.ok(aprendizaje.acordes.length > 0); // Los de Em siguen
+  assert.deepStrictEqual(aprendizaje.cambios, []); // El cambio con Cadd9 no se puede practicar
+  const riff = riffDeCancion(cancion);
+  assert.deepStrictEqual(riff.notas.map((n) => n.nombre), ['Em', 'Em']);
+  // El tiempo sigue corriendo: la segunda nota arranca después de un compás completo
+  assert.strictEqual(riff.notas[1].t, 4 * riff.msPulso);
+});
+
+test('un rasgueo que no es de 8 ni de 16 partes se toca sin guía de rasgueo', () => {
+  const cancion = cancionDe([{ acordes: 'Em', rasgueo: 'D-DU-U' }, { acordes: 'Em', rasgueo: 'D-D-UUDD' }]);
+  assert.ok(!esRasgueo('D-DU-U'));
+  assert.doesNotThrow(() => riffDeCancion(cancion));
+  const riff = riffDeCancion(cancion);
+  assert.strictEqual(riff.notas.length, 2);
+  assert.strictEqual(riff.notas[0].pulsos, 4); // Un compás completo igual
+  assert.deepStrictEqual(riff.notas[0].golpes, []);
+  assert.deepStrictEqual(rasgueosDeCancion(cancion).map((r) => r.patron), ['D-D-UUDD']); // El raro no se muestra
+  assert.deepStrictEqual(cuentaDeRasgueo('D-DU-U'), cuentaDeRasgueo('D-D-UUDD'));
+});
+
+test('un compás sin rasgueo dura un compás completo', () => {
+  const cancion = cancionDe([{ acordes: 'Em' }, { acordes: 'Am Em' }]);
+  const riff = riffDeCancion(cancion);
+  assert.deepStrictEqual(riff.notas.map((n) => n.pulsos), [4, 2, 2]);
+});
+
+test('una canción de un solo acorde es válida: no hay cambios que practicar', () => {
+  const cancion = cancionDe([{ acordes: 'Em', rasgueo: 'D-D-UUDD' }, { acordes: 'Em', rasgueo: 'D-D-UUDD' }]);
+  const aprendizaje = aprendizajeDeCancion(cancion);
+  assert.ok(aprendizaje.acordes.length > 0);
+  assert.deepStrictEqual(aprendizaje.cambios, []);
+  assert.strictEqual(riffDeCancion(cancion).notas.length, 2);
+});
+
+test('las marcas "|" que no encajan con la cantidad de acordes se ignoran', () => {
+  // Un acorde con "|": el compás es de un solo acorde
+  const uno = partesDeCompas({ acordes: 'Em', rasgueo: 'DD|UUDDDU' });
+  assert.deepStrictEqual(uno.map((p) => [p.nombre, p.corcheas]), [['Em', 8]]);
+  // Dos acordes con dos "|": se reparte en mitades
+  const dos = partesDeCompas({ acordes: 'Em C', rasgueo: 'DD|UUD|DDU' });
+  assert.deepStrictEqual(dos.map((p) => p.corcheas), [4, 4]);
+  // Dos acordes con una "|" bien puesta: se respeta
+  const bien = partesDeCompas({ acordes: 'Em C', rasgueo: 'DD|UUDDDU' });
+  assert.deepStrictEqual(bien.map((p) => p.corcheas), [2, 6]);
 });

@@ -1,6 +1,6 @@
 // Archivo: src/screens/LeccionScreen.js
 import { useState, useContext, useMemo, useRef, useEffect } from 'react';
-import { View, StyleSheet, Alert, Pressable, Text, BackHandler } from 'react-native';
+import { View, StyleSheet, Pressable, Text, BackHandler } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from '../components/Background';
 import { Button } from '../components/Button';
@@ -18,15 +18,15 @@ import { AuthContext } from '../context/AuthContext';
 import { VistaLeccionContext } from '../context/VistaLeccionContext';
 import { FUENTE_TITULO } from '../theme/fuentes';
 import { useStreak } from '../hooks/useStreak';
-import { rachaService } from '../services/rachaService';
-import { leccionesService } from '../services/leccionesService';
 import { obtenerSecuencia } from '../utils/deteccionSonido';
 import { obtenerAfinacion, obtenerCancion, obtenerQuiz } from '../utils/actividades';
 import { obtenerRitmo } from '../utils/ritmo';
 import { armarNotasAlAzar, conFormaAprobada, hayFormaPrevia, obtenerConsignas } from '../utils/consignas';
 import { usaVistaInmersiva } from '../utils/vistaInmersiva';
+import { AVISO_RACHA_FALLIDA, cierreDeLeccion, estadoAlTerminar as estadoDeLeccionAlTerminar } from '../utils/cierreLeccion';
 import { useRuidoAmbiente } from '../hooks/useRuidoAmbiente';
 import { usePedirMicrofono } from '../hooks/usePedirMicrofono';
+import { useServicioRacha, useServicioLecciones } from '../hooks/useServicios';
 
 // Texto por defecto de la barra lateral según el tipo de paso
 const INSTRUCCION_POR_DEFECTO = {
@@ -54,6 +54,8 @@ function armarPasos(leccion) {
 }
 
 export function LeccionScreen({ route, navigation }) {
+  const rachaService = useServicioRacha();
+  const leccionesService = useServicioLecciones();
   // Usa el micrófono: si falta el permiso, se pide al entrar
   usePedirMicrofono();
   // La lección siguiente del mismo curso (Home pasa la lista), para seguir sin volver al mapa
@@ -66,6 +68,8 @@ export function LeccionScreen({ route, navigation }) {
   const pasos = useMemo(() => armarPasos(leccion), [leccion]);
   const [indice, setIndice] = useState(0);
   const [finishing, setFinishing] = useState(false);
+  // Si falló el guardado: { mensaje, opciones } para mostrar el error con "Reintentar" (ver ModalTerminando)
+  const [errorGuardado, setErrorGuardado] = useState(null);
   // Candado instantáneo: `finishing` (estado) tarda un render en activarse y dos disparos seguidos lo pasan
   const terminandoRef = useRef(false);
   const [instruccionConsigna, setInstruccionConsigna] = useState(null);
@@ -128,9 +132,11 @@ export function LeccionScreen({ route, navigation }) {
   // El frontend NO decide si la racha sube: solo obedece lo que devuelve el backend.
   // Si el alumno salteó la detección (omitida) no suma XP ni sostiene la racha.
   // `noMeSale`: se salteó con el botón "No me sale" (clases con practica.noMeSale), que tiene su propio cierre
-  const handleTerminar = async ({ omitida = false, noMeSale = false } = {}) => {
+  const handleTerminar = async (opciones = {}) => {
+    const { omitida = false, noMeSale = false } = opciones;
     if (finishing || terminandoRef.current) return;
     terminandoRef.current = true;
+    setErrorGuardado(null);
     setPausado(false);
     setFinishing(true);
 
@@ -157,12 +163,14 @@ export function LeccionScreen({ route, navigation }) {
     } catch (error) {
       terminandoRef.current = false;
       setFinishing(false);
-      Alert.alert('No se pudo guardar tu progreso', error.message);
+      setErrorGuardado({ mensaje: error.message, opciones });
       return;
     }
 
+    let rachaFallo = false;
     if (perfilId && !omitida) {
       const racha = await rachaService.chequearRacha(perfilId);
+      rachaFallo = racha?.error === true;
       if (racha?.exito !== false && racha?.rachaActual !== undefined) {
         cambiosPerfil.racha = racha.rachaActual;
       }
@@ -175,23 +183,21 @@ export function LeccionScreen({ route, navigation }) {
     }
 
     setFinishing(false);
-    // Pedir saltear una lección ya completada no la cambia
-    estadoAlTerminar.current = quedoOmitida ? { estado: 'completada', omitida: true } : omitida ? null : { estado: 'completada', omitida: false };
+    // Si la racha no se pudo actualizar (sin conexión, por ejemplo), se avisa en el cierre
+    const avisoRacha = rachaFallo ? AVISO_RACHA_FALLIDA : '';
+    estadoAlTerminar.current = estadoDeLeccionAlTerminar({ quedoOmitida, omitida });
+    setFin(cierreDeLeccion({
+      quedoOmitida, noMeSale, yaCompletada, cursoCompletado, xpGanada, avisoRacha,
+      xpLeccion: leccion.xp,
+      acordePrevio: hayFormaPrevia(leccion, lecciones) ? leccion.practica.formaAprendida.acorde : null,
+    }));
+  };
 
-    if (quedoOmitida && noMeSale) {
-      const sigue = hayFormaPrevia(leccion, lecciones)
-        ? `Seguís con el ${leccion.practica.formaAprendida.acorde} que ya te sale`
-        : 'Seguís con el curso';
-      setFin({ titulo: '¡Tranqui!', icono: 'adelante', mensaje: `Esta forma lleva práctica. ${sigue}, y cuando quieras volvé a intentarla para ganar el XP.` });
-    } else if (quedoOmitida) {
-      setFin({ titulo: 'Lección salteada', icono: 'adelante', mensaje: 'No sumó XP, pero si volvés y la tocás bien lo ganás.' });
-    } else if (yaCompletada) {
-      setFin({ titulo: '¡Bien repasado!', icono: 'check', mensaje: 'Ya habías completado esta lección, así que no suma XP de nuevo.' });
-    } else if (cursoCompletado) {
-      setFin({ titulo: '¡Curso completado!', mensaje: `Ganaste ${xpGanada} XP y terminaste el curso. ¡Se desbloqueó el siguiente!`, cursoCompletado });
-    } else {
-      setFin({ titulo: '¡Lección completada!', mensaje: `Ganaste ${xpGanada || leccion.xp || 0} XP.` });
-    }
+  // El error de guardado y sus botones, para las dos capas de ModalTerminando (vista normal e inmersiva)
+  const propsErrorGuardado = {
+    error: errorGuardado?.mensaje ?? null,
+    onReintentar: () => handleTerminar(errorGuardado?.opciones),
+    onCerrar: () => setErrorGuardado(null),
   };
 
   // Reemplaza la pantalla: "Atrás" vuelve al curso, no a la lección anterior
@@ -216,7 +222,7 @@ export function LeccionScreen({ route, navigation }) {
             icono={fin.icono}
             siguiente={siguiente}
             onSiguiente={irASiguiente}
-            onVolver={fin.cursoCompletado ? () => navigation.navigate('Home', { verCursos: true }) : () => navigation.goBack()}
+            onVolver={fin.cursoCompletado ? () => navigation.popTo('Home', { verCursos: true }) : () => navigation.goBack()}
             textoVolver={fin.cursoCompletado ? 'Volver a los cursos' : 'Volver al curso'}
           />
         </View>
@@ -293,7 +299,7 @@ export function LeccionScreen({ route, navigation }) {
               saltando={finishing}
             />
           ) : null}
-          <ModalTerminando visible={finishing} />
+          <ModalTerminando visible={finishing} {...propsErrorGuardado} />
         </VistaLeccionContext.Provider>
       </Background>
     );
@@ -341,7 +347,7 @@ export function LeccionScreen({ route, navigation }) {
         </View>
 
       </View>
-      <ModalTerminando visible={finishing} />
+      <ModalTerminando visible={finishing} {...propsErrorGuardado} />
     </Background>
   );
 }

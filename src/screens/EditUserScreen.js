@@ -12,12 +12,13 @@ import { OPCIONES_GENERO } from '../data/generos';
 import { FormScroll } from '../components/FormScroll';
 import { AvatarPicker } from '../components/form/AvatarPicker';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { perfilesService } from '../services/perfilesService';
 import { AuthContext } from '../context/AuthContext';
 import { FUENTE_TITULO } from '../theme/fuentes';
+import { useServicioPerfiles } from '../hooks/useServicios';
 
 
 export function EditUserScreen({ route, navigation }) {
+  const perfilesService = useServicioPerfiles();
   // Recibimos el perfil desde la navegación
   const { perfilAEditar } = route.params;
   const { perfil: perfilActivo, actualizarPerfil, quitarPerfil } = useContext(AuthContext);
@@ -108,11 +109,7 @@ export function EditUserScreen({ route, navigation }) {
       }
 
       // Volvemos a SelectUserScreen pasándole el perfil actualizado para optimizar el estado local
-      navigation.navigate({
-        name: 'SelectUser',
-        params: { perfilActualizado: perfilActualizado },
-        merge: true,
-      });
+      navigation.popTo('SelectUser', { perfilActualizado: perfilActualizado }, { merge: true });
     } catch (error) {
       // También queda escrito en la pantalla: el Alert no se ve en todas las plataformas
       setErrorGuardado(error.message);
@@ -122,12 +119,17 @@ export function EditUserScreen({ route, navigation }) {
     }
   };
 
+  // Evita abrir dos avisos de "Eliminar" (o borrar dos veces) si se toca el botón rápido
+  const eliminandoRef = useRef(false);
+
   const handleDelete = () => {
+    if (eliminandoRef.current) return;
+    eliminandoRef.current = true;
     Alert.alert(
       'Eliminar Perfil',
       `¿Estás seguro de que querés eliminar a ${nombre}? Esta acción no se puede deshacer.`,
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Cancelar', style: 'cancel', onPress: () => { eliminandoRef.current = false; } },
         { 
           text: 'Eliminar', 
           style: 'destructive',
@@ -145,19 +147,17 @@ export function EditUserScreen({ route, navigation }) {
               }
 
               // Volvemos pasándole el ID eliminado para quitarlo del estado local
-              navigation.navigate({
-                name: 'SelectUser',
-                params: { perfilEliminadoId: perfilAEditar.id },
-                merge: true,
-              });
+              navigation.popTo('SelectUser', { perfilEliminadoId: perfilAEditar.id }, { merge: true });
             } catch (error) {
               Alert.alert('Error', error.message);
             } finally {
+              eliminandoRef.current = false;
               setLoading(false);
             }
           }
         }
-      ]
+      ],
+      { cancelable: true, onDismiss: () => { eliminandoRef.current = false; } }
     );
   };
 
