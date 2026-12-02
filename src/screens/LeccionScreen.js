@@ -18,15 +18,15 @@ import { AuthContext } from '../context/AuthContext';
 import { VistaLeccionContext } from '../context/VistaLeccionContext';
 import { FUENTE_TITULO } from '../theme/fuentes';
 import { useStreak } from '../hooks/useStreak';
-import { rachaService } from '../services/rachaService';
-import { leccionesService } from '../services/leccionesService';
 import { obtenerSecuencia } from '../utils/deteccionSonido';
 import { obtenerAfinacion, obtenerCancion, obtenerQuiz } from '../utils/actividades';
 import { obtenerRitmo } from '../utils/ritmo';
 import { armarNotasAlAzar, conFormaAprobada, hayFormaPrevia, obtenerConsignas } from '../utils/consignas';
 import { usaVistaInmersiva } from '../utils/vistaInmersiva';
+import { AVISO_RACHA_FALLIDA, cierreDeLeccion, estadoAlTerminar as estadoDeLeccionAlTerminar } from '../utils/cierreLeccion';
 import { useRuidoAmbiente } from '../hooks/useRuidoAmbiente';
 import { usePedirMicrofono } from '../hooks/usePedirMicrofono';
+import { useServicioRacha, useServicioLecciones } from '../hooks/useServicios';
 
 // Texto por defecto de la barra lateral según el tipo de paso
 const INSTRUCCION_POR_DEFECTO = {
@@ -54,6 +54,8 @@ function armarPasos(leccion) {
 }
 
 export function LeccionScreen({ route, navigation }) {
+  const rachaService = useServicioRacha();
+  const leccionesService = useServicioLecciones();
   // Usa el micrófono: si falta el permiso, se pide al entrar
   usePedirMicrofono();
   // La lección siguiente del mismo curso (Home pasa la lista), para seguir sin volver al mapa
@@ -181,25 +183,14 @@ export function LeccionScreen({ route, navigation }) {
     }
 
     setFinishing(false);
-    // Pedir saltear una lección ya completada no la cambia
     // Si la racha no se pudo actualizar (sin conexión, por ejemplo), se avisa en el cierre
-    const avisoRacha = rachaFallo ? ' No pudimos actualizar tu racha de hoy.' : '';
-    estadoAlTerminar.current = quedoOmitida ? { estado: 'completada', omitida: true } : omitida ? null : { estado: 'completada', omitida: false };
-
-    if (quedoOmitida && noMeSale) {
-      const sigue = hayFormaPrevia(leccion, lecciones)
-        ? `Seguís con el ${leccion.practica.formaAprendida.acorde} que ya te sale`
-        : 'Seguís con el curso';
-      setFin({ titulo: '¡Tranqui!', icono: 'adelante', mensaje: `Esta forma lleva práctica. ${sigue}, y cuando quieras volvé a intentarla para ganar el XP.` });
-    } else if (quedoOmitida) {
-      setFin({ titulo: 'Lección salteada', icono: 'adelante', mensaje: 'No sumó XP, pero si volvés y la tocás bien lo ganás.' });
-    } else if (yaCompletada) {
-      setFin({ titulo: '¡Bien repasado!', icono: 'check', mensaje: `Ya habías completado esta lección, así que no suma XP de nuevo.${avisoRacha}` });
-    } else if (cursoCompletado) {
-      setFin({ titulo: '¡Curso completado!', mensaje: `Ganaste ${xpGanada} XP y terminaste el curso. ¡Se desbloqueó el siguiente!${avisoRacha}`, cursoCompletado });
-    } else {
-      setFin({ titulo: '¡Lección completada!', mensaje: `Ganaste ${xpGanada || leccion.xp || 0} XP.${avisoRacha}` });
-    }
+    const avisoRacha = rachaFallo ? AVISO_RACHA_FALLIDA : '';
+    estadoAlTerminar.current = estadoDeLeccionAlTerminar({ quedoOmitida, omitida });
+    setFin(cierreDeLeccion({
+      quedoOmitida, noMeSale, yaCompletada, cursoCompletado, xpGanada, avisoRacha,
+      xpLeccion: leccion.xp,
+      acordePrevio: hayFormaPrevia(leccion, lecciones) ? leccion.practica.formaAprendida.acorde : null,
+    }));
   };
 
   // El error de guardado y sus botones, para las dos capas de ModalTerminando (vista normal e inmersiva)

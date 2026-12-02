@@ -9,8 +9,8 @@ import { ListaSkeleton } from '../components/Skeleton';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { AvatarUsuario } from '../components/AvatarUsuario';
 import { AuthContext } from '../context/AuthContext';
-import { amistadesService } from '../services/amistadesService';
 import { useSolicitudes, useAmigos, useActualizarAlEnfocar } from '../hooks/useConsultas';
+import { useServicioAmistades } from '../hooks/useServicios';
 
 const VACIO = {
   recibidas: 'No tenés solicitudes pendientes.',
@@ -25,6 +25,7 @@ const PESTANAS = [
 ];
 
 export function SolicitudesScreen({ navigation }) {
+  const amistadesService = useServicioAmistades();
   const insets = useSafeAreaInsets();
   const { perfil } = useContext(AuthContext);
   const miId = perfil?.id;

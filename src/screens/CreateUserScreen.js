@@ -14,11 +14,12 @@ import { FormScroll } from '../components/FormScroll';
 import { AvatarPicker } from '../components/form/AvatarPicker';
 
 // 👇 Importamos nuestro servicio especialista
-import { perfilesService } from '../services/perfilesService';
 import { FUENTE_TITULO } from '../theme/fuentes';
+import { useServicioPerfiles } from '../hooks/useServicios';
 
 
 export function CreateUserScreen({ navigation }) {
+  const perfilesService = useServicioPerfiles();
   const { actualizarPerfil } = useContext(AuthContext);
 
   const [nombre, setNombre] = useState('');

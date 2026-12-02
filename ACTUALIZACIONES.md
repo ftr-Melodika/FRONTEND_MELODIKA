@@ -7,6 +7,12 @@ Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva 
 - No bloquea el cierre local: timeout de 5 s, y si falla (sin red, o la ruta todavía no existe en producción) se ignora y la sesión se cierra igual en el celular.
 - Archivos: `src/config/api.js` (ruta en `ENDPOINTS`) y `src/context/AuthContext.js`.
 
+## 2026-12-02 16:30 · Código más ordenado (sin cambios visibles)
+- Las pantallas ya no llaman a los services directo: pasan por hooks (`useServicios`).
+- Las direcciones de grupos y rankings que estaban sueltas en los services ahora están en `ENDPOINTS`.
+- Chat de grupos dividido en piezas: `MensajeChat`, `PanelGrupo` y utilidades con tests (`mensajesChat`).
+- El texto y el estado del cierre de una lección salieron de `LeccionScreen` a `cierreLeccion`, con tests.
+
 ## 2026-12-02 15:50 · Márgenes y formularios
 - Logros, Rankings, Preguntas frecuentes, Uso del micrófono y Elegir perfil respetan el recorte de cámara de ambos lados en horizontal (nuevo hook `useMargenesSeguros`).
 - La búsqueda de grupos descarta respuestas viejas si se escribe rápido.

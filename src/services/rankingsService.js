@@ -34,10 +34,10 @@ export const rankingsService = {
     modificar(() => axiosClient.post(ENDPOINTS.rankingGrupo(miPerfilId, grupoId))),
 
   aceptar: (miPerfilId, grupoId) =>
-    modificar(() => axiosClient.post(`${ENDPOINTS.rankingGrupo(miPerfilId, grupoId)}/aceptar`)),
+    modificar(() => axiosClient.post(ENDPOINTS.rankingAceptar(miPerfilId, grupoId))),
 
   salir: (miPerfilId, grupoId) =>
-    modificar(() => axiosClient.delete(`${ENDPOINTS.rankingGrupo(miPerfilId, grupoId)}/salir`)),
+    modificar(() => axiosClient.delete(ENDPOINTS.rankingSalir(miPerfilId, grupoId))),
 
   // De acá para abajo, solo quien creó el ranking
   editar: (miPerfilId, grupoId, cambios) =>
@@ -47,7 +47,7 @@ export const rankingsService = {
     modificar(() => axiosClient.delete(ENDPOINTS.rankingGrupo(miPerfilId, grupoId))),
 
   aceptarSolicitud: (miPerfilId, grupoId, solicitanteId) =>
-    modificar(() => axiosClient.post(`${ENDPOINTS.rankingSolicitud(miPerfilId, grupoId, solicitanteId)}/aceptar`)),
+    modificar(() => axiosClient.post(ENDPOINTS.rankingSolicitudAceptar(miPerfilId, grupoId, solicitanteId))),
 
   rechazarSolicitud: (miPerfilId, grupoId, solicitanteId) =>
     modificar(() => axiosClient.delete(ENDPOINTS.rankingSolicitud(miPerfilId, grupoId, solicitanteId))),

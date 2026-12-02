@@ -4,12 +4,13 @@ import { Background } from '../components/Background';
 import { InputField } from '../components/InputField';
 import { Button } from '../components/Button';
 import { AuthContext } from '../context/AuthContext'; 
-import { authService } from '../services/authService';
-import { googleAuthService } from '../services/googleAuthService';
 import { FormScroll } from '../components/FormScroll';
 import { FUENTE_TITULO } from '../theme/fuentes';
+import { useServicioAuth, useServicioGoogleAuth } from '../hooks/useServicios';
 
 export function LoginScreen({ navigation }) {
+  const authService = useServicioAuth();
+  const googleAuthService = useServicioGoogleAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);

@@ -4,9 +4,10 @@
 import { useCallback, useRef } from 'react';
 import { Alert } from 'react-native';
 import { queryClient } from '../api/queryClient';
-import { cancionesService } from '../services/cancionesService';
+import { useServicioCanciones } from './useServicios';
 
 export function useAlternarFavorita(perfilId) {
+  const cancionesService = useServicioCanciones();
   // Canciones cuyo cambio todavía se está guardando: un segundo toque rápido sobre la misma se ignora
   const guardando = useRef(new Set());
   return useCallback(async (cancion) => {

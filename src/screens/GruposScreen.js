@@ -12,9 +12,9 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { CrearGrupo } from '../components/grupos/CrearGrupo';
 import { EntradaCodigo } from '../components/grupos/EntradaCodigo';
 import { AuthContext } from '../context/AuthContext';
-import { gruposService } from '../services/gruposService';
 import { ListaSkeleton } from '../components/Skeleton';
 import { useMisGrupos, useActualizarAlEnfocar, mensajeError } from '../hooks/useConsultas';
+import { useServicioGrupos } from '../hooks/useServicios';
 
 const nombreConCandado = (grupo) => `${grupo.esPrivado ? '🔒 ' : ''}${grupo.nombre}`;
 
@@ -70,6 +70,7 @@ function MisGrupos({ miId, onAbrir, onBuscar }) {
 }
 
 function BuscarGrupos({ miId, onAbrir }) {
+  const gruposService = useServicioGrupos();
   const [texto, setTexto] = useState('');
   const [grupos, setGrupos] = useState([]);
   const [cargando, setCargando] = useState(true);

@@ -4,13 +4,14 @@ import { Background } from '../components/Background';
 import { InputField } from '../components/InputField';
 import { Button } from '../components/Button';
 import { Checkbox } from '../components/form/Checkbox'; // 👈 Checkbox importado
-import { authService } from '../services/authService';
 import { AuthContext } from '../context/AuthContext';
 import { REQUISITOS_PASSWORD, passwordValida } from '../utils/password';
 import { FormScroll } from '../components/FormScroll';
 import { FUENTE_TITULO } from '../theme/fuentes';
+import { useServicioAuth } from '../hooks/useServicios';
 
 export function RegisterScreen({ navigation }) {
+  const authService = useServicioAuth();
   const [nombre, setNombre] = useState('');
   const [apellido, setApellido] = useState('');
   const [telefono, setTelefono] = useState('');

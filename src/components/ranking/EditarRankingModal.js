@@ -6,10 +6,10 @@ import { useState } from 'react';
 import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { Button } from '../Button';
 import { InputField } from '../InputField';
-import { rankingsService } from '../../services/rankingsService';
 import { cambiosDelRanking, MAXIMO_NOMBRE_RANKING } from '../../utils/ranking';
 import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { useServicioRankings } from '../../hooks/useServicios';
 
 const PRIVACIDAD = [
   { id: false, titulo: 'Público', ayuda: 'Cualquiera del grupo entra al aceptar.' },
@@ -17,6 +17,7 @@ const PRIVACIDAD = [
 ];
 
 export function EditarRankingModal({ ranking, miId, grupoId, onCerrar, onBorrado }) {
+  const rankingsService = useServicioRankings();
   const [nombre, setNombre] = useState(ranking.nombre ?? '');
   const [esPrivado, setEsPrivado] = useState(ranking.esPrivado);
   // Qué pedido está en curso (para mostrar el indicador en ese botón y frenar los demás)

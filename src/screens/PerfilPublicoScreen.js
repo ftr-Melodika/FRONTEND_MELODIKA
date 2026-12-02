@@ -12,8 +12,8 @@ import { LoadingModal } from '../components/LoadingModal';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { AvatarUsuario } from '../components/AvatarUsuario';
 import { AuthContext } from '../context/AuthContext';
-import { amistadesService } from '../services/amistadesService';
 import { FUENTE_TITULO } from '../theme/fuentes';
+import { useServicioAmistades } from '../hooks/useServicios';
 
 function Estadistica({ icono, acento, etiqueta, valor }) {
   return (
@@ -26,6 +26,7 @@ function Estadistica({ icono, acento, etiqueta, valor }) {
 }
 
 export function PerfilPublicoScreen({ route, navigation }) {
+  const amistadesService = useServicioAmistades();
   const insets = useSafeAreaInsets();
   const { perfil: miPerfil } = useContext(AuthContext);
   const otroId = route.params?.perfilId;

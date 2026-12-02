@@ -10,9 +10,9 @@ import { ListaSkeleton } from '../components/Skeleton';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Button } from '../components/Button';
 import { EditarRankingModal } from '../components/ranking/EditarRankingModal';
-import { rankingsService } from '../services/rankingsService';
 import { AuthContext } from '../context/AuthContext';
 import { useRankingGrupo, useActualizarAlEnfocar, mensajeError } from '../hooks/useConsultas';
+import { useServicioRankings } from '../hooks/useServicios';
 
 const MEDALLAS = [
   { nombre: 'medalla1', acento: COLORES_ICONO.oro },
@@ -21,6 +21,7 @@ const MEDALLAS = [
 ];
 
 export function RankingGrupoScreen({ route, navigation }) {
+  const rankingsService = useServicioRankings();
   const { grupoId, nombre: nombreGrupo } = route.params;
   const margenes = useMargenesSeguros();
   const { perfil } = useContext(AuthContext);

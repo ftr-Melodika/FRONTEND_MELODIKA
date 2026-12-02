@@ -6,17 +6,18 @@ import { useQueryClient } from '@tanstack/react-query';
 import { View, Text, StyleSheet, Alert, ScrollView } from 'react-native';
 import { Background } from '../components/Background';
 import { AuthContext } from '../context/AuthContext';
-import { perfilesService } from '../services/perfilesService';
 import { ProfileAvatar } from '../components/ProfileAvatar';
 import { Button } from '../components/Button';
 import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { LoadingModal } from '../components/LoadingModal';
 import { FUENTE_TITULO } from '../theme/fuentes';
+import { useServicioPerfiles } from '../hooks/useServicios';
 
 // Mismo límite que valida el backend (perfilService.MAX_PERFILES)
 const MAX_PERFILES = 4;
 
 export function SelectUserScreen({ navigation, route }) {
+  const perfilesService = useServicioPerfiles();
   const margenes = useMargenesSeguros();
   const { logout, actualizarPerfil } = useContext(AuthContext);
   // Si ya se vieron los perfiles (caché), aparecen al instante y se actualizan en segundo plano

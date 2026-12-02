@@ -12,12 +12,13 @@ import { OPCIONES_GENERO } from '../data/generos';
 import { FormScroll } from '../components/FormScroll';
 import { AvatarPicker } from '../components/form/AvatarPicker';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { perfilesService } from '../services/perfilesService';
 import { AuthContext } from '../context/AuthContext';
 import { FUENTE_TITULO } from '../theme/fuentes';
+import { useServicioPerfiles } from '../hooks/useServicios';
 
 
 export function EditUserScreen({ route, navigation }) {
+  const perfilesService = useServicioPerfiles();
   // Recibimos el perfil desde la navegación
   const { perfilAEditar } = route.params;
   const { perfil: perfilActivo, actualizarPerfil, quitarPerfil } = useContext(AuthContext);

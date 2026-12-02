@@ -17,7 +17,6 @@ import { PracticaConDeteccion } from '../components/leccion/PracticaConDeteccion
 import { RiffStep } from '../components/leccion/RiffStep';
 import { Rasgueo } from '../components/canciones/Rasgueo';
 import { AuthContext } from '../context/AuthContext';
-import { cancionesService } from '../services/cancionesService';
 import { useFavoritasCanciones } from '../hooks/useConsultas';
 import { useAlternarFavorita } from '../hooks/useAlternarFavorita';
 import {
@@ -26,6 +25,7 @@ import {
 } from '../utils/canciones';
 import { FUENTE_TITULO } from '../theme/fuentes';
 import { usePedirMicrofono } from '../hooks/usePedirMicrofono';
+import { useServicioCanciones } from '../hooks/useServicios';
 
 // Los pasos de "Aprenderla"
 const PASOS_APRENDER = ['acordes', 'cambios', 'tocar'];
@@ -111,6 +111,7 @@ function Opciones({ opciones, valor, onCambiar }) {
 }
 
 export function CancionScreen({ route, navigation }) {
+  const cancionesService = useServicioCanciones();
   // Usa el micrófono: si falta el permiso, se pide al entrar
   usePedirMicrofono();
   const insets = useSafeAreaInsets();

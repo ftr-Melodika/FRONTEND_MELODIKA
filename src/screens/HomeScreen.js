@@ -18,13 +18,14 @@ import { PrimeraCuerdaModal } from '../components/PrimeraCuerdaModal';
 import { PermisoMicrofonoModal } from '../components/PermisoMicrofonoModal';
 import { usePermisoMicrofono } from '../hooks/usePermisoMicrofono';
 
-import { leccionesService } from '../services/leccionesService';
 import { useMapa, useSolicitudes, useActualizarAlEnfocar } from '../hooks/useConsultas';
+import { useServicioLecciones } from '../hooks/useServicios';
 
 const INTERVALO_NOTIFICACIONES_MS = 30000;
 const MAPA_VACIO = { cursos: [], curso: null, lecciones: [], esMock: false };
 
 export function HomeScreen({ navigation, route }) {
+  const leccionesService = useServicioLecciones();
   // Nos traemos el perfil inyectado desde el contexto
   const { userData: cuenta, perfil, refrescarPerfil } = useContext(AuthContext);
   const insets = useSafeAreaInsets();
