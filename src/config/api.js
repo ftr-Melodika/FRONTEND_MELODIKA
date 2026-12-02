@@ -14,6 +14,7 @@ export const ENDPOINTS = {
   login: `${BASE_URL}/cuentas/login`,
   cuentaActual: `${BASE_URL}/cuentas/yo`,
   refresh: `${BASE_URL}/cuentas/refresh`,
+  logout: `${BASE_URL}/cuentas/logout`,
   register: `${BASE_URL}/cuentas/registrar`,
   cambiarPassword: `${BASE_URL}/cuentas/yo/password`,
   eliminarCuenta: `${BASE_URL}/cuentas/yo`,

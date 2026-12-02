@@ -1,9 +1,9 @@
 // Archivo: src/context/AuthContext.js
-import React, { createContext, useState, useEffect } from 'react';
+import React, { createContext, useState, useEffect, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { perfilesService, normalizarPerfil } from '../services/perfilesService';
 import { limpiarCache } from '../api/queryClient';
-import { borrarSesion, cargarSesion, guardarSesion, refrescarSesion, registrarAlExpirarSesion } from '../api/tokenSesion';
+import { borrarSesion, cerrarSesionEnServidor, cargarSesion, guardarSesion, refrescarSesion, registrarAlExpirarSesion } from '../api/tokenSesion';
 
 export const AuthContext = createContext();
 
@@ -14,6 +14,9 @@ export const AuthProvider = ({ children }) => {
   
   // NUEVO: Estado global para manejar el perfil activo
   const [perfil, setPerfil] = useState(null);
+  // El id del perfil activo en este momento: sirve para descartar respuestas viejas del servidor (ver refrescarPerfil)
+  const perfilIdActual = useRef(null);
+  perfilIdActual.current = perfil?.id ?? null;
 
   // Primero cargamos la sesión y el perfil guardado al abrir la app
   useEffect(() => {
@@ -54,37 +57,45 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   // refreshToken y expiresAt los devuelve el login del backend: con ellos la sesión no se cierra sola
+  // Si no se puede guardar la sesión en el celular, lanza el error para que la pantalla lo muestre
   const login = async (token, cuenta, refreshToken, expiresAt) => {
     setIsLoading(true);
     try {
+      // Nada de la cuenta anterior puede quedar en la caché ni en el perfil guardado
+      await limpiarCache();
+      await AsyncStorage.removeItem('userPerfil');
       await guardarSesion({ token, refreshToken, expiresAt });
       await AsyncStorage.setItem('userCuenta', JSON.stringify(cuenta));
 
       setUserToken(token);
       setUserData(cuenta);
       // Al loguear una cuenta nueva, el perfil arranca en null hasta que seleccione uno
-      setPerfil(null); 
+      setPerfil(null);
     } catch (error) {
       console.log('Error guardando sesión:', error);
+      await borrarSesion().catch(() => {}); // Que no quede una sesión a medias
+      throw new Error('No pudimos guardar tu sesión en el celular. Probá de nuevo.');
     } finally {
       setIsLoading(false);
     }
   };
 
+  // Cierra la sesión pase lo que pase: si algo falla al borrar lo guardado, igual se sale de la cuenta
   const logout = async () => {
     setIsLoading(true);
     try {
+      // Sin esperar: el aviso al servidor sale con los tokens actuales y no demora el cierre local
+      cerrarSesionEnServidor();
       await borrarSesion();
       await limpiarCache(); // Nada de la cuenta anterior puede quedar en la caché de datos
       await AsyncStorage.removeItem('userCuenta');
       await AsyncStorage.removeItem('userPerfil'); // Limpiamos el perfil al salir
-      
-      setUserToken(null);
-      setUserData(null);
-      setPerfil(null);
     } catch (error) {
       console.log('Error borrando sesión:', error);
     } finally {
+      setUserToken(null);
+      setUserData(null);
+      setPerfil(null);
       setIsLoading(false);
     }
   };
@@ -108,8 +119,11 @@ export const AuthProvider = ({ children }) => {
   // Vuelve a pedir el perfil activo al backend para tener xp/racha al día
   const refrescarPerfil = async () => {
     if (!perfil?.id) return null;
+    const idPedido = perfil.id;
     try {
-      const perfilNuevo = await perfilesService.obtenerPerfil(perfil.id);
+      const perfilNuevo = await perfilesService.obtenerPerfil(idPedido);
+      // Si mientras se esperaba se cambió de perfil o se cerró la sesión, la respuesta ya no sirve
+      if (perfilIdActual.current !== idPedido) return null;
       if (perfilNuevo) await actualizarPerfil(perfilNuevo);
       return perfilNuevo;
     } catch (error) {

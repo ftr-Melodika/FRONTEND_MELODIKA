@@ -6,8 +6,10 @@
 //
 // Se guardan en memoria (leer el almacenamiento en cada pedido es lento en Android) y en el celular:
 // el token de acceso en AsyncStorage y el refresh token, que da acceso por mucho tiempo, en
-// SecureStore (en web no existe, ahí va a AsyncStorage).
+// SecureStore (en web no existe, ahí va a AsyncStorage). En el celular, si SecureStore falla NO se cae
+// a AsyncStorage (quedaría sin cifrar): se avisa del error y la persona vuelve a iniciar sesión.
 import axios from 'axios';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { ENDPOINTS } from '../config/api';
@@ -25,26 +27,26 @@ let refrescando = null; // La renovación en curso: los pedidos que llegan mient
 
 // ───── SecureStore, con AsyncStorage de respaldo ─────
 
+const ES_WEB = Platform.OS === 'web';
+
 async function guardarSeguro(clave, valor) {
-  try {
-    if (valor === null) await SecureStore.deleteItemAsync(clave);
-    else await SecureStore.setItemAsync(clave, valor);
+  if (ES_WEB) {
+    if (valor === null) await AsyncStorage.removeItem(clave);
+    else await AsyncStorage.setItem(clave, valor);
     return;
-  } catch {
-    // Web o SecureStore no disponible
   }
-  if (valor === null) await AsyncStorage.removeItem(clave);
-  else await AsyncStorage.setItem(clave, valor);
+  // En el celular, si falla, el error sube (el login lo muestra) en vez de guardar sin cifrar
+  if (valor === null) await SecureStore.deleteItemAsync(clave);
+  else await SecureStore.setItemAsync(clave, valor);
 }
 
 async function leerSeguro(clave) {
+  if (ES_WEB) return AsyncStorage.getItem(clave);
   try {
-    const valor = await SecureStore.getItemAsync(clave);
-    if (valor !== null) return valor;
+    return await SecureStore.getItemAsync(clave);
   } catch {
-    // Web o SecureStore no disponible
+    return null; // Sin poder leerlo, no hay sesión que restaurar: se pide iniciar sesión de nuevo
   }
-  return AsyncStorage.getItem(clave);
 }
 
 // ───── Sesión ─────
@@ -75,6 +77,31 @@ export async function guardarSesion({ token: nuevo, refreshToken: nuevoRefresh, 
     venceEn ? AsyncStorage.setItem(CLAVE_VENCE, String(venceEn)) : AsyncStorage.removeItem(CLAVE_VENCE),
     nuevoRefresh ? guardarSeguro(CLAVE_REFRESH, nuevoRefresh) : Promise.resolve(),
   ]);
+}
+
+// Avisa al servidor que se cerró la sesión para que invalide los tokens. Es "lo mejor posible":
+// sin internet, con el servidor caído o si la ruta todavía no existe (404), no pasa nada: la sesión
+// local se cierra igual. Hay que llamarla ANTES de borrarSesion(), mientras los tokens siguen en memoria.
+export async function cerrarSesionEnServidor() {
+  const tokenActual = token;
+  const refreshActual = refreshToken;
+  if (!tokenActual && !refreshActual) return;
+  try {
+    // axios directo y no axiosClient: sus interceptores intentarían renovar el token en pleno cierre
+    await axios.post(
+      ENDPOINTS.logout,
+      refreshActual ? { refreshToken: refreshActual } : {},
+      {
+        timeout: 5000,
+        headers: {
+          'ngrok-skip-browser-warning': 'true',
+          ...(tokenActual ? { Authorization: `Bearer ${tokenActual}` } : {}),
+        },
+      }
+    );
+  } catch (error) {
+    console.log('No se pudo avisar el cierre de sesión al servidor:', error.message);
+  }
 }
 
 export async function borrarSesion() {
