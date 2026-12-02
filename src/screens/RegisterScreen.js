@@ -42,7 +42,7 @@ export function RegisterScreen({ navigation }) {
       await login(data.token, data.cuenta, data.refreshToken, data.expiresAt);
     } catch (error) {
       Alert.alert('Cuenta creada', 'Tu cuenta se creó, pero no pudimos iniciar sesión automáticamente. Iniciá sesión con tus datos.');
-      navigation.navigate('Login');
+      navigation.popTo('Login');
     } finally {
       setLoading(false);
     }
@@ -76,7 +76,7 @@ export function RegisterScreen({ navigation }) {
 
           <View style={{alignItems: 'center', marginTop: 10}}>
             <Text style={{color: 'rgba(255,255,255,0.7)'}}>¿Ya tenés una cuenta?</Text>
-            <Button title="Iniciá sesión" variant="link" onPress={() => navigation.navigate('Login')} />
+            <Button title="Iniciá sesión" variant="link" onPress={() => navigation.popTo('Login')} />
           </View>
         </FormScroll>
       </View>

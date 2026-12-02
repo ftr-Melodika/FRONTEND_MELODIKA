@@ -108,11 +108,7 @@ export function EditUserScreen({ route, navigation }) {
       }
 
       // Volvemos a SelectUserScreen pasándole el perfil actualizado para optimizar el estado local
-      navigation.navigate({
-        name: 'SelectUser',
-        params: { perfilActualizado: perfilActualizado },
-        merge: true,
-      });
+      navigation.popTo('SelectUser', { perfilActualizado: perfilActualizado }, { merge: true });
     } catch (error) {
       // También queda escrito en la pantalla: el Alert no se ve en todas las plataformas
       setErrorGuardado(error.message);
@@ -145,11 +141,7 @@ export function EditUserScreen({ route, navigation }) {
               }
 
               // Volvemos pasándole el ID eliminado para quitarlo del estado local
-              navigation.navigate({
-                name: 'SelectUser',
-                params: { perfilEliminadoId: perfilAEditar.id },
-                merge: true,
-              });
+              navigation.popTo('SelectUser', { perfilEliminadoId: perfilAEditar.id }, { merge: true });
             } catch (error) {
               Alert.alert('Error', error.message);
             } finally {
