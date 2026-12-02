@@ -9,6 +9,7 @@ import { AuthContext } from '../context/AuthContext';
 import { perfilesService } from '../services/perfilesService';
 import { ProfileAvatar } from '../components/ProfileAvatar';
 import { Button } from '../components/Button';
+import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { LoadingModal } from '../components/LoadingModal';
 import { FUENTE_TITULO } from '../theme/fuentes';
 
@@ -16,6 +17,7 @@ import { FUENTE_TITULO } from '../theme/fuentes';
 const MAX_PERFILES = 4;
 
 export function SelectUserScreen({ navigation, route }) {
+  const margenes = useMargenesSeguros();
   const { logout, actualizarPerfil } = useContext(AuthContext);
   // Si ya se vieron los perfiles (caché), aparecen al instante y se actualizan en segundo plano
   const queryClient = useQueryClient();
@@ -94,7 +96,7 @@ export function SelectUserScreen({ navigation, route }) {
     <Background>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.container}
+        contentContainerStyle={[styles.container, margenes]}
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>

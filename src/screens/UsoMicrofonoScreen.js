@@ -2,7 +2,7 @@
 // Para qué y en qué partes de la app se usa el micrófono.
 // Si cambia dónde se escucha (ver utils/ruidoAmbiente.js y LeccionScreen), actualizar estos textos.
 import { View, Text, StyleSheet, ScrollView, Linking, Platform } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { Background } from '../components/Background';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Button } from '../components/Button';
@@ -35,11 +35,11 @@ const USOS = [
 ];
 
 export function UsoMicrofonoScreen() {
-  const insets = useSafeAreaInsets();
+  const margenes = useMargenesSeguros();
 
   return (
     <Background>
-      <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20) }]}>
+      <View style={[styles.container, margenes]}>
         <ScreenHeader title="Uso del micrófono" />
         <ScrollView contentContainerStyle={{ paddingBottom: 20 }}>
           <Text style={styles.promesa}>

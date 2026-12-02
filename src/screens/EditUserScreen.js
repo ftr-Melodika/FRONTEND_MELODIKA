@@ -118,12 +118,17 @@ export function EditUserScreen({ route, navigation }) {
     }
   };
 
+  // Evita abrir dos avisos de "Eliminar" (o borrar dos veces) si se toca el botón rápido
+  const eliminandoRef = useRef(false);
+
   const handleDelete = () => {
+    if (eliminandoRef.current) return;
+    eliminandoRef.current = true;
     Alert.alert(
       'Eliminar Perfil',
       `¿Estás seguro de que querés eliminar a ${nombre}? Esta acción no se puede deshacer.`,
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Cancelar', style: 'cancel', onPress: () => { eliminandoRef.current = false; } },
         { 
           text: 'Eliminar', 
           style: 'destructive',
@@ -145,11 +150,13 @@ export function EditUserScreen({ route, navigation }) {
             } catch (error) {
               Alert.alert('Error', error.message);
             } finally {
+              eliminandoRef.current = false;
               setLoading(false);
             }
           }
         }
-      ]
+      ],
+      { cancelable: true, onDismiss: () => { eliminandoRef.current = false; } }
     );
   };
 

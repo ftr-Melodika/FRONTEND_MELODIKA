@@ -3,7 +3,7 @@
 // se entra aceptando la invitación que alguien manda al chat de un grupo.
 import { useContext } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { Background } from '../components/Background';
 import { Button } from '../components/Button';
 import { ListaSkeleton } from '../components/Skeleton';
@@ -14,7 +14,7 @@ import { useMisRankings, useActualizarAlEnfocar, mensajeError } from '../hooks/u
 const textoParticipantes = (n) => `${n ?? 0} ${n === 1 ? 'participante' : 'participantes'}`;
 
 export function RankingScreen({ navigation }) {
-  const insets = useSafeAreaInsets();
+  const margenes = useMargenesSeguros();
   const { perfil } = useContext(AuthContext);
   // Con caché: si ya se vio, aparece al instante y se actualiza en segundo plano
   const consulta = useMisRankings(perfil?.id);
@@ -27,7 +27,7 @@ export function RankingScreen({ navigation }) {
 
   return (
     <Background>
-      <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20) }]}>
+      <View style={[styles.container, margenes]}>
         <ScreenHeader title="Mis rankings" />
 
         {!!error && <Text style={styles.mensaje}>{error}</Text>}

@@ -7,6 +7,12 @@ Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva 
 - No bloquea el cierre local: timeout de 5 s, y si falla (sin red, o la ruta todavía no existe en producción) se ignora y la sesión se cierra igual en el celular.
 - Archivos: `src/config/api.js` (ruta en `ENDPOINTS`) y `src/context/AuthContext.js`.
 
+## 2026-12-02 15:50 · Márgenes y formularios
+- Logros, Rankings, Preguntas frecuentes, Uso del micrófono y Elegir perfil respetan el recorte de cámara de ambos lados en horizontal (nuevo hook `useMargenesSeguros`).
+- La búsqueda de grupos descarta respuestas viejas si se escribe rápido.
+- Registro: la contraseña se usa tal cual se escribió, igual que en el inicio de sesión.
+- "Eliminar perfil": un doble toque ya no abre dos avisos ni borra dos veces.
+
 ## 2026-12-02 15:27 · Navegación sin pantallas repetidas
 - Menú lateral, Logros, Registro y Edición de perfil vuelven con `popTo` en lugar de `navigate`: el botón "Atrás" ya no pasa por copias de la misma pantalla.
 

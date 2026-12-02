@@ -4,7 +4,7 @@
 import { Icono, COLORES_ICONO } from '../components/icono/Icono';
 import { useContext, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { Background } from '../components/Background';
 import { LoadingModal } from '../components/LoadingModal';
 import { Button } from '../components/Button';
@@ -17,7 +17,7 @@ import { armarLogros } from '../utils/logros';
 const ACENTO_BLOQUEADO = 'rgba(255,255,255,0.25)';
 
 export function LogrosScreen({ navigation }) {
-  const insets = useSafeAreaInsets();
+  const margenes = useMargenesSeguros();
   const { perfil } = useContext(AuthContext);
   const consulta = useResumen(perfil?.id);
   const consultaCanciones = useCanciones();
@@ -45,7 +45,7 @@ export function LogrosScreen({ navigation }) {
 
   return (
     <Background>
-      <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20) }]}>
+      <View style={[styles.container, margenes]}>
         <ScreenHeader title="Logros y recompensas" />
         <Text style={styles.subtitulo}>{desbloqueados} de {logros.length} logros desbloqueados · Tocá uno para ver cómo conseguirlo</Text>
 

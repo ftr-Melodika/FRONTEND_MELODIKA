@@ -79,15 +79,23 @@ function BuscarGrupos({ miId, onAbrir }) {
   const [codigoParaId, setCodigoParaId] = useState(null);
   const [conCodigo, setConCodigo] = useState(false);
 
+  // Número de la última búsqueda: si el usuario escribe rápido, una respuesta lenta de una búsqueda
+  // anterior no debe pisar el resultado de la última
+  const ultimaBusqueda = useRef(0);
+
   const buscar = useCallback(async (consulta) => {
+    const numero = ++ultimaBusqueda.current;
     setCargando(true);
     setError(null);
     try {
-      setGrupos(await gruposService.buscar(miId, consulta.trim()));
+      const resultado = await gruposService.buscar(miId, consulta.trim());
+      if (numero !== ultimaBusqueda.current) return;
+      setGrupos(resultado);
     } catch (e) {
+      if (numero !== ultimaBusqueda.current) return;
       setError(e.message);
     } finally {
-      setCargando(false);
+      if (numero === ultimaBusqueda.current) setCargando(false);
     }
   }, [miId]);
 

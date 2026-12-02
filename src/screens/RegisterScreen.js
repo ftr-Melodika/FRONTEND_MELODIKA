@@ -24,8 +24,8 @@ export function RegisterScreen({ navigation }) {
   const handleRegister = async () => {
     if (!nombre || !apellido || !telefono || !email || !password || !confirmPassword) return Alert.alert('Error', 'Faltan campos.');
     if (!/^\+?\d{10,15}$/.test(telefono.trim())) return Alert.alert('Error', 'El teléfono debe tener entre 10 y 15 números (sin espacios ni guiones).');
-    // Comparamos versiones recortadas para evitar espacios accidentales
-    if (String(password).trim() !== String(confirmPassword).trim()) return Alert.alert('Error', 'Las contraseñas no coinciden.');
+    // La contraseña se usa tal cual se escribió (el inicio de sesión tampoco la recorta)
+    if (password !== confirmPassword) return Alert.alert('Error', 'Las contraseñas no coinciden.');
     if (!passwordValida(password)) return Alert.alert('Contraseña no válida', REQUISITOS_PASSWORD);
     if (!acceptTerms) return Alert.alert('Error', 'Tenés que aceptar los términos y condiciones.');
 

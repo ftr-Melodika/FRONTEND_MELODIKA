@@ -2,7 +2,7 @@
 import { Icono } from '../components/icono/Icono';
 import { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { Background } from '../components/Background';
 import { ScreenHeader } from '../components/ScreenHeader';
 
@@ -34,12 +34,12 @@ const PREGUNTAS = [
 ];
 
 export function PreguntasFrecuentesScreen() {
-  const insets = useSafeAreaInsets();
+  const margenes = useMargenesSeguros();
   const [abierta, setAbierta] = useState(null);
 
   return (
     <Background>
-      <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20) }]}>
+      <View style={[styles.container, margenes]}>
         <ScreenHeader title="Preguntas frecuentes" />
         <ScrollView contentContainerStyle={{ paddingBottom: 20 }}>
           {PREGUNTAS.map((item, i) => {
