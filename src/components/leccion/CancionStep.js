@@ -53,7 +53,9 @@ export function CancionStep({ cancionId, fase, bpm, rasgueo, escalon, onBack, on
   }
 
   // "Saltear" saltea la clase entera, igual que en el resto de las lecciones
-  const alTerminarAcordes = (opciones) => (opciones?.omitida ? onFinish(opciones) : setPaso(1));
+  // Una canción de un solo acorde no tiene cambios que practicar: al terminar los acordes se termina la clase
+  const sinCambios = aprendizaje.cambios.length === 0;
+  const alTerminarAcordes = (opciones) => (opciones?.omitida || sinCambios ? onFinish(opciones) : setPaso(1));
   if (paso === 0) {
     return (
       <PracticaConDeteccion
@@ -62,7 +64,8 @@ export function CancionStep({ cancionId, fase, bpm, rasgueo, escalon, onBack, on
         onBack={onBack}
         onFinish={alTerminarAcordes}
         finishing={finishing}
-        textoFinal="Siguiente: los cambios →"
+        textoFinal={sinCambios ? undefined : 'Siguiente: los cambios →'}
+        autoTerminar={sinCambios}
       />
     );
   }

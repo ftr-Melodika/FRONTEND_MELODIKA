@@ -190,14 +190,16 @@ export function CancionScreen({ route, navigation }) {
   };
 
   if (modo) {
-    const pasoActual = modo === 'tocar' ? 'tocar' : PASOS_APRENDER[paso];
+    // Una canción de un solo acorde no tiene cambios que practicar: se saltea ese paso
+    const pasos = aprendizaje.cambios.length ? PASOS_APRENDER : PASOS_APRENDER.filter((p) => p !== 'cambios');
+    const pasoActual = modo === 'tocar' ? 'tocar' : pasos[paso];
     const siguiente = () => {
       setPaso((p) => p + 1);
       setVelocidad(VELOCIDADES.original);
     };
     const titulo = modo === 'tocar'
       ? `Tocar: ${cancion.titulo}`
-      : `Aprender ${cancion.titulo} · ${paso + 1}/${PASOS_APRENDER.length} ${TITULO_PASO[pasoActual]}`;
+      : `Aprender ${cancion.titulo} · ${paso + 1}/${pasos.length} ${TITULO_PASO[pasoActual]}`;
     return (
       <Background>
         <View style={[styles.container, relleno, { paddingBottom: Math.max(insets.bottom, 12) }]}>
@@ -208,7 +210,7 @@ export function CancionScreen({ route, navigation }) {
               secuencia={aprendizaje.acordes}
               onBack={salir}
               onFinish={siguiente}
-              textoFinal="Siguiente: los cambios →"
+              textoFinal={pasos.includes('cambios') ? 'Siguiente: los cambios →' : 'Siguiente: tocala →'}
               permitirSaltear={false}
             />
           )}
@@ -226,7 +228,7 @@ export function CancionScreen({ route, navigation }) {
             <RiffStep
               key={`tocar-${velocidad}-${conCapo}`}
               riff={riff}
-              onBack={modo === 'tocar' ? salir : () => setPaso(1)}
+              onBack={modo === 'tocar' ? salir : () => setPaso(pasos.length - 2)}
               onFinish={salir}
               textoFinal="¡Listo!"
               permitirSaltear={false}
