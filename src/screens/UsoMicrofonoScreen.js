@@ -19,15 +19,17 @@ const USOS = [
     ],
   },
   {
-    titulo: 'Para medir el ruido del lugar (cuando no estás tocando)',
+    titulo: 'Para medir el ruido del lugar (un momento, antes de tocar)',
     donde: [
-      'Mientras navegás por los menús: cursos, perfil, ranking, amigos, grupos, soporte y la lista de canciones.',
-      'En las lecciones: la teoría, las preguntas, antes de empezar a tocar, con la pausa abierta y al terminar.',
+      'Al dar el permiso por primera vez.',
+      'En las lecciones, justo antes de empezar un ejercicio, mientras todavía no tocás.',
     ],
   },
   {
     titulo: 'Cuándo no se usa',
     donde: [
+      'En los menús, el ranking, los amigos, los grupos ni la lista de canciones.',
+      'En la teoría, las preguntas, la pausa ni al terminar una lección.',
       'Mientras mirás un video.',
       'Con la app en segundo plano o cerrada.',
     ],

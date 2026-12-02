@@ -35,7 +35,7 @@ function Explicacion({ irAAjustes, onPermitir, onOmitir }) {
     <>
       <Text style={styles.titulo}>Melodika quiere escucharte 🎤</Text>
       <Text style={styles.texto}>
-        Usamos el micrófono para reconocer lo que tocás y, mientras no estás tocando, para medir el ruido del lugar.
+        Usamos el micrófono solo mientras practicás: para reconocer lo que tocás y para medir el ruido del lugar justo antes de empezar.
       </Text>
       <Text style={styles.texto}>El audio se procesa en tu celular: no se guarda ni se envía.</Text>
       {irAAjustes && (

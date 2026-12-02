@@ -33,7 +33,6 @@ import { AfinadorScreen } from '../screens/AfinadorScreen';
 import { CancionesScreen } from '../screens/CancionesScreen';
 import { CancionScreen } from '../screens/CancionScreen';
 import { Background } from '../components/Background';
-import { MedidorDeRuido } from '../components/MedidorDeRuido';
 import { UsoMicrofonoScreen } from '../screens/UsoMicrofonoScreen';
 
 const Stack = createNativeStackNavigator();
@@ -71,7 +70,6 @@ export function AppNavigator() {
 
   return (
     <>
-    {userToken !== null && <MedidorDeRuido navigationRef={navigationRef} navegacionLista={navegacionLista} />}
     <NavigationContainer ref={navigationRef} onReady={() => setNavegacionLista(true)}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         {userToken === null ? (

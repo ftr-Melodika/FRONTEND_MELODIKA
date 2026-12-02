@@ -87,9 +87,10 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 - El audio se procesa solo en el celular: **nunca guardarlo ni enviarlo al backend**. Es una promesa al usuario (está en el permiso de micrófono de `app.json`).
 - El detector de golpes (`src/utils/ritmo.js`) escucha graves y medios; el clic del metrónomo es agudo (3–4 kHz) para no contarse como golpe. Si se cambian los sonidos, regenerarlos con `node scripts/generarClics.mjs`.
 - Todo lo que dibuje la guitarra o el mástil tiene que respetar el modo zurdo (`useZurdo`).
-- **El micrófono se pide solo cuando se necesita**: nunca al abrir pantallas de teoría, video, quiz o listados; solo cuando arranca algo que escucha (práctica, riff, ritmo, afinador, tocar canción).
+- **El micrófono solo escucha cuando hace falta** (decisión del usuario, 2026-12-02): nunca en menús, listados, teoría, video, quiz, pausa ni cierre de lección, ni con otra pantalla encima (`useMicrofono` se corta por foco). Solo escucha en una práctica, riff, ritmo, afinador, tocar canción, la bienvenida "Tocá cualquier cuerda" y el momento de medir el ruido justo antes de un ejercicio.
+- **El permiso se pide justo antes del primer uso**, no al abrir la app ni al entrar a una pantalla que todavía no escucha (`usePedirMicrofono(necesario)`).
 - **Un solo dueño del micrófono a la vez**: dos partes de la app no deben abrirlo simultáneamente.
-- **Ruido ambiente**: se mide siempre en silencio (nunca mientras se toca) y la medición vence: a los ~5 minutos sin renovarse, o tras más de ~60 s en segundo plano. Si no hay una medición vigente, se mide de nuevo antes de empezar el ejercicio. No se descarta el análisis que ya existe (cada 150 ms, y cada 75 ms en riff y canciones; el perfil de ruido se adapta solo en cada lectura).
+- **Ruido ambiente**: se mide en silencio (nunca mientras se toca), solo en la intro de una práctica y al dar el permiso; no hay medición continua en los menús. Pendiente (plan de sonido): que la medición venza: a los ~5 minutos sin renovarse, o tras más de ~60 s en segundo plano. Si no hay una medición vigente, se mide de nuevo antes de empezar el ejercicio. No se descarta el análisis que ya existe (cada 150 ms, y cada 75 ms en riff y canciones; el perfil de ruido se adapta solo en cada lectura).
 - Todo cambio de sonido o micrófono se prueba en un celular con una guitarra: los tests de `utils` no lo cubren.
 
 ## 9. Estilos y textos

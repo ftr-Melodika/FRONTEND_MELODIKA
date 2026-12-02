@@ -7,6 +7,12 @@ Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva 
 - No bloquea el cierre local: timeout de 5 s, y si falla (sin red, o la ruta todavía no existe en producción) se ignora y la sesión se cierra igual en el celular.
 - Archivos: `src/config/api.js` (ruta en `ENDPOINTS`) y `src/context/AuthContext.js`.
 
+## 2026-12-02 17:10 · El micrófono solo escucha cuando hace falta
+- Ya no escucha en los menús, ranking, amigos, grupos ni canciones, ni en la teoría, las preguntas, la pausa o el cierre de una lección.
+- Si otra pantalla tapa a la que usa el micrófono (por ejemplo, abrís el menú desde el afinador), se corta y vuelve al regresar.
+- El permiso se pide justo antes del primer uso: al llegar a un ejercicio que escucha, en el afinador, en una canción o en la bienvenida de un perfil nuevo. Se sacó el aviso al abrir Inicio.
+- El ruido del lugar se mide un momento al dar el permiso y en la intro de las prácticas, antes de tocar.
+
 ## 2026-12-02 16:30 · Código más ordenado (sin cambios visibles)
 - Las pantallas ya no llaman a los services directo: pasan por hooks (`useServicios`).
 - Las direcciones de grupos y rankings que estaban sueltas en los services ahora están en `ENDPOINTS`.

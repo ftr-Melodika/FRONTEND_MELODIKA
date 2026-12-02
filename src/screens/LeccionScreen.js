@@ -56,8 +56,6 @@ function armarPasos(leccion) {
 export function LeccionScreen({ route, navigation }) {
   const rachaService = useServicioRacha();
   const leccionesService = useServicioLecciones();
-  // Usa el micrófono: si falta el permiso, se pide al entrar
-  usePedirMicrofono();
   // La lección siguiente del mismo curso (Home pasa la lista), para seguir sin volver al mapa
   const lecciones = route.params?.lecciones || [];
   const leccionOriginal = route.params?.leccion || {};
@@ -94,6 +92,8 @@ export function LeccionScreen({ route, navigation }) {
   const tipoPractica = ['quiz', 'afinacion', 'ritmo'].includes(leccion.practica?.tipo) ? leccion.practica.tipo
     : obtenerCancion(leccion) ? (leccion.practica.fase === 'tocar' ? 'cancionTocar' : 'cancion')
     : 'practica';
+  // El micrófono se pide solo al llegar a un ejercicio que escucha (no en la teoría, el video ni las preguntas)
+  usePedirMicrofono(pasoActual === 'practica' && tipoPractica !== 'quiz');
   const esUltimo = indice === pasos.length - 1;
   const irAtras = indice > 0 ? () => setIndice(indice - 1) : null;
   const irAdelante = () => setIndice(Math.min(indice + 1, pasos.length - 1));
@@ -102,9 +102,9 @@ export function LeccionScreen({ route, navigation }) {
   const inmersiva = pasoActual === 'practica' && usaVistaInmersiva(leccion);
   const mostrarIntro = inmersiva && indice === 0 && !introHecha;
   const jugandoInmersiva = inmersiva && !mostrarIntro && !fin;
-  // El ruido del lugar se mide siempre que el alumno no esté tocando ni mirando un video
-  const respondiendoPreguntas = pasoActual === 'practica' && tipoPractica === 'quiz';
-  useRuidoAmbiente(!finishing && (!!fin || pasoActual === 'teoria' || respondiendoPreguntas || mostrarIntro || (jugandoInmersiva && pausado)));
+  // El micrófono mide el ruido del lugar solo un momento: en la intro, justo antes de empezar a tocar.
+  // En la teoría, las preguntas, la pausa y el cierre no escucha.
+  useRuidoAmbiente(!finishing && mostrarIntro);
   const salirDeLaClase = () => (irAtras ? irAtras() : navigation.goBack());
 
   // El botón "atrás" de Android abre la pausa (y la cierra si ya estaba abierta) en vez de salir de golpe
