@@ -1,0 +1,40 @@
+# Actualizaciones del frontend
+
+Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
+
+## 2026-12-02 · Cerrar sesión también en el servidor
+- Al tocar "Cerrar sesión", la app llama a `POST /cuentas/logout` con el token de acceso y el `refreshToken`.
+- No bloquea el cierre local: timeout de 5 s, y si falla (sin red, o la ruta todavía no existe en producción) se ignora y la sesión se cierra igual en el celular.
+- Archivos: `src/config/api.js` (ruta en `ENDPOINTS`) y `src/context/AuthContext.js`.
+
+## 2026-12-02 15:27 · Navegación sin pantallas repetidas
+- Menú lateral, Logros, Registro y Edición de perfil vuelven con `popTo` en lugar de `navigate`: el botón "Atrás" ya no pasa por copias de la misma pantalla.
+
+## 2026-12-02 15:27 · Errores visibles y con "Reintentar"
+- Al terminar una lección, si falla el guardado aparece un cartel con "Reintentar" y no se pierde el progreso.
+- Logros muestra un error con "Reintentar" en lugar de quedar vacío.
+- Racha: si falla, la app lo sabe y avisa en vez de mostrar un resultado falso.
+- Favoritas: cada canción se guarda por separado y vuelve atrás sola si falla.
+- Resumen de cursos: ya no muestra 0 % falso cuando falla un curso.
+- La caché guardada en el celular tiene versión (`buster`) y ya no guarda perfiles con foto.
+
+## 2026-12-02 15:27 · Chat de grupos
+- Los mensajes ya no se pierden ni se duplican cuando dos personas escriben a la vez: el cursor solo avanza con lo que trae el servidor.
+- Si falla la consulta del ranking, se avisa en lugar de mostrar un botón "Aceptar" falso.
+
+## 2026-12-02 15:27 · Sesión y perfil
+- Al cambiar de perfil con red lenta, una respuesta vieja ya no pisa al perfil nuevo.
+- Al iniciar sesión se limpia la caché de la cuenta anterior; si no se puede guardar la sesión, se muestra el error.
+- El refresh token ya no cae a almacenamiento sin cifrar si falla el guardado seguro: se pide iniciar sesión de nuevo.
+
+## 2026-12-02 15:27 · Canciones más robustas
+- Un acorde sin forma, un rasgueo de largo no soportado o una canción de un solo acorde ya no rompen la pantalla: se saltea lo que no se puede mostrar.
+- 5 tests nuevos.
+
+## 2026-12-02 15:27 · Publicación y paquetes
+- iOS con identificador `app.melodika` (igual que Android), sin cuestionario de cifrado y sin permiso de cámara.
+- `eas.json` con perfiles de desarrollo, prueba y producción.
+- Paquetes de Expo alineados al SDK 58.
+
+## Nota de configuración local
+- `src/config/api.js` tiene la IP local de cada desarrollador en `SERVER_URL`. No subir ese cambio.
