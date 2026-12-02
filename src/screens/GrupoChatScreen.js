@@ -31,6 +31,16 @@ function combinar(actuales, nuevos) {
   return [...actuales, ...nuevos.filter((m) => !ids.has(m.id))];
 }
 
+// Une lo que ya está en pantalla con una página que trajo el servidor, sin repetir y en orden de fecha
+// (así, al volver al chat, no se pierden los mensajes anteriores que ya se habían cargado)
+function unirOrdenado(actuales, pagina) {
+  const todos = combinar(actuales, pagina);
+  return todos
+    .map((m, i) => ({ m, i }))
+    .sort((a, b) => (new Date(a.m.createdAt) - new Date(b.m.createdAt)) || (a.i - b.i))
+    .map(({ m }) => m);
+}
+
 function horaDe(fecha) {
   const d = new Date(fecha);
   if (Number.isNaN(d.getTime())) return '';
@@ -70,12 +80,15 @@ export function GrupoChatScreen({ route, navigation }) {
     }
   }, [miId, grupoId]);
 
-  // La consulta periódica lee siempre el último mensaje conocido, sin reiniciar el intervalo
+  // La consulta periódica pide "lo que vino después" del último mensaje que TRAJO EL SERVIDOR, sin reiniciar el intervalo.
+  // Un mensaje que acabo de enviar no mueve este marcador: si otra persona escribió justo antes que yo y todavía
+  // no lo habíamos descargado, quedaría atrás del marcador y nunca aparecería.
   const ultimoIdRef = useRef(null);
-  const recordarUltimo = (lista) => {
+  const recordarUltimoDelServidor = (lista) => {
     if (lista.length > 0) ultimoIdRef.current = lista[lista.length - 1].id;
-    return lista;
   };
+  const mensajesRef = useRef([]);
+  mensajesRef.current = mensajes;
 
   const cargarTodo = useCallback(async () => {
     const detalle = await gruposService.obtener(miId, grupoId);
@@ -98,8 +111,10 @@ export function GrupoChatScreen({ route, navigation }) {
           const { detalle, lista, hayMas } = await cargarTodo();
           if (cancelado) return;
           setGrupo(detalle);
-          setHayMasAnteriores(hayMas);
-          setMensajes(recordarUltimo(lista));
+          // Si ya había mensajes cargados (volvimos al chat), se conservan los anteriores y se suma lo nuevo
+          if (mensajesRef.current.length === 0) setHayMasAnteriores(hayMas);
+          recordarUltimoDelServidor(lista);
+          setMensajes((actuales) => unirOrdenado(actuales, lista));
           if (detalle?.unido) cargarRanking();
         } catch (e) {
           if (!cancelado) setError(e.message);
@@ -123,7 +138,10 @@ export function GrupoChatScreen({ route, navigation }) {
           const { mensajes: nuevos } = await gruposService.mensajes(miId, grupoId, params);
           if (cancelado) return;
           setSinConexion(false);
-          if (nuevos.length > 0) setMensajes((actuales) => recordarUltimo(combinar(actuales, nuevos)));
+          if (nuevos.length > 0) {
+            recordarUltimoDelServidor(nuevos);
+            setMensajes((actuales) => combinar(actuales, nuevos));
+          }
           // Si alguien invitó al ranking mientras el chat está abierto, el ranking guardado quedó viejo:
           // sin esto la invitación nueva diría "Este ranking ya no existe" y no se podría aceptar
           if (nuevos.some((m) => m.tipo === 'invitacion_ranking')) cargarRanking();
@@ -162,7 +180,7 @@ export function GrupoChatScreen({ route, navigation }) {
     try {
       const mensaje = await gruposService.enviarMensaje(miId, grupoId, contenido);
       setTexto('');
-      setMensajes((actuales) => recordarUltimo(combinar(actuales, [mensaje])));
+      setMensajes((actuales) => combinar(actuales, [mensaje])); // No mueve el marcador (ver ultimoIdRef)
     } catch (e) {
       // El texto queda en la caja para poder reintentar sin volver a escribirlo
       setErrorEnvio(e.message);
@@ -175,7 +193,8 @@ export function GrupoChatScreen({ route, navigation }) {
     const { detalle, lista, hayMas } = await cargarTodo();
     setGrupo(detalle);
     setHayMasAnteriores(hayMas);
-    setMensajes(recordarUltimo(lista));
+    recordarUltimoDelServidor(lista);
+    setMensajes(lista);
     cargarRanking();
   };
 
@@ -217,7 +236,10 @@ export function GrupoChatScreen({ route, navigation }) {
     // La invitación llega como mensaje del chat: la pedimos ya, sin esperar los 5 segundos
     const params = ultimoIdRef.current ? { despues: ultimoIdRef.current } : undefined;
     const { mensajes: nuevos } = await gruposService.mensajes(miId, grupoId, params);
-    if (nuevos.length > 0) setMensajes((actuales) => recordarUltimo(combinar(actuales, nuevos)));
+    if (nuevos.length > 0) {
+      recordarUltimoDelServidor(nuevos);
+      setMensajes((actuales) => combinar(actuales, nuevos));
+    }
   });
 
   const aceptarRanking = () => accionDeRanking(async () => {
@@ -258,6 +280,9 @@ export function GrupoChatScreen({ route, navigation }) {
             <Button title="Ver ranking" variant="secondary" onPress={verRanking} style={styles.invitacionBoton} />
           ) : ranking.solicitudPendiente ? (
             <Text style={styles.invitacionTexto}>{SOLICITUD_ENVIADA}</Text>
+          ) : ranking === SIN_RANKING ? (
+            // Todavía no cargó o la consulta falló: sin el dato real no se ofrece "Aceptar"
+            <Text style={styles.invitacionTexto}>Todavía no pudimos cargar el ranking.</Text>
           ) : (
             <Button title="Aceptar" onPress={aceptarRanking} loading={accionRanking} style={styles.invitacionBoton} />
           )}
