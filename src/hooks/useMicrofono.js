@@ -1,18 +1,16 @@
 // Archivo: src/hooks/useMicrofono.js
-// Abre el micrófono solo mientras `activo` sea true, la app esté en primer plano y la pantalla se esté viendo.
+// Abre el micrófono mientras `activo` sea true y la app esté en primer plano.
 // Todo se procesa en el celular: el audio no se guarda ni se envía a ningún lado.
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useAudioStream, setAudioModeAsync } from 'expo-audio';
 import { usePermisoMicrofonoGlobal } from '../context/PermisoMicrofonoContext';
-import { usePantallaEnfocada } from './usePantallaEnfocada';
 
 // Devuelve el estado: 'pausado' | 'iniciando' | 'escuchando' | 'sin-permiso' | 'no-disponible' | 'error'
 // Con medicionInicial es la medición del ruido al dar el permiso: la única que escucha mientras dura
 export function useMicrofono(onBuffer, activo = true, { medicionInicial = false } = {}) {
   const [estado, setEstado] = useState('pausado');
   const [appActiva, setAppActiva] = useState(AppState.currentState === 'active');
-  const enfocada = usePantallaEnfocada();
 
   const { stream } = useAudioStream({ onBuffer });
   // El permiso lo pide la ventana global (PermisoMicrofonoContext): acá solo se respeta
@@ -24,8 +22,8 @@ export function useMicrofono(onBuffer, activo = true, { medicionInicial = false 
     return () => suscripcion.remove();
   }, []);
 
-  // Solo se usa el micrófono mientras haga falta: nunca en segundo plano ni con otra pantalla encima
-  const debeEscuchar = activo && appActiva && enfocada;
+  // Solo se usa el micrófono mientras haga falta: nunca en segundo plano
+  const debeEscuchar = activo && appActiva;
 
   useEffect(() => {
     if (!debeEscuchar) {

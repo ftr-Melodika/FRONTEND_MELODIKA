@@ -96,8 +96,6 @@ export function PermisoMicrofonoProvider({ children }) {
     concedidoParaMedir: permiso?.granted ?? null,
     solicitar,
     pedirSiFalta,
-    // Para que otras ventanas esperen a que esta se cierre (dos ventanas a la vez no se ven bien)
-    ventanaAbierta: mostrarVentana,
   };
 
   return (
