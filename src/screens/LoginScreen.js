@@ -52,7 +52,13 @@ export function LoginScreen({ navigation }) {
         
         <InputField placeholder="Contraseña" secureTextEntry value={password} onChangeText={setPassword} />
 
-        
+        <Button
+          title="¿Olvidaste tu contraseña?"
+          variant="link"
+          onPress={() => navigation.navigate('RecuperarPassword', { email: email.trim() })}
+          style={styles.linkOlvido}
+        />
+
         <Button title="Iniciar sesión" onPress={handleLogin} loading={loading} style={styles.boton} />
 
         <View style={styles.containerLinks}>
@@ -74,5 +80,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, color: '#fff', textAlign: 'center', marginBottom: 10, fontFamily: FUENTE_TITULO, fontWeight: 'bold' },
   containerLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 6, marginVertical: 6 },
   textoLink: { color: 'rgba(255,255,255,0.7)' },
-  boton: { marginVertical: 4 }
+  boton: { marginVertical: 4 },
+  linkOlvido: { alignSelf: 'center' }
 });

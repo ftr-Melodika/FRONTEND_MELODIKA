@@ -25,6 +25,17 @@ export const authService = {
     }
   },
 
+  // Pide el mail de recuperación. El backend responde lo mismo exista o no la cuenta:
+  // se devuelve su message para mostrarlo tal cual.
+  recuperarPassword: async (email) => {
+    try {
+      const response = await axiosClient.post(ENDPOINTS.recuperarPassword, { email });
+      return response.data?.message;
+    } catch (error) {
+      throw new Error(getErrorMessage(error));
+    }
+  },
+
   // Borra la cuenta con todos sus perfiles y datos. Con email hace falta la contraseña; con Google no.
   eliminarCuenta: async (password) => {
     try {

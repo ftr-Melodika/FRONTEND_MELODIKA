@@ -1,11 +1,15 @@
 // Archivo: src/context/AuthContext.js
 import React, { createContext, useState, useEffect, useRef } from 'react';
+import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { perfilesService, normalizarPerfil } from '../services/perfilesService';
 import { limpiarCache } from '../api/queryClient';
 import { borrarSesion, cerrarSesionEnServidor, cargarSesion, guardarSesion, refrescarSesion, registrarAlExpirarSesion } from '../api/tokenSesion';
 
 export const AuthContext = createContext();
+
+const TITULO_SESION_CERRADA = 'Tu sesión se cerró';
+const MENSAJE_SESION_CERRADA = 'Puede haber vencido o haberse cerrado porque se cambió la contraseña. Iniciá sesión de nuevo.';
 
 export const AuthProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
@@ -17,6 +21,8 @@ export const AuthProvider = ({ children }) => {
   // El id del perfil activo en este momento: sirve para descartar respuestas viejas del servidor (ver refrescarPerfil)
   const perfilIdActual = useRef(null);
   perfilIdActual.current = perfil?.id ?? null;
+  // true desde que se cierra la sesión (sola o con "Cerrar sesión") hasta el próximo login (ver cerrarSesionVencida)
+  const sesionYaCerrada = useRef(false);
 
   // Primero cargamos la sesión y el perfil guardado al abrir la app
   useEffect(() => {
@@ -43,7 +49,7 @@ export const AuthProvider = ({ children }) => {
             refrescarSesion()
               .then((nuevo) => setUserToken(nuevo))
               .catch((error) => {
-                if (error.sesionMuerta) logout();
+                if (error.sesionMuerta) cerrarSesionVencida();
               });
           }
         }
@@ -69,6 +75,7 @@ export const AuthProvider = ({ children }) => {
 
       setUserToken(token);
       setUserData(cuenta);
+      sesionYaCerrada.current = false; // Sesión nueva: si vuelve a morir, se vuelve a avisar
       // Al loguear una cuenta nueva, el perfil arranca en null hasta que seleccione uno
       setPerfil(null);
     } catch (error) {
@@ -82,6 +89,8 @@ export const AuthProvider = ({ children }) => {
 
   // Cierra la sesión pase lo que pase: si algo falla al borrar lo guardado, igual se sale de la cuenta
   const logout = async () => {
+    // Sin sesión no hay nada que avisar: un pedido que falle después de salir no muestra el alert
+    sesionYaCerrada.current = true;
     setIsLoading(true);
     try {
       // Sin esperar: el aviso al servidor sale con los tokens actuales y no demora el cierre local
@@ -138,9 +147,19 @@ export const AuthProvider = ({ children }) => {
     setPerfil(null);
   };
 
-  // Si el backend rechaza el refresh token (la sesión murió de verdad), axiosClient llama a este logout
+  // La sesión murió sin que la persona la cerrara (venció, o se cambió la contraseña y se cerraron
+  // todas las sesiones): se avisa con un alert y se vuelve al login. Varios pedidos pueden fallar a
+  // la vez (también después del logout): el ref hace que se avise una sola vez hasta el próximo login.
+  const cerrarSesionVencida = async () => {
+    if (sesionYaCerrada.current) return;
+    sesionYaCerrada.current = true;
+    Alert.alert(TITULO_SESION_CERRADA, MENSAJE_SESION_CERRADA);
+    await logout();
+  };
+
+  // Si el backend rechaza el refresh token (la sesión murió de verdad), axiosClient llama a esta función
   useEffect(() => {
-    registrarAlExpirarSesion(logout);
+    registrarAlExpirarSesion(cerrarSesionVencida);
     return () => registrarAlExpirarSesion(null);
   }, []);
 

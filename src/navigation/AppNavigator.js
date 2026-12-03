@@ -23,6 +23,7 @@ import { useInvitacionLink } from '../hooks/useInvitacionLink';
 
 import { LoginScreen } from '../screens/LoginScreen';
 import { RegisterScreen } from '../screens/RegisterScreen';
+import { RecuperarPasswordScreen } from '../screens/RecuperarPasswordScreen';
 import { CreateUserScreen } from '../screens/CreateUserScreen';
 import { SelectUserScreen } from '../screens/SelectUserScreen';
 import { AjustesCuentaScreen } from '../screens/AjustesCuentaScreen';
@@ -78,6 +79,7 @@ export function AppNavigator() {
           <>
             <Stack.Screen name="Login" component={LoginScreen} />
             <Stack.Screen name="Register" component={RegisterScreen} />
+            <Stack.Screen name="RecuperarPassword" component={RecuperarPasswordScreen} />
           </>
         ) : (
           <>
