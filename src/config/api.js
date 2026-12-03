@@ -16,6 +16,8 @@ export const ENDPOINTS = {
   refresh: `${BASE_URL}/cuentas/refresh`,
   logout: `${BASE_URL}/cuentas/logout`,
   register: `${BASE_URL}/cuentas/registrar`,
+  // Manda de nuevo el mail para confirmar la cuenta (la página del link la sirve el backend)
+  reenviarConfirmacion: `${BASE_URL}/cuentas/email/reenviar`,
   cambiarPassword: `${BASE_URL}/cuentas/yo/password`,
   // Manda el mail con el link para elegir una contraseña nueva (la página del link la sirve el backend)
   recuperarPassword: `${BASE_URL}/cuentas/password/recuperar`,

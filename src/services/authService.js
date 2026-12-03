@@ -12,7 +12,19 @@ export const authService = {
       if (!token) throw new Error('El servidor no devolvió un token de sesión.');
       return { token, refreshToken, expiresAt, cuenta };
     } catch (error) {
-      // Atrapamos el error crudo, lo traducimos y lo volvemos a lanzar
+      // Atrapamos el error crudo, lo traducimos y lo volvemos a lanzar.
+      // Se conserva el codigo del backend (ej: EMAIL_NO_CONFIRMADO) para que la pantalla lo reconozca.
+      throw Object.assign(new Error(getErrorMessage(error)), { codigo: error.response?.data?.codigo });
+    }
+  },
+
+  // Reenvía el mail de confirmación. El backend responde lo mismo exista o no la cuenta:
+  // se devuelve su message para mostrarlo tal cual.
+  reenviarConfirmacion: async (email) => {
+    try {
+      const response = await axiosClient.post(ENDPOINTS.reenviarConfirmacion, { email });
+      return response.data?.message;
+    } catch (error) {
       throw new Error(getErrorMessage(error));
     }
   },

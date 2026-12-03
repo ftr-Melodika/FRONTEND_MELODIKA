@@ -5,6 +5,7 @@ import { InputField } from '../components/InputField';
 import { Button } from '../components/Button';
 import { AuthContext } from '../context/AuthContext'; 
 import { FormScroll } from '../components/FormScroll';
+import { AvisoConfirmarEmail } from '../components/form/AvisoConfirmarEmail';
 import { FUENTE_TITULO } from '../theme/fuentes';
 import { useServicioAuth, useServicioGoogleAuth } from '../hooks/useServicios';
 
@@ -15,7 +16,9 @@ export function LoginScreen({ navigation }) {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingGoogle, setLoadingGoogle] = useState(false);
-  const { login } = useContext(AuthContext); 
+  const { login } = useContext(AuthContext);
+  // Email que el backend rechazó por no estar confirmado: mientras no se cambie, se ofrece reenviar el correo
+  const [emailSinConfirmar, setEmailSinConfirmar] = useState(null);
 
   const handleLogin = async () => {
     if (!email || !password) return Alert.alert('Error', 'Completá todo.');
@@ -24,7 +27,8 @@ export function LoginScreen({ navigation }) {
       const data = await authService.login(email.trim(), password);
       await login(data.token, data.cuenta, data.refreshToken, data.expiresAt);
     } catch (error) {
-      Alert.alert('Error', error.message);
+      if (error.codigo === 'EMAIL_NO_CONFIRMADO') setEmailSinConfirmar(email.trim());
+      else Alert.alert('Error', error.message);
     } finally {
       setLoading(false);
     }
@@ -58,6 +62,8 @@ export function LoginScreen({ navigation }) {
           onPress={() => navigation.navigate('RecuperarPassword', { email: email.trim() })}
           style={styles.linkOlvido}
         />
+
+        {emailSinConfirmar === email.trim() && <AvisoConfirmarEmail email={emailSinConfirmar} />}
 
         <Button title="Iniciar sesión" onPress={handleLogin} loading={loading} style={styles.boton} />
 

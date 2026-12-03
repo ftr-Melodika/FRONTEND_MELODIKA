@@ -1,10 +1,9 @@
-import { useState, useContext } from 'react';
+import { useState } from 'react';
 import { View, Text, StyleSheet, Alert } from 'react-native';
 import { Background } from '../components/Background';
 import { InputField } from '../components/InputField';
 import { Button } from '../components/Button';
 import { Checkbox } from '../components/form/Checkbox'; // 👈 Checkbox importado
-import { AuthContext } from '../context/AuthContext';
 import { REQUISITOS_PASSWORD, passwordValida } from '../utils/password';
 import { FormScroll } from '../components/FormScroll';
 import { FUENTE_TITULO } from '../theme/fuentes';
@@ -20,7 +19,6 @@ export function RegisterScreen({ navigation }) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { login } = useContext(AuthContext);
 
   const handleRegister = async () => {
     if (!nombre || !apellido || !telefono || !email || !password || !confirmPassword) return Alert.alert('Error', 'Faltan campos.');
@@ -37,16 +35,10 @@ export function RegisterScreen({ navigation }) {
       setLoading(false);
       return Alert.alert('Error en Registro', error.message);
     }
-    // Cuenta creada: se entra directo, sin pasar por el inicio de sesión
-    try {
-      const data = await authService.login(email.trim(), password);
-      await login(data.token, data.cuenta, data.refreshToken, data.expiresAt);
-    } catch (error) {
-      Alert.alert('Cuenta creada', 'Tu cuenta se creó, pero no pudimos iniciar sesión automáticamente. Iniciá sesión con tus datos.');
-      navigation.popTo('Login');
-    } finally {
-      setLoading(false);
-    }
+    // Cuenta creada: no se entra directo, primero hay que confirmar el correo
+    setLoading(false);
+    Alert.alert('Revisá tu correo', 'Tu cuenta se creó. Te mandamos un mail: tocá el botón para confirmarla y después iniciá sesión. Si no lo ves, revisá el spam.');
+    navigation.popTo('Login');
   };
 
   return (
