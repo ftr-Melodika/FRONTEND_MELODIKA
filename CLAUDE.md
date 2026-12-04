@@ -127,6 +127,7 @@ El agente principal es el responsable del resultado: revisa lo que hizo cada sub
 ## 12. Flujo de trabajo
 - Leer el código existente antes de editar y seguir su estilo.
 - Cambios mínimos y enfocados en lo pedido.
+- **Documentar cada cambio en `ACTUALIZACIONES.md`**: al terminar una tarea con cambios en este repo, agregar una entrada arriba de todo con fecha y hora (siguiendo el formato del archivo), explicando qué cambió y qué archivos se tocaron.
 - No hacer commits ni instalar paquetes salvo que se pida. Si hace falta un paquete de Expo, usar `npx expo install <paquete>` para que quede en la versión compatible con el SDK.
 - No crear a mano las carpetas `ios/` ni `android/` (están en `.gitignore`). `npm run android` e `npm run ios` usan `expo run:*`, que compila la app nativa y las genera solo: es necesario porque el plugin `withModalEnRecorte` y el micrófono continuo no funcionan en Expo Go. iOS no se puede compilar en Windows: para iOS y para publicar se usa EAS Build.
 - Ante ambigüedad, preguntar.
