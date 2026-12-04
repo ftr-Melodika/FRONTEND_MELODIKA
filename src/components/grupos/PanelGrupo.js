@@ -1,10 +1,11 @@
 // Archivo: src/components/grupos/PanelGrupo.js
-// Columna derecha del chat de un grupo: pestañas de miembros (con el código si es privado) y ranking,
+// Columna derecha del chat de un grupo: pestañas de miembros y ranking,
 // y el botón de salir del grupo.
 import { useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { Button } from '../Button';
 import { SOLICITUD_ENVIADA } from '../../utils/mensajesChat';
+import { esAdmin, permisosEnGrupo } from '../../utils/grupos';
 
 const PESTANAS = [
   { id: 'miembros', titulo: 'Miembros' },
@@ -13,7 +14,7 @@ const PESTANAS = [
 
 export function PanelGrupo({
   grupo, miId, ranking, accionRanking, confirmandoSalida, saliendo,
-  onAbrirPerfil, onVerRanking, onAceptarRanking, onInvitarRanking, onPedirSalir, onConfirmarSalir,
+  onAbrirPerfil, onAdministrar, onVerRanking, onAceptarRanking, onInvitarRanking, onPedirSalir, onConfirmarSalir,
 }) {
   const [pestana, setPestana] = useState('miembros');
 
@@ -36,12 +37,6 @@ export function PanelGrupo({
 
       {pestana === 'miembros' && (
         <>
-          {grupo.esPrivado && !!grupo.codigo && (
-            <View style={styles.codigoCaja}>
-              <Text style={styles.codigoEtiqueta}>🔒 Código para invitar</Text>
-              <Text style={styles.codigo} selectable>{grupo.codigo}</Text>
-            </View>
-          )}
           <Text style={styles.miembrosTitulo}>Miembros ({grupo.totalMiembros ?? 0})</Text>
           <FlatList
             style={styles.flex}
@@ -49,11 +44,20 @@ export function PanelGrupo({
             keyExtractor={(m) => String(m.id)}
             renderItem={({ item }) => (
               <TouchableOpacity style={styles.miembro} onPress={() => onAbrirPerfil(item.id)} activeOpacity={0.7}>
-                <Text style={styles.miembroNombre} numberOfLines={1}>{item.nombre}{item.id === miId ? ' (vos)' : ''}</Text>
+                <Text style={styles.miembroNombre} numberOfLines={1}>
+                  {item.nombre}{item.id === miId ? ' (vos)' : ''}{esAdmin(item) ? <Text style={styles.admin}>  Admin</Text> : null}
+                </Text>
                 <Text style={styles.miembroUsuario} numberOfLines={1}>@{item.username}</Text>
               </TouchableOpacity>
             )}
           />
+          {permisosEnGrupo(grupo).algo ? (
+            <Button
+              title={grupo.esAdmin ? 'Administrar grupo' : 'Editar grupo'}
+              onPress={onAdministrar}
+              style={styles.botonSalir}
+            />
+          ) : null}
         </>
       )}
 
@@ -109,9 +113,6 @@ const styles = StyleSheet.create({
   pestana: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
   pestanaActiva: { backgroundColor: 'rgba(178,140,255,0.3)', borderColor: '#b28cff' },
   pestanaTexto: { color: '#fff', fontSize: 12, fontWeight: 'bold' },
-  codigoCaja: { alignItems: 'center', padding: 8, marginBottom: 8, borderRadius: 10, backgroundColor: 'rgba(163,251,163,0.1)', borderWidth: 1, borderColor: 'rgba(163,251,163,0.5)' },
-  codigoEtiqueta: { color: 'rgba(255,255,255,0.8)', fontSize: 11 },
-  codigo: { color: '#a3fba3', fontSize: 18, fontWeight: 'bold', letterSpacing: 2, marginTop: 2 },
   rankingAyuda: { color: 'rgba(255,255,255,0.75)', fontSize: 12, textAlign: 'center', marginVertical: 6 },
   puesto: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
   puestoMio: { backgroundColor: 'rgba(178,140,255,0.15)', borderRadius: 6 },
@@ -122,6 +123,7 @@ const styles = StyleSheet.create({
   miembrosTitulo: { color: '#fff', fontSize: 14, fontWeight: 'bold', marginBottom: 8 },
   miembro: { paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
   miembroNombre: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  admin: { color: '#ffd35c', fontSize: 11, fontWeight: 'bold' },
   miembroUsuario: { color: 'rgba(255,255,255,0.6)', fontSize: 12 },
   botonSalir: { minHeight: 40, paddingVertical: 6, marginVertical: 0, marginTop: 8 },
 });

@@ -30,14 +30,22 @@ export function CreateUserScreen({ navigation }) {
   const [esZurdo, setEsZurdo] = useState(false);
   const [birthdayISO, setBirthdayISO] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errorGuardado, setErrorGuardado] = useState(null);
+
+  // También queda escrito en la pantalla: el Alert no se ve en todas las plataformas
+  const mostrarError = (mensaje) => {
+    setErrorGuardado(mensaje);
+    Alert.alert('Error', mensaje);
+  };
 
   // Calcular ancho responsivo para la tarjeta para que nunca supere el ancho de pantalla
   const SCREEN_WIDTH = Dimensions.get('window').width;
   const cardWidth = Math.round(SCREEN_WIDTH * 0.94);
 
   const handleCreateUser = async () => {
-    if (!nombre || !username || !birthdayISO) return Alert.alert('Error', 'Por favor completá los campos clave.');
+    if (!nombre || !username || !birthdayISO) return mostrarError('Por favor completá los campos clave.');
     setLoading(true);
+    setErrorGuardado(null);
 
     try {
       // 👇 Usamos el servicio, la pantalla ya no sabe qué es un Endpoint
@@ -58,7 +66,7 @@ export function CreateUserScreen({ navigation }) {
 
     } catch (error) {
       // El servicio ya filtró el error a un mensaje legible
-      Alert.alert('Error', error.message);
+      mostrarError(error.message);
     } finally {
       setLoading(false);
     }
@@ -89,6 +97,7 @@ export function CreateUserScreen({ navigation }) {
           <DropdownField label="Género" options={OPCIONES_GENERO} value={gender} onSelect={setGender} />
           <ModoZurdoField value={esZurdo} onChange={setEsZurdo} />
           <Button title="Crear perfil" onPress={handleCreateUser} loading={loading} />
+          {!!errorGuardado && <Text style={styles.errorGuardado}>{errorGuardado}</Text>}
         </View>
       </FormScroll>
     </Background>
@@ -96,6 +105,7 @@ export function CreateUserScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  errorGuardado: { color: '#ffb3bd', fontSize: 14, fontWeight: '600', textAlign: 'center', marginTop: 4 },
   backButtonInside: { alignSelf: 'flex-start', marginBottom: 15 },
   backButtonText: { fontSize: 16, fontWeight: '600' },
   scrollContent: { flexGrow: 1, justifyContent: 'flex-start', alignItems: 'center', paddingVertical: 20 },

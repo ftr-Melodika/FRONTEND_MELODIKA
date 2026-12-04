@@ -7,12 +7,14 @@ import { MenuButton } from './MenuButton';
 import { SideMenu } from './SideMenu';
 import { FUENTE_TITULO } from '../theme/fuentes';
 
-export function ScreenHeader({ title, right }) {
+// `imagen` (opcional) va antes del título, por ejemplo la foto de un grupo
+export function ScreenHeader({ title, right, imagen }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
     <View style={styles.header}>
       <MenuButton onPress={() => setIsMenuOpen(true)} />
+      {imagen}
       <Text style={styles.title} numberOfLines={1}>{title}</Text>
       {right}
       <SideMenu visible={isMenuOpen} onClose={() => setIsMenuOpen(false)} />

@@ -280,3 +280,13 @@ test('obtenerRitmo: solo el rasgueo seguido con guitarra queda sin puntaje', () 
   assert.strictEqual(obtenerRitmo(leccion({ con: 'guitarra' })).sinPuntaje, false); // un golpe por pulso
   assert.strictEqual(obtenerRitmo(leccion({ subdivision: 2 })).sinPuntaje, false); // aplaudiendo
 });
+
+test('obtenerRitmo: con guitarra y direcciones', () => {
+  const patron = [1, 0, 1, 0, 1, 1, 1, 1];
+  const direcciones = ['D', null, 'D', null, 'U', 'U', 'D', 'D'];
+  const r = obtenerRitmo(leccion({ con: 'guitarra', subdivision: 2, patron, direcciones }));
+  assert.strictEqual(r.conGuitarra, true);
+  assert.deepStrictEqual(r.direcciones, direcciones);
+  assert.strictEqual(obtenerRitmo(leccion({ subdivision: 2, patron, direcciones: ['D'] })).direcciones, null);
+  assert.strictEqual(obtenerRitmo(leccion({})).conGuitarra, false);
+});

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { obtenerConsignas, armarNotasAlAzar, resolverNotasAlAzar, conFormaAprobada, hayFormaPrevia } from './consignas.js';
+import { obtenerConsignas, armarNotasAlAzar, destinoNoMeSale, resolverNotasAlAzar, conFormaAprobada, hayFormaPrevia } from './consignas.js';
 
 const nota = { tipo: 'nota', posiciones: [{ cuerda: 1, traste: 3, dedo: 3 }] };
 const clase = (practica) => ({ id: 7, titulo: 'Clase', practica });
@@ -150,4 +150,34 @@ test('hayFormaPrevia: si "No me sale", ¿hay un Fa aprobado antes para seguir?',
   assert.strictEqual(hayFormaPrevia(faCompleto, [claseDeFa('10.3', 3, FA_5, 'completada', true)]), false); // Salteada
   assert.strictEqual(hayFormaPrevia(claseDeFa('10.1', 1, FA_MAJ7, 'disponible'), []), false);
   assert.strictEqual(hayFormaPrevia({ id: 'x', practica: { tipo: 'secuencia' } }, []), false);
+});
+
+test('armarNotasAlAzar: al aire y 2 veces cada cuerda, sin repetir seguidas y sin dedo', () => {
+  const practica = { tipo: 'notasAlAzar', cantidad: 12, cuerdas: [1, 2, 3, 4, 5, 6], trastes: [0], dedo: 1, vecesPorCuerda: 2, sinRepetirSeguidas: true };
+  for (let i = 0; i < 200; i++) {
+    const posiciones = armarNotasAlAzar(practica).pasos.map((p) => p.posiciones[0]);
+    assert.strictEqual(posiciones.length, 12);
+    for (const cuerda of practica.cuerdas) assert.strictEqual(posiciones.filter((p) => p.cuerda === cuerda).length, 2);
+    posiciones.forEach((pos, j) => {
+      assert.strictEqual(pos.traste, 0);
+      assert.strictEqual(pos.dedo, undefined);
+      if (j > 0) assert.notStrictEqual(pos.cuerda, posiciones[j - 1].cuerda);
+    });
+  }
+});
+
+test('destinoNoMeSale: la clase de cambios con ese acorde y las que quedan en el medio', () => {
+  const forma = { formaAprendida: { acorde: 'Fa', posiciones: [] }, noMeSale: true };
+  const lecciones = [
+    { id: 'a', orden: 1, estado: 'disponible', practica: forma },
+    { id: 'b', orden: 2, estado: 'completada', practica: forma },
+    { id: 'c', orden: 3, estado: 'bloqueada', practica: forma },
+    { id: 'd', orden: 4, estado: 'bloqueada', practica: { acordeSegunAprobado: 'Fa' } },
+  ];
+  const resultado = destinoNoMeSale(lecciones[0], lecciones);
+  assert.strictEqual(resultado.destino.id, 'd');
+  assert.strictEqual(resultado.acorde, 'Fa');
+  assert.deepStrictEqual(resultado.aSaltear.map((l) => l.id), ['a', 'c']);
+  assert.strictEqual(destinoNoMeSale(lecciones[0], lecciones.slice(0, 3)), null);
+  assert.strictEqual(destinoNoMeSale({ id: 'a', practica: {} }, lecciones), null);
 });

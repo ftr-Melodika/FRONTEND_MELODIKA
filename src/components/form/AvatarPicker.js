@@ -9,15 +9,16 @@ import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 const TAMANO_FINAL = 256;
+const TEXTO_PERMISO = 'Necesitamos acceso a tus fotos para elegir la imagen de perfil.';
 
-export function AvatarPicker({ value, onChange, nombre, permitirQuitar = true }) {
+export function AvatarPicker({ value, onChange, nombre, permitirQuitar = true, textoPermiso = TEXTO_PERMISO }) {
   const [procesando, setProcesando] = useState(false);
   const inicial = nombre ? nombre.trim().charAt(0).toUpperCase() : null;
 
   const elegirFoto = async () => {
     const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permiso.granted) {
-      Alert.alert('Permiso necesario', 'Necesitamos acceso a tus fotos para elegir la imagen de perfil.');
+      Alert.alert('Permiso necesario', textoPermiso);
       return;
     }
 
@@ -36,7 +37,8 @@ export function AvatarPicker({ value, onChange, nombre, permitirQuitar = true })
       contexto.resize({ width: TAMANO_FINAL, height: TAMANO_FINAL });
       const imagen = await contexto.renderAsync();
       const guardada = await imagen.saveAsync({ compress: 0.7, format: SaveFormat.JPEG, base64: true });
-      onChange(`data:image/jpeg;base64,${guardada.base64}`);
+      // El backend no acepta espacios ni saltos de línea dentro del base64
+      onChange(`data:image/jpeg;base64,${guardada.base64.replace(/\s/g, '')}`);
     } catch (error) {
       console.log('Error procesando la foto:', error);
       Alert.alert('Error', 'No pudimos procesar la imagen. Probá con otra.');

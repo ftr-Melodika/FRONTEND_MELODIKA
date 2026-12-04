@@ -119,3 +119,10 @@ test('obtenerCancion: bpm y escalón opcionales, solo en la fase tocar', () => {
   assert.strictEqual(obtenerCancion({ practica: { ...base, rasgueo: 'D-DU-UD-' } }).rasgueo, 'D-DU-UD-');
   assert.strictEqual(obtenerCancion({ practica: { ...base, rasgueo: 'cualquiera' } }).rasgueo, undefined);
 });
+
+test('obtenerCancion: vueltas solo al tocar y si son válidas', () => {
+  const clase = (extra) => ({ practica: { tipo: 'cancion', cancionId: 'sera', fase: 'tocar', ...extra } });
+  assert.strictEqual(obtenerCancion(clase({ vueltas: 4 })).vueltas, 4);
+  assert.strictEqual(obtenerCancion(clase({ vueltas: 0 })).vueltas, undefined);
+  assert.strictEqual(obtenerCancion(clase({ vueltas: 4, fase: 'aprender' })).vueltas, undefined);
+});

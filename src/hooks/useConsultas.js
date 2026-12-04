@@ -56,11 +56,13 @@ export const useAmigos = (perfilId) =>
     enabled: !!perfilId,
   });
 
-export const useMisGrupos = (perfilId) =>
+export const useMisGrupos = (perfilId, texto = '') =>
   useQuery({
-    queryKey: ['misGrupos', perfilId],
-    queryFn: () => gruposService.misGrupos(perfilId),
+    queryKey: ['misGrupos', perfilId, texto],
+    queryFn: () => gruposService.misGrupos(perfilId, texto),
     enabled: !!perfilId,
+    // Mientras se busca otro texto queda la lista anterior (solo si es del mismo perfil)
+    placeholderData: (anterior, consulta) => (consulta?.queryKey[1] === perfilId ? anterior : undefined),
   });
 
 export const useMisRankings = (perfilId) =>

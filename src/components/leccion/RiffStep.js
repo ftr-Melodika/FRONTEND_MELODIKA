@@ -195,6 +195,7 @@ export function RiffStep({
   const vueltas = recorrido.notas.length / riff.notas.length;
   const elementos = esCancion ? 'acordes' : 'notas';
   const necesarios = Math.ceil(resumen.total * APROBAR);
+  const textoVueltas = vueltas === 1 ? '1 vez' : `${vueltas} veces`;
 
   const mastil = (
     <RiffMastil
@@ -286,8 +287,8 @@ export function RiffStep({
   if (sinMicrofono) estadoTexto = MENSAJE_MICROFONO[estado];
   else if (fase === 'listo') {
     estadoTexto = esCancion
-      ? `Tocá "Empezar". Los acordes avanzan hacia la ${espejo ? 'derecha' : 'izquierda'}: armá cada uno y rasgueá cuando llegue a la línea amarilla. La progresión se repite ${vueltas} veces.`
-      : `Tocá "Empezar". Las notas avanzan hacia la ${espejo ? 'derecha' : 'izquierda'}: tocá cada una cuando llegue a la línea amarilla. El riff se toca ${vueltas} veces.`;
+      ? `Tocá "Empezar". Los acordes avanzan hacia la ${espejo ? 'derecha' : 'izquierda'}: armá cada uno y rasgueá cuando llegue a la línea amarilla. La progresión se toca ${textoVueltas}.`
+      : `Tocá "Empezar". Las notas avanzan hacia la ${espejo ? 'derecha' : 'izquierda'}: tocá cada una cuando llegue a la línea amarilla. El riff se toca ${textoVueltas}.`;
     if (sugerirLenta) estadoTexto += ` Si te cuesta, probalo en ${textoLenta}.`;
   } else if (fase === 'preparando') estadoTexto = 'Abriendo el micrófono…';
   else if (fase === 'retrocediendo') estadoTexto = `↩ Volvamos a donde empezaste a errar${sugerirLenta ? `. ¿Te cuesta? Probá en ${textoLenta}` : ''}`;

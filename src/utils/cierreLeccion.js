@@ -7,15 +7,19 @@ export const AVISO_RACHA_FALLIDA = ' No pudimos actualizar tu racha de hoy.';
 // Cartel de cierre. Datos:
 // - quedoOmitida: la lección se salteó (no suma XP)
 // - noMeSale: se salteó con el botón "No me sale"; acordePrevio: nombre del acorde ya aprendido (o null)
+// - acordeDestino: "No me sale" lleva a la clase de cambios con ese acorde (ver destinoNoMeSale), o null
 // - yaCompletada: ya estaba completada antes, no suma XP de nuevo
 // - cursoCompletado: con esta lección se terminó el curso
 // - xpGanada: XP que informó el backend; xpLeccion: XP que vale la lección (por si el backend no informó)
 // - avisoRacha: texto extra si la racha no se pudo actualizar
 export function cierreDeLeccion({
-  quedoOmitida = false, noMeSale = false, acordePrevio = null,
+  quedoOmitida = false, noMeSale = false, acordePrevio = null, acordeDestino = null,
   yaCompletada = false, cursoCompletado = false,
   xpGanada = 0, xpLeccion = 0, avisoRacha = '',
 }) {
+  if (noMeSale && acordeDestino) {
+    return { titulo: '¡Tranqui!', icono: 'adelante', mensaje: `No pasa nada: la cejilla lleva tiempo y a todos les cuesta al principio. Seguí practicando los cambios con el ${acordeDestino} que ya te sale y volvé a esta clase otro día.` };
+  }
   if (quedoOmitida && noMeSale) {
     const sigue = acordePrevio ? `Seguís con el ${acordePrevio} que ya te sale` : 'Seguís con el curso';
     return { titulo: '¡Tranqui!', icono: 'adelante', mensaje: `Esta forma lleva práctica. ${sigue}, y cuando quieras volvé a intentarla para ganar el XP.` };

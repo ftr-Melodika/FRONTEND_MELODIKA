@@ -21,8 +21,9 @@ import { useStreak } from '../hooks/useStreak';
 import { obtenerSecuencia } from '../utils/deteccionSonido';
 import { obtenerAfinacion, obtenerCancion, obtenerQuiz } from '../utils/actividades';
 import { obtenerRitmo } from '../utils/ritmo';
-import { armarNotasAlAzar, conFormaAprobada, hayFormaPrevia, obtenerConsignas } from '../utils/consignas';
+import { armarNotasAlAzar, conFormaAprobada, destinoNoMeSale, hayFormaPrevia, obtenerConsignas } from '../utils/consignas';
 import { usaVistaInmersiva } from '../utils/vistaInmersiva';
+import { practicaEscucha } from '../utils/practicaEscucha';
 import { AVISO_RACHA_FALLIDA, cierreDeLeccion, estadoAlTerminar as estadoDeLeccionAlTerminar } from '../utils/cierreLeccion';
 import { useRuidoAmbiente } from '../hooks/useRuidoAmbiente';
 import { usePedirMicrofono } from '../hooks/usePedirMicrofono';
@@ -36,6 +37,7 @@ const INSTRUCCION_POR_DEFECTO = {
   quiz: 'Leé cada pregunta y elegí la respuesta correcta. Si hay una imagen, mirala con atención.',
   afinacion: 'Tocá cada cuerda al aire y girá su clavija hasta que la aguja quede en el centro.',
   ritmo: 'Tocá Empezar, esperá la cuenta y aplaudí con cada pulso (el clic o la luz). Marcá el pulso con el pie.',
+  ritmoGuitarra: 'Tocá Empezar, esperá la cuenta y tocá con cada pulso (el clic o la luz). Marcá el pulso con el pie.',
   cancion: 'Armá cada acorde de la canción. En la última clase vas a tocarla entera, con los acordes avanzando por el mástil.',
   cancionTocar: 'Tocá Empezar y rasgueá cada acorde cuando llegue a la línea amarilla. ¡Es la prueba final del curso!',
 };
@@ -56,8 +58,6 @@ function armarPasos(leccion) {
 export function LeccionScreen({ route, navigation }) {
   const rachaService = useServicioRacha();
   const leccionesService = useServicioLecciones();
-  // Usa el micrófono: si falta el permiso, se pide al entrar
-  usePedirMicrofono();
   // La lección siguiente del mismo curso (Home pasa la lista), para seguir sin volver al mapa
   const lecciones = route.params?.lecciones || [];
   const leccionOriginal = route.params?.leccion || {};
@@ -91,7 +91,8 @@ export function LeccionScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();
 
   const pasoActual = pasos[indice];
-  const tipoPractica = ['quiz', 'afinacion', 'ritmo'].includes(leccion.practica?.tipo) ? leccion.practica.tipo
+  const tipoPractica = obtenerRitmo(leccion)?.conGuitarra ? 'ritmoGuitarra'
+    : ['quiz', 'afinacion', 'ritmo'].includes(leccion.practica?.tipo) ? leccion.practica.tipo
     : obtenerCancion(leccion) ? (leccion.practica.fase === 'tocar' ? 'cancionTocar' : 'cancion')
     : 'practica';
   const esUltimo = indice === pasos.length - 1;
@@ -105,6 +106,8 @@ export function LeccionScreen({ route, navigation }) {
   // El ruido del lugar se mide siempre que el alumno no esté tocando ni mirando un video
   const respondiendoPreguntas = pasoActual === 'practica' && tipoPractica === 'quiz';
   useRuidoAmbiente(!finishing && (!!fin || pasoActual === 'teoria' || respondiendoPreguntas || mostrarIntro || (jugandoInmersiva && pausado)));
+  // El permiso del micrófono se pide recién al empezar una práctica que escucha
+  usePedirMicrofono(pasoActual === 'practica' && !mostrarIntro && !fin && practicaEscucha(leccion));
   const salirDeLaClase = () => (irAtras ? irAtras() : navigation.goBack());
 
   // El botón "atrás" de Android abre la pausa (y la cierra si ya estaba abierta) en vez de salir de golpe
@@ -145,6 +148,8 @@ export function LeccionScreen({ route, navigation }) {
     let cursoCompletado = false;
     let quedoOmitida = omitida;
     const cambiosPerfil = {};
+    // "No me sale" lleva a la clase de cambios: hay que saltear las del medio para que el backend la abra
+    const atajo = noMeSale ? destinoNoMeSale(leccion, lecciones) : null;
 
     try {
       if (perfilId && !leccion.esMock) {
@@ -156,6 +161,10 @@ export function LeccionScreen({ route, navigation }) {
         quedoOmitida = resultado.omitida === true;
         // Pidió saltear una lección ya completada: el backend no cambia nada
         if (omitida && resultado.omitida === false && xpGanada === 0) yaCompletada = true;
+        // En orden: el backend solo deja completar una clase si la anterior ya está completada
+        for (const salteada of atajo?.aSaltear.filter((l) => l.id !== leccion.id) ?? []) {
+          await leccionesService.completarLeccion(perfilId, cursoId, salteada.id, { omitida: true });
+        }
         if (resultado.xpTotal !== null && resultado.xpTotal !== undefined) {
           cambiosPerfil.xp = Number(resultado.xpTotal);
         }
@@ -186,11 +195,12 @@ export function LeccionScreen({ route, navigation }) {
     // Si la racha no se pudo actualizar (sin conexión, por ejemplo), se avisa en el cierre
     const avisoRacha = rachaFallo ? AVISO_RACHA_FALLIDA : '';
     estadoAlTerminar.current = estadoDeLeccionAlTerminar({ quedoOmitida, omitida });
-    setFin(cierreDeLeccion({
-      quedoOmitida, noMeSale, yaCompletada, cursoCompletado, xpGanada, avisoRacha,
+    const cierre = cierreDeLeccion({
+      quedoOmitida, noMeSale, acordeDestino: atajo?.acorde ?? null, yaCompletada, cursoCompletado, xpGanada, avisoRacha,
       xpLeccion: leccion.xp,
       acordePrevio: hayFormaPrevia(leccion, lecciones) ? leccion.practica.formaAprendida.acorde : null,
-    }));
+    });
+    setFin({ ...cierre, atajo });
   };
 
   // El error de guardado y sus botones, para las dos capas de ModalTerminando (vista normal e inmersiva)
@@ -203,11 +213,17 @@ export function LeccionScreen({ route, navigation }) {
   // Reemplaza la pantalla: "Atrás" vuelve al curso, no a la lección anterior
   const irASiguiente = () => {
     const cambio = estadoAlTerminar.current;
+    // La lista que se trajo de Home no sabe lo que se acaba de completar (ni lo que salteó "No me sale")
+    const salteadas = new Set(fin?.atajo?.aSaltear.map((l) => l.id));
+    const alDia = lecciones.map((l) => {
+      if (l.id === leccion.id) return cambio ? { ...l, ...cambio } : l;
+      if (salteadas.has(l.id)) return { ...l, estado: 'completada', omitida: true };
+      return l.id === fin?.atajo?.destino.id && l.estado === 'bloqueada' ? { ...l, estado: 'disponible' } : l;
+    });
     navigation.replace('Leccion', {
       ...route.params,
-      leccion: siguiente,
-      // La lista que se trajo de Home no sabe que esta lección se acaba de completar
-      lecciones: cambio ? lecciones.map((l) => (l.id === leccion.id ? { ...l, ...cambio } : l)) : lecciones,
+      leccion: fin?.atajo ? alDia.find((l) => l.id === fin.atajo.destino.id) : siguiente,
+      lecciones: alDia,
       cursoYaCompletado: !!route.params?.cursoYaCompletado || !!fin?.cursoCompletado,
     });
   };
@@ -220,7 +236,7 @@ export function LeccionScreen({ route, navigation }) {
             titulo={fin.titulo}
             mensaje={fin.mensaje}
             icono={fin.icono}
-            siguiente={siguiente}
+            siguiente={fin.atajo?.destino ?? siguiente}
             onSiguiente={irASiguiente}
             onVolver={fin.cursoCompletado ? () => navigation.popTo('Home', { verCursos: true }) : () => navigation.goBack()}
             textoVolver={fin.cursoCompletado ? 'Volver a los cursos' : 'Volver al curso'}

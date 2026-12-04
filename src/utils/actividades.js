@@ -4,6 +4,7 @@
 // un dato inválido se trata como si no existiera.
 // Es lógica pura: se prueba en actividades.test.js.
 import { esRasgueo } from './canciones.js';
+import { esCantidadDeVueltas } from './riff.js';
 import { CENTS_AFINADA } from './afinador.js';
 import { midiAFrecuencia, midiDePosicion, nombreDeMidi } from './deteccionSonido.js';
 
@@ -38,13 +39,14 @@ export function obtenerCancion(leccion) {
   if (!cancionId) return null;
   if (!FASES_CANCION.includes(practica.fase)) return null;
   const cancion = { cancionId, fase: practica.fase };
-  // Solo en 'tocar': `bpm` pisa el de la canción y `escalon` (0 a 1) ofrece practicar más lento
+  // Solo en 'tocar': `bpm` pisa el de la canción, `vueltas` cuántas veces se toca la progresión y `escalon` (0 a 1) ofrece practicar más lento
   // (esa velocidad no aprueba la clase: solo se aprueba a velocidad original)
   if (practica.fase === 'tocar') {
     if (typeof practica.bpm === 'number' && practica.bpm >= 30 && practica.bpm <= 240) cancion.bpm = practica.bpm;
     if (typeof practica.escalon === 'number' && practica.escalon > 0 && practica.escalon < 1) cancion.escalon = practica.escalon;
     // `rasgueo` pisa el de todos los compases de la canción (ver conRasgueo)
     if (esRasgueo(practica.rasgueo)) cancion.rasgueo = practica.rasgueo;
+    if (esCantidadDeVueltas(practica.vueltas)) cancion.vueltas = practica.vueltas;
   }
   return cancion;
 }

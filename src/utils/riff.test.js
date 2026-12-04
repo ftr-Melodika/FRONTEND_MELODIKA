@@ -169,3 +169,10 @@ test('crearConfirmador: una nota se marca recién al sonar en lecturas seguidas'
   confirmador.reiniciar();
   assert.deepStrictEqual(confirmador.agregar([4]), []);
 });
+
+test('obtenerRiff: respeta las vueltas pedidas y, sin ellas, quedan las de siempre', () => {
+  const practica = (vueltas) => ({ practica: { tipo: 'secuencia', pasos: [{ tipo: 'nota', posiciones: [{ cuerda: 1, traste: 0 }] }], tempo: { bpm: 80, duraciones: [1], vueltas } } });
+  assert.strictEqual(armarRecorrido(obtenerRiff(practica(1))).notas.length, 1);
+  assert.strictEqual(armarRecorrido(obtenerRiff(practica(undefined))).notas.length, 2);
+  assert.strictEqual(obtenerRiff(practica(0)).vueltas, undefined);
+});

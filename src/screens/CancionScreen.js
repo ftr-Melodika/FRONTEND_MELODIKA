@@ -112,8 +112,6 @@ function Opciones({ opciones, valor, onCambiar }) {
 
 export function CancionScreen({ route, navigation }) {
   const cancionesService = useServicioCanciones();
-  // Usa el micrófono: si falta el permiso, se pide al entrar
-  usePedirMicrofono();
   const insets = useSafeAreaInsets();
   const { perfil } = useContext(AuthContext);
   const id = route.params?.id;
@@ -125,6 +123,8 @@ export function CancionScreen({ route, navigation }) {
   const [acordeAbierto, setAcordeAbierto] = useState(null);
   // modo: null (la ficha de la canción) | 'aprender' | 'tocar'
   const [modo, setModo] = useState(null);
+  // La ficha no escucha: el permiso se pide recién al elegir aprenderla o tocarla
+  usePedirMicrofono(modo !== null);
   const [paso, setPaso] = useState(0);
   const [conCapo, setConCapo] = useState(true);
   // Se elige adentro de "Tocala" (x0.5 o x1); cada vez que se entra arranca en la original

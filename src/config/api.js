@@ -41,10 +41,12 @@ export const ENDPOINTS = {
   invitacionPorToken: (id, token) => `${BASE_URL}/perfiles/${id}/invitacion/${encodeURIComponent(token)}`,
   grupos: (id) => `${BASE_URL}/perfiles/${id}/grupos`,
   grupo: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}`,
+  // Solo admins: agregar, sacar y nombrar o quitar admins
+  grupoMiembros: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/miembros`,
+  grupoMiembro: (id, grupoId, miembroId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/miembros/${miembroId}`,
+  grupoMiembroAdmin: (id, grupoId, miembroId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/miembros/${miembroId}/admin`,
+  grupoAjustes: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/ajustes`,
   gruposMios: (id) => `${BASE_URL}/perfiles/${id}/grupos/mios`,
-  gruposBuscar: (id) => `${BASE_URL}/perfiles/${id}/grupos/buscar`,
-  gruposUnirseConCodigo: (id) => `${BASE_URL}/perfiles/${id}/grupos/unirse-con-codigo`,
-  grupoUnirse: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/unirse`,
   grupoSalir: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/salir`,
   grupoMensajes: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/mensajes`,
 

@@ -52,7 +52,7 @@ function PracticaUnica({ onBack, onFinish, finishing, hayMas, leccion: leccionOr
   // Con más consignas por delante, el botón final pasa a la siguiente en vez de prometer terminar la clase
   const textoFinal = hayMas ? TEXTO_SIGUIENTE : TEXTO_TERMINAR;
 
-  if (cancion) return <CancionStep cancionId={cancion.cancionId} fase={cancion.fase} bpm={cancion.bpm} rasgueo={cancion.rasgueo} escalon={cancion.escalon} onBack={onBack} onFinish={onFinish} finishing={finishing} />;
+  if (cancion) return <CancionStep cancionId={cancion.cancionId} fase={cancion.fase} bpm={cancion.bpm} rasgueo={cancion.rasgueo} escalon={cancion.escalon} vueltas={cancion.vueltas} onBack={onBack} onFinish={onFinish} finishing={finishing} />;
   if (ritmo) return <RitmoStep ritmo={ritmo} onBack={onBack} onFinish={onFinish} finishing={finishing} hayMas={hayMas} autoTerminar />;
   if (quiz) return <QuizStep quiz={quiz} onBack={onBack} onFinish={onFinish} finishing={finishing} textoFinal={textoFinal} autoTerminar />;
   if (afinacion) return <AfinacionStep afinacion={afinacion} onBack={onBack} onFinish={onFinish} finishing={finishing} textoFinal={textoFinal} autoTerminar />;

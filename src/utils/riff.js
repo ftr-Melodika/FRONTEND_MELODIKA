@@ -10,7 +10,9 @@ import { midiDePosicion, nombreDeMidi } from './deteccionSonido.js';
 
 const BPM_MIN = 30;
 const BPM_MAX = 240;
-export const VUELTAS = 2; // El riff se toca dos veces seguidas
+export const VUELTAS = 2; // El riff se toca dos veces seguidas, salvo que la clase pida otra cantidad
+const VUELTAS_MAXIMAS = 16;
+export const esCantidadDeVueltas = (v) => Number.isInteger(v) && v >= 1 && v <= VUELTAS_MAXIMAS;
 export const APROBAR = 0.75;
 
 // Una nota cuenta si suena desde un poco antes de llegar a la línea hasta un rato después:
@@ -77,7 +79,8 @@ export function obtenerRiff(leccion, velocidad = 1) {
     notas.push({ tipo: 'nota', cuerda, traste, dedo: pos.dedo ?? null, midi, t, pulsos: duraciones[i] });
     t += duraciones[i] * msPulso;
   }
-  return { nombre: p.nombre || 'Riff', bpm: bpmFinal, msPulso, notas, duracion: t };
+  const riff = { nombre: p.nombre || 'Riff', bpm: bpmFinal, msPulso, notas, duracion: t };
+  return esCantidadDeVueltas(p.tempo.vueltas) ? { ...riff, vueltas: p.tempo.vueltas } : riff;
 }
 
 // `tempo.escalon` (entre 0 y 1, ej. 0.75) ofrece practicar más lento antes de tocarlo a velocidad

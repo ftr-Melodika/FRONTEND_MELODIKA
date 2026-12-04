@@ -45,3 +45,9 @@ test('estadoAlTerminar: omitida, saltear una ya completada y completada normal',
   assert.strictEqual(estadoAlTerminar({ quedoOmitida: false, omitida: true }), null);
   assert.deepStrictEqual(estadoAlTerminar({ quedoOmitida: false, omitida: false }), { estado: 'completada', omitida: false });
 });
+
+test('"No me sale" con clase de cambios: avisa que se sigue con los cambios', () => {
+  const cierre = cierreDeLeccion({ noMeSale: true, acordeDestino: 'Fa' });
+  assert.strictEqual(cierre.titulo, '¡Tranqui!');
+  assert.match(cierre.mensaje, /cambios con el Fa/);
+});

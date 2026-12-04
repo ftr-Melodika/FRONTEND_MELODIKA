@@ -13,6 +13,8 @@
 // - aprobar: proporción de golpes a tiempo para aprobar.
 // - con: 'guitarra' si se toca con la guitarra (sin él se aplaude). Con guitarra y varios golpes por
 //   pulso es un rasgueo seguido: no se escucha ni se puntúa (ver `sinPuntaje`).
+// - direcciones: hacia dónde va cada golpe del compás ('D' abajo, 'U' arriba, null sin golpe), del
+//   mismo largo que el patrón. Es solo para dibujar las flechas.
 
 const BPM_MIN = 30;
 const BPM_MAX = 240;
@@ -35,6 +37,8 @@ export function obtenerRitmo(leccion) {
   if (p.etapas.some((e) => !esNumero(e?.bpm, BPM_MIN, BPM_MAX) || !esEntero(e?.compases, 1, 200))) return null;
   const cuenta = p.cuenta === undefined ? 1 : p.cuenta;
   if (!esEntero(cuenta, 0, 4)) return null;
+  const direccionesValidas = Array.isArray(p.direcciones) && p.direcciones.length === partes
+    && patron.every((tocar, i) => (tocar ? ['D', 'U'].includes(p.direcciones[i]) : true));
   return {
     nombre: typeof p.nombre === 'string' && p.nombre.trim() ? p.nombre : 'Ritmo',
     compas: p.compas,
@@ -46,6 +50,8 @@ export function obtenerRitmo(leccion) {
     aprobar: esNumero(p.aprobar, 0.1, 1) ? p.aprobar : APROBAR_POR_DEFECTO,
     // El detector necesita silencio entre golpe y golpe: en un rasgueo seguido las cuerdas no lo dejan
     sinPuntaje: p.con === 'guitarra' && subdivision > 1,
+    conGuitarra: p.con === 'guitarra',
+    direcciones: direccionesValidas ? [...p.direcciones] : null,
   };
 }
 

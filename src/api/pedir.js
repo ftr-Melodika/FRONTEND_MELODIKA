@@ -4,12 +4,13 @@ import { getErrorMessage } from '../utils/errorUtils';
 import { invalidar } from './queryClient';
 
 // Para leer: devuelve response.data.data o lanza un Error con el texto listo para mostrar
+// (y en `status` el código HTTP, si el servidor llegó a responder)
 export async function pedir(llamada) {
   try {
     const response = await llamada();
     return response.data?.data;
   } catch (error) {
-    throw new Error(getErrorMessage(error));
+    throw Object.assign(new Error(getErrorMessage(error)), { status: error.response?.status });
   }
 }
 

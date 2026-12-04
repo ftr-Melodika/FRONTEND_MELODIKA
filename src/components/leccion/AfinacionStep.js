@@ -1,6 +1,6 @@
 // Archivo: src/components/leccion/AfinacionStep.js
 // Paso de una lección de afinación: guía cuerda por cuerda con el afinador y, cuando están todas
-// afinadas, habilita terminar. Si no hay micrófono, o pasa un rato, se puede saltear sin XP.
+// afinadas, habilita terminar. Si no hay micrófono, o pasan 3 minutos, se puede saltear sin XP.
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Button } from '../Button';
@@ -8,7 +8,8 @@ import { AvisoMicrofono, microfonoCaido } from './EstadoDeteccion';
 import { LecturaAfinador, COLOR_AFINADA } from '../afinador/LecturaAfinador';
 import { useAfinacionGuiada } from '../../hooks/useAfinacionGuiada';
 
-const SEGUNDOS_PARA_SALTEAR = 45; // Afinar seis cuerdas lleva más que tocar una nota
+const SEGUNDOS_PARA_SALTEAR = 180; // Todas las clases que siguen necesitan la guitarra afinada
+const AVISO_SALTEAR = 'Las próximas clases necesitan la guitarra afinada. Si saltás, afinala antes desde el Afinador.';
 
 const MS_AUTO_TERMINAR = 1200;
 
@@ -18,6 +19,7 @@ export function AfinacionStep({ afinacion, onBack, onFinish, finishing, textoFin
   const [puedeSaltear, setPuedeSaltear] = useState(false);
   const sinMicrofono = microfonoCaido(estado);
   const actual = cuerdas.find((c) => c.cuerda === cuerdaElegida);
+  const ofreceSaltear = !terminado && (puedeSaltear || sinMicrofono);
 
   useEffect(() => {
     const espera = setTimeout(() => setPuedeSaltear(true), SEGUNDOS_PARA_SALTEAR * 1000);
@@ -62,9 +64,11 @@ export function AfinacionStep({ afinacion, onBack, onFinish, finishing, textoFin
         )}
       </View>
 
+      {ofreceSaltear ? <Text style={styles.aviso} accessibilityLiveRegion="polite">{AVISO_SALTEAR}</Text> : null}
+
       <View style={styles.btnRow}>
         {onBack ? <Button title="Atrás" icono="volver" variant="secondary" onPress={onBack} style={styles.btnHalf} /> : null}
-        {!terminado && (puedeSaltear || sinMicrofono) ? (
+        {ofreceSaltear ? (
           <Button title="Saltear (sin XP)" variant="secondary" onPress={() => onFinish({ omitida: true })} loading={finishing} style={styles.btnHalf} />
         ) : (
           <Button
@@ -91,6 +95,7 @@ const styles = StyleSheet.create({
   guia: { color: '#fff', fontSize: 14, fontWeight: 'bold', marginBottom: 2, textAlign: 'center' },
   listo: { fontSize: 32, fontWeight: 'bold', textAlign: 'center' },
   texto: { color: '#fff', fontSize: 15, textAlign: 'center', marginTop: 4 },
+  aviso: { color: '#ffd35c', fontSize: 12, textAlign: 'center' },
   btnRow: { flexDirection: 'row', width: '100%', justifyContent: 'space-between', gap: 15, paddingTop: 4 },
   btnHalf: { flex: 1 },
   btnTerminar: { backgroundColor: '#4c52d9' },

@@ -11,9 +11,9 @@ import { useCancion, mensajeError } from '../../hooks/useConsultas';
 import { aprendizajeDeCancion, conRasgueo, riffDeCancion } from '../../utils/canciones';
 import { opcionesConEscalon } from '../../utils/riff';
 
-// `bpm` y `rasgueo` (opcionales) pisan el tempo y el rasgueo de la canción. Con `escalon` (0 a 1) se puede practicar más lento
+// `bpm`, `rasgueo` y `vueltas` (opcionales) pisan el tempo, el rasgueo y cuántas veces se toca. Con `escalon` (0 a 1) se puede practicar más lento
 // (siempre se empieza a velocidad original), pero la clase solo se aprueba a velocidad original.
-export function CancionStep({ cancionId, fase, bpm, rasgueo, escalon, onBack, onFinish, finishing }) {
+export function CancionStep({ cancionId, fase, bpm, rasgueo, escalon, vueltas, onBack, onFinish, finishing }) {
   const consulta = useCancion(cancionId);
   const cancionBase = consulta.data;
   const cancion = useMemo(() => {
@@ -25,7 +25,11 @@ export function CancionStep({ cancionId, fase, bpm, rasgueo, escalon, onBack, on
   // 0 = los acordes, 1 = los cambios
   const [paso, setPaso] = useState(0);
   const aprendizaje = useMemo(() => (cancion && fase === 'aprender' ? aprendizajeDeCancion(cancion) : null), [cancion, fase]);
-  const riff = useMemo(() => (cancion && fase === 'tocar' ? riffDeCancion(cancion, velocidad) : null), [cancion, fase, velocidad]);
+  const riff = useMemo(() => {
+    if (!cancion || fase !== 'tocar') return null;
+    const base = riffDeCancion(cancion, velocidad);
+    return vueltas ? { ...base, vueltas } : base;
+  }, [cancion, fase, velocidad, vueltas]);
 
   if (!cancion) {
     return (

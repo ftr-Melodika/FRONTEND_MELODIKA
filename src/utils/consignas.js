@@ -7,6 +7,8 @@
 // 2) practica.tipo = 'notasAlAzar': la app arma las notas cada vez que se entra a la clase.
 //    { tipo: 'notasAlAzar', cantidad: 8, cuerdas: [1..6], trastes: [1..4], dedo: 1, vecesPorTraste: 2 }
 //    Con `dedoPorTraste: true` el dedo es el mismo número que el traste (1 en el 1, 2 en el 2…).
+//    El traste 0 es la cuerda al aire (sin dedo). Con `vecesPorCuerda` (en lugar de elegir la cuerda
+//    al azar) cada cuerda sale esa cantidad de veces y nunca la misma dos veces seguidas.
 import { azarPorDefecto, mezclar } from './azar.js';
 
 const CUERDAS_VALIDAS = [1, 2, 3, 4, 5, 6];
@@ -79,6 +81,21 @@ export function hayFormaPrevia(leccion, lecciones = []) {
   return !!previa && (previa.orden ?? 0) < (leccion.orden ?? 0);
 }
 
+// "No me sale": a qué clase se va y cuáles hay que marcar como salteadas para que el backend la abra.
+// El destino es la primera clase posterior del curso que practica cambios con ese acorde
+// (`acordeSegunAprobado`). `aSaltear` son las que faltan completar desde la actual hasta antes del
+// destino, en orden. Devuelve null si el curso no tiene esa clase.
+export function destinoNoMeSale(leccion, lecciones = []) {
+  const acorde = leccion?.practica?.formaAprendida?.acorde;
+  if (typeof acorde !== 'string' || !Array.isArray(lecciones)) return null;
+  const enOrden = [...lecciones].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
+  const desde = enOrden.findIndex((l) => l.id === leccion.id);
+  if (desde < 0) return null;
+  const hasta = enOrden.findIndex((l, i) => i > desde && l.practica?.acordeSegunAprobado === acorde);
+  if (hasta < 0) return null;
+  return { destino: enOrden[hasta], acorde, aSaltear: enOrden.slice(desde, hasta).filter((l) => l.estado !== 'completada') };
+}
+
 export function conFormaAprobada(leccion, lecciones = []) {
   const nombre = leccion?.practica?.acordeSegunAprobado;
   if (typeof nombre !== 'string' || !nombre.trim()) return leccion;
@@ -110,27 +127,54 @@ function trastesAlAzar(trastes, cantidad, vecesPorTraste, azar) {
   return mezclar(lista, azar);
 }
 
+// Las cuerdas a tocar cuando se reparten parejo: cada una `veces` veces (y se vuelve a empezar si falta
+// para llegar a `cantidad`), en orden al azar y sin repetir la misma seguida.
+function cuerdasRepartidas(cuerdas, cantidad, veces, azar) {
+  const base = cuerdas.flatMap((cuerda) => Array(veces).fill(cuerda));
+  const faltan = new Map();
+  for (let i = 0; i < cantidad; i++) faltan.set(base[i % base.length], (faltan.get(base[i % base.length]) || 0) + 1);
+
+  const orden = [];
+  for (let quedan = cantidad; quedan > 0; quedan--) {
+    const anterior = orden[orden.length - 1];
+    const disponibles = [...faltan.keys()].filter((c) => faltan.get(c) > 0 && c !== anterior);
+    // Si una cuerda ocupa la mitad de lo que queda, hay que ponerla ya: si no, después quedaría repetida
+    const urgentes = disponibles.filter((c) => faltan.get(c) * 2 > quedan);
+    const candidatas = urgentes.length > 0 ? urgentes : disponibles.length > 0 ? disponibles : [anterior];
+    const cuerda = candidatas[azar(candidatas.length)];
+    faltan.set(cuerda, faltan.get(cuerda) - 1);
+    orden.push(cuerda);
+  }
+  return orden;
+}
+
 // Arma la práctica de tipo 'secuencia' (notas sueltas) a partir de una de 'notasAlAzar'.
 // Una nota nunca repite la posición (cuerda + traste) de la anterior.
 // Devuelve null si el formato es inválido (sin cuerdas, sin trastes o cantidad fuera de rango).
 export function armarNotasAlAzar(practica, azar = azarPorDefecto) {
   if (practica?.tipo !== 'notasAlAzar') return null;
   const cuerdas = enteros(practica.cuerdas, 1, CUERDAS_VALIDAS.length);
-  const trastes = enteros(practica.trastes, 1, 24);
+  const trastes = enteros(practica.trastes, 0, 24);
   const cantidad = Number(practica.cantidad);
   if (!cuerdas || !trastes || !Number.isInteger(cantidad) || cantidad < 1 || cantidad > CANTIDAD_MAXIMA) return null;
 
   const dedoFijo = Number.isInteger(practica.dedo) ? practica.dedo : null;
+  const veces = Number.isInteger(practica.vecesPorCuerda) && practica.vecesPorCuerda > 0 ? practica.vecesPorCuerda : null;
+  const repartidas = veces ? cuerdasRepartidas(cuerdas, cantidad, veces, azar) : null;
   const pasos = [];
   let anterior = null;
-  for (const traste of trastesAlAzar(trastes, cantidad, practica.vecesPorTraste, azar)) {
-    const posibles = cuerdas.filter((c) => !(anterior && anterior.cuerda === c && anterior.traste === traste));
-    const candidatas = posibles.length > 0 ? posibles : cuerdas;
-    const cuerda = candidatas[azar(candidatas.length)];
-    const dedo = practica.dedoPorTraste ? traste : dedoFijo;
+  trastesAlAzar(trastes, cantidad, practica.vecesPorTraste, azar).forEach((traste, i) => {
+    let cuerda = repartidas?.[i];
+    if (!repartidas) {
+      const posibles = cuerdas.filter((c) => !(anterior && anterior.cuerda === c && anterior.traste === traste));
+      const candidatas = posibles.length > 0 ? posibles : cuerdas;
+      cuerda = candidatas[azar(candidatas.length)];
+    }
+    // Al aire (traste 0) no se pisa con ningún dedo
+    const dedo = traste === 0 ? null : practica.dedoPorTraste ? traste : dedoFijo;
     anterior = { cuerda, traste };
     pasos.push({ tipo: 'nota', posiciones: [dedo ? { cuerda, traste, dedo } : { cuerda, traste }] });
-  }
+  });
   return { tipo: 'secuencia', nombre: practica.nombre || 'Notas al azar', pasos };
 }
 

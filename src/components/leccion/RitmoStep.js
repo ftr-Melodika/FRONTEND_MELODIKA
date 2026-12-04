@@ -26,12 +26,14 @@ const TENDENCIA = {
   parejo: 'Mantuviste el tempo parejo.',
 };
 
-// El patrón como un rasgueo: abajo en los números y arriba en las "y"
-function rasgueoDelPatron({ nombre, compas, subdivision, patron }) {
+const FLECHAS = { D: '↓', U: '↑' };
+
+// El patrón como un rasgueo: las direcciones de la clase o, si no trae, abajo en los números y arriba en las "y"
+function rasgueoDelPatron({ nombre, compas, subdivision, patron, direcciones }) {
   return {
     nombre,
     cuenta: cuentaDelCompas(compas, subdivision),
-    golpes: patron.map((tocar, i) => (tocar ? (i % subdivision === 0 ? '↓' : '↑') : '')),
+    golpes: patron.map((tocar, i) => (tocar ? FLECHAS[direcciones?.[i]] ?? (i % subdivision === 0 ? '↓' : '↑') : '')),
   };
 }
 
@@ -127,7 +129,7 @@ function Golpes({ golpes }) {
   );
 }
 
-function Resultado({ resultado, aprobar, golpesDetectados }) {
+function Resultado({ resultado, aprobar, golpesDetectados, conGuitarra }) {
   const necesarios = Math.ceil(resultado.total * aprobar);
   // Si casi no escuchó nada, el problema es el sonido y no el tempo
   const pocoSonido = golpesDetectados < resultado.total / 3;
@@ -138,7 +140,7 @@ function Resultado({ resultado, aprobar, golpesDetectados }) {
         {resultado.aprobado ? '¡Aprobado!' : 'Casi'}  {resultado.aciertos} de {resultado.total} golpes a tiempo
       </Text>
       {pocoSonido ? (
-        <Text style={styles.resultadoTexto}>Casi no te escuchamos ({golpesDetectados} golpes). Aplaudí más fuerte o acercá el celular.</Text>
+        <Text style={styles.resultadoTexto}>Casi no te escuchamos ({golpesDetectados} golpes). {conGuitarra ? 'Tocá' : 'Aplaudí'} más fuerte o acercá el celular.</Text>
       ) : (
         <>
           {!resultado.aprobado ? <Text style={styles.resultadoTexto}>Necesitás {necesarios} para aprobar. ¡Probá de nuevo!</Text> : null}
@@ -175,7 +177,8 @@ export function RitmoStep({ ritmo, onBack, onFinish, finishing, autoTerminar = f
   const enCuenta = fase === 'tocando' && (!clic || clic.cuenta);
   const escuchando = fase === 'preparando' || fase === 'tocando';
   const sinMicrofono = !!MENSAJE_MICROFONO[estado];
-  const { sinPuntaje } = ritmo;
+  const { sinPuntaje, conGuitarra } = ritmo;
+  const accion = conGuitarra ? 'tocá' : 'aplaudí';
   const aprobado = fase === 'terminado' && (sinPuntaje || resultado?.aprobado);
 
   // En una lección, al lograrlo se termina sola (un instante después, para que se vea el acierto)
@@ -195,8 +198,8 @@ export function RitmoStep({ ritmo, onBack, onFinish, finishing, autoTerminar = f
     estadoTexto = sinPuntaje
       ? `Tocá "Empezar". Después de ${ritmo.compas} ${marca}s de cuenta, rasgueá siguiendo las flechas.`
       : conPatron
-      ? `Tocá "Empezar". Después de ${ritmo.compas} ${marca}s de cuenta, aplaudí en cada parte del patrón que tiene flecha.`
-      : `Tocá "Empezar". Después de ${ritmo.compas} ${marca}s de cuenta, aplaudí con cada ${marca}.`;
+      ? `Tocá "Empezar". Después de ${ritmo.compas} ${marca}s de cuenta, ${accion} en cada parte del patrón que tiene flecha.`
+      : `Tocá "Empezar". Después de ${ritmo.compas} ${marca}s de cuenta, ${accion} con cada ${marca}.`;
   } else if (fase === 'preparando') estadoTexto = 'Abriendo el micrófono…';
   else if (enCuenta) estadoTexto = 'Cuenta: escuchá el pulso, todavía no toques';
   else if (fase === 'tocando') {
@@ -247,7 +250,7 @@ export function RitmoStep({ ritmo, onBack, onFinish, finishing, autoTerminar = f
         ) : null}
 
         {fase === 'terminado' && resultado ? (
-          <Resultado resultado={resultado} aprobar={ritmo.aprobar} golpesDetectados={golpesDetectados} />
+          <Resultado resultado={resultado} aprobar={ritmo.aprobar} golpesDetectados={golpesDetectados} conGuitarra={conGuitarra} />
         ) : (
           <Text style={[styles.estado, sinMicrofono && styles.estadoError]}>{estadoTexto}</Text>
         )}
@@ -256,7 +259,7 @@ export function RitmoStep({ ritmo, onBack, onFinish, finishing, autoTerminar = f
           <Text style={styles.aviso}>
             {sinPuntaje
               ? '🎸 En este ejercicio la app no escucha ni puntúa: seguí las luces y las flechas.'
-              : '👏 Aplaudí fuerte: la app cuenta los golpes de sonido, no las notas. Los sonidos suaves no cuentan.'}
+              : `${conGuitarra ? '🎸 Tocá firme' : '👏 Aplaudí fuerte'}: la app cuenta los golpes de sonido, no las notas. Los sonidos suaves no cuentan.`}
             {!clicDisponible ? ' En iPhone el metrónomo es visual: seguí las luces (el 1 se prende en amarillo).' : ''}
           </Text>
         ) : null}
