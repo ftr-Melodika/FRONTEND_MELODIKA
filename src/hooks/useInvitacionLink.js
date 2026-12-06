@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Linking from 'expo-linking';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { extraerTokenInvitacion } from '../utils/invitaciones';
+import { extraerTokenInvitacion } from '../utils/social/invitaciones';
 
 const CLAVE = 'invitacionPendiente';
 

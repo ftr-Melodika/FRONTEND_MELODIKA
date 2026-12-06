@@ -3,9 +3,9 @@
 // y el botón de salir del grupo.
 import { useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
-import { Button } from '../Button';
-import { SOLICITUD_ENVIADA } from '../../utils/mensajesChat';
-import { esAdmin, permisosEnGrupo } from '../../utils/grupos';
+import { Button } from '../ui/Button';
+import { SOLICITUD_ENVIADA } from '../../utils/social/mensajesChat';
+import { esAdmin, permisosEnGrupo } from '../../utils/social/grupos';
 
 const PESTANAS = [
   { id: 'miembros', titulo: 'Miembros' },

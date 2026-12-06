@@ -2,6 +2,14 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-06 · Archivos ordenados en subcarpetas (sin cambios visibles)
+- 132 archivos se movieron a subcarpetas por tema. La app hace lo mismo que antes.
+- `components/`: ya no hay archivos sueltos (`ui/`, `form/campos/`, `menu/`, `microfono/`, `perfil/`, `leccion/pasos|practica|mastil/`, `grupos/administrar/`).
+- `screens/`: `aprender/`, `ayuda/`, `cuenta/`, `perfil/`, `social/`. `services/`: `aprender/`, `cuenta/`, `social/`.
+- `utils/`: `musica/`, `leccion/`, `social/`. `hooks/`: `microfono/`, `ui/`.
+- Se actualizaron los `import`, las cabeceras `// Archivo:`, las rutas de tests en `package.json` y `CLAUDE.md`, que ahora tiene la regla para subdividir carpetas.
+- Si tenés trabajo en otra rama sobre la estructura vieja, unilo con cuidado: los archivos cambiaron de lugar.
+
 ## 2026-12-02 · Cerrar sesión también en el servidor
 - Al tocar "Cerrar sesión", la app llama a `POST /cuentas/logout` con el token de acceso y el `refreshToken`.
 - No bloquea el cierre local: timeout de 5 s, y si falla (sin red, o la ruta todavía no existe en producción) se ignora y la sesión se cierra igual en el celular.

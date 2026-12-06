@@ -1,6 +1,6 @@
 // Genera los sonidos del metrónomo: assets/sonidos/clic.wav y clic-fuerte.wav (el 1 de cada compás).
 // Uso: node scripts/generarClics.mjs
-// Son tonos agudos y cortos (3 a 4 kHz): el detector de golpes (src/utils/ritmo.js) escucha
+// Son tonos agudos y cortos (3 a 4 kHz): el detector de golpes (src/utils/musica/ritmo.js) escucha
 // solo los graves y medios, así el clic que sale del parlante no cuenta como un golpe de guitarra.
 import { mkdirSync, writeFileSync } from 'node:fs';
 

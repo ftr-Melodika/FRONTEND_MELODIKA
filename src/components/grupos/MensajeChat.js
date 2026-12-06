@@ -1,8 +1,8 @@
 // Archivo: src/components/grupos/MensajeChat.js
 // Un renglón del chat de un grupo: la burbuja de un mensaje o la tarjeta de invitación al ranking.
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Button } from '../Button';
-import { SIN_RANKING, SOLICITUD_ENVIADA, horaDe } from '../../utils/mensajesChat';
+import { Button } from '../ui/Button';
+import { SIN_RANKING, SOLICITUD_ENVIADA, horaDe } from '../../utils/social/mensajesChat';
 
 export function MensajeChat({ mensaje, ranking, accionRanking, onVerRanking, onAceptarRanking, onAbrirPerfil }) {
   if (mensaje.tipo === 'invitacion_ranking') {

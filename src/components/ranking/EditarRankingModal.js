@@ -4,9 +4,9 @@
 // Se monta solo mientras está abierto, así el formulario arranca con los datos actuales.
 import { useState } from 'react';
 import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
-import { Button } from '../Button';
-import { InputField } from '../InputField';
-import { cambiosDelRanking, MAXIMO_NOMBRE_RANKING } from '../../utils/ranking';
+import { Button } from '../ui/Button';
+import { InputField } from '../form/campos/InputField';
+import { cambiosDelRanking, MAXIMO_NOMBRE_RANKING } from '../../utils/social/ranking';
 import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioRankings } from '../../hooks/useServicios';

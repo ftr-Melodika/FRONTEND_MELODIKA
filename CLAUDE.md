@@ -49,27 +49,40 @@ Este repo trabaja junto con BACKEND_MELODIKA, que puede tener su propio chat de 
 - Corre en iOS, Android y web (`react-native-web`). Lo que dependa de la plataforma va con `Platform.select`.
 
 ## 5. Dónde va cada cosa
-| Carpeta | Qué contiene |
-| --- | --- |
-| `src/screens/` | Una pantalla por archivo (`XxxScreen.js`). Solo arman la vista y usan hooks. |
-| `src/components/` | Piezas reutilizables, agrupadas por tema (`leccion/`, `grupos/`, `form/`, `canciones/`, `menu/`…). |
-| `src/hooks/` | Lógica con estado (`useAfinador`, `useRitmo`, `useZurdo`…) y consultas al servidor (`useConsultas.js`). |
-| `src/services/` | Llamadas al backend, una por módulo (`gruposService`, `perfilesService`…). |
-| `src/api/` | Cliente axios con tokens (`axiosClient`, `tokenSesion`) y caché (`queryClient`). |
-| `src/config/api.js` | URL del backend y todos los `ENDPOINTS`. |
-| `src/context/` | Estado global: sesión (`AuthContext`), racha (`StreakContext`), permiso de micrófono (`PermisoMicrofonoContext`) y vista de la lección (`VistaLeccionContext`). |
-| `src/utils/` | Lógica pura sin React (audio, acordes, ritmo, validaciones), con sus tests. |
-| `src/data/`, `src/theme/` | Datos fijos y fuentes. |
-| `plugins/` | Plugins de configuración de Expo que modifican el proyecto nativo al compilar (`withModalEnRecorte`). |
-| `scripts/` | Scripts de apoyo (`generarClics.mjs`). |
-| `prototipos/` | Prototipo antiguo del detector de sonido: hoy nadie lo usa. No es parte de la app. |
+La app se ordena en dos niveles: primero por tipo de archivo (pantalla, componente, hook…) y adentro por tema.
+
+| Carpeta | Qué contiene | Subcarpetas |
+| --- | --- | --- |
+| `src/screens/` | Una pantalla por archivo (`XxxScreen.js`). Solo arman la vista y usan hooks. | `aprender/`, `ayuda/`, `cuenta/`, `perfil/`, `social/` |
+| `src/components/` | Piezas reutilizables. No hay archivos sueltos en la raíz. | `ui/` (piezas generales), `form/` (con `campos/`), `menu/`, `microfono/`, `perfil/`, `leccion/` (con `pasos/`, `practica/`, `mastil/`), `grupos/` (con `administrar/`), `home/`, `canciones/`, `afinador/`, `ranking/`, `icono/` |
+| `src/hooks/` | Lógica con estado. Sueltos, los de datos y generales (`useConsultas`, `useServicios`, `useZurdo`…). | `microfono/` (todo lo que escucha), `ui/` (teclado, márgenes, desplegables) |
+| `src/services/` | Llamadas al backend, una por módulo. | `aprender/`, `cuenta/`, `social/` |
+| `src/utils/` | Lógica pura sin React, cada una con su test al lado. Sueltas, las generales. | `musica/`, `leccion/`, `social/` |
+| `src/api/` | Cliente axios con tokens (`axiosClient`, `tokenSesion`) y caché (`queryClient`). | |
+| `src/config/api.js` | URL del backend y todos los `ENDPOINTS`. | |
+| `src/context/` | Estado global: sesión (`AuthContext`), racha (`StreakContext`), permiso de micrófono (`PermisoMicrofonoContext`) y vista de la lección (`VistaLeccionContext`). | |
+| `src/data/`, `src/theme/` | Datos fijos y fuentes. | |
+| `plugins/` | Plugins de configuración de Expo que modifican el proyecto nativo al compilar (`withModalEnRecorte`). | |
+| `scripts/` | Scripts de apoyo (`generarClics.mjs`). | |
+| `prototipos/` | Prototipo antiguo del detector de sonido: hoy nadie lo usa. No es parte de la app. | |
 
 No crear carpetas nuevas si ya existe una para eso.
+
+### Regla para subdividir carpetas
+- **3 o más archivos del mismo tema o estilo, en una carpeta que mezcla temas, van a una subcarpeta propia.** Ejemplos: los `XxxStep` en `leccion/pasos/`, los campos de formulario en `form/campos/`.
+- **Una carpeta con más de 8 módulos se revisa**: si adentro hay grupos de 3 o más, se separan.
+- Los tests no cuentan como módulos aparte: van siempre al lado de su archivo.
+- No crear una subcarpeta para 1 o 2 archivos: quedan en la carpeta de su capa hasta que haya un tercero.
+- Máximo dos niveles de subcarpetas debajo de la capa (`components/leccion/pasos/`).
+- Usar los mismos nombres de tema en todas las capas (`social/`, `cuenta/`, `microfono/`, `leccion/`…).
+- Sin archivos `index.js` que solo reexporten: se importa directo el archivo.
+- Antes de crear un archivo, elegir su carpeta con esta regla. Si al agregarlo se cumple la condición, avisarme y proponer la subdivisión.
+- Al mover un archivo: usar `git mv`, actualizar los `import`, la cabecera `// Archivo:`, las rutas de tests en `package.json` y las menciones en este CLAUDE.md. Después correr `npm test` y compilar la app (`npx expo export`).
 
 ## 6. Cómo se piden datos al backend
 Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` → backend**.
 - Las URLs se agregan solo en `ENDPOINTS` de `src/config/api.js`. Nunca escribir una URL suelta en una pantalla o service.
-- Los services siguen el patrón de `gruposService`: `pedir()` para leer, `modificar()` para cambiar datos, `getErrorMessage()` para el texto del error. Devuelven `response.data.data` (el backend responde `{ success, message, data }`).
+- Los services siguen el patrón de `src/services/social/gruposService.js`: `pedir()` para leer, `modificar()` para cambiar datos, `getErrorMessage()` para el texto del error. Devuelven `response.data.data` (el backend responde `{ success, message, data }`).
 - Después de crear, cambiar o borrar algo, invalidar las claves de caché que correspondan (`invalidar('misGrupos', ...)`), o la pantalla va a mostrar datos viejos.
 - Claves de React Query: primero el nombre del dato y después el perfil activo (`['mapa', perfilId, cursoId]`).
 - Solo se guarda en el celular lo liviano (`CLAVES_PERSISTIDAS` en `queryClient.js`). No agregar ahí datos con fotos en base64 ni datos que cambian seguido.
@@ -78,14 +91,14 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 
 ## 7. Lógica, tests y modularización
 - La lógica que se pueda separar de React va en `src/utils/` como funciones puras (ej. `ritmo.js`, `acordes.js`), y se usa desde un hook.
-- Cada archivo de `utils` con lógica tiene su test `nombre.test.js` con `node:test` y `node:assert` (ver `ritmo.test.js`).
+- Cada archivo de `utils` con lógica tiene su test `nombre.test.js` con `node:test` y `node:assert` (ver `src/utils/musica/ritmo.test.js`).
 - **Al crear un test nuevo, agregarlo a mano al script `test` de `package.json`**: la lista es explícita y un test que no está ahí nunca corre.
 - Correr `npm test` antes de dar una tarea por terminada si se tocó algo de `utils`.
 - Una responsabilidad por archivo y por función, nombres en español como el resto del código, y constantes en vez de números mágicos.
 
 ## 8. Audio y micrófono (cuidado especial)
 - El audio se procesa solo en el celular: **nunca guardarlo ni enviarlo al backend**. Es una promesa al usuario (está en el permiso de micrófono de `app.json`).
-- El detector de golpes (`src/utils/ritmo.js`) escucha graves y medios; el clic del metrónomo es agudo (3–4 kHz) para no contarse como golpe. Si se cambian los sonidos, regenerarlos con `node scripts/generarClics.mjs`.
+- El detector de golpes (`src/utils/musica/ritmo.js`) escucha graves y medios; el clic del metrónomo es agudo (3–4 kHz) para no contarse como golpe. Si se cambian los sonidos, regenerarlos con `node scripts/generarClics.mjs`.
 - Todo lo que dibuje la guitarra o el mástil tiene que respetar el modo zurdo (`useZurdo`).
 - **El micrófono se pide solo cuando se necesita**: nunca al abrir pantallas de teoría, video, quiz o listados; solo cuando arranca algo que escucha (práctica, riff, ritmo, afinador, tocar canción).
 - **Un solo dueño del micrófono a la vez**: dos partes de la app no deben abrirlo simultáneamente.

@@ -2,7 +2,7 @@
 import React, { createContext, useState, useEffect, useRef } from 'react';
 import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { perfilesService, normalizarPerfil } from '../services/perfilesService';
+import { perfilesService, normalizarPerfil } from '../services/cuenta/perfilesService';
 import { limpiarCache } from '../api/queryClient';
 import { borrarSesion, cerrarSesionEnServidor, cargarSesion, guardarSesion, refrescarSesion, registrarAlExpirarSesion } from '../api/tokenSesion';
 

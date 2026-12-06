@@ -6,7 +6,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync } from 'expo-audio';
-import { PermisoMicrofonoModal } from '../components/PermisoMicrofonoModal';
+import { PermisoMicrofonoModal } from '../components/microfono/PermisoMicrofonoModal';
 
 // En web no hay detección de sonido: no hay nada que pedir
 const SE_PUEDE_PEDIR = Platform.select({ web: false, default: true });

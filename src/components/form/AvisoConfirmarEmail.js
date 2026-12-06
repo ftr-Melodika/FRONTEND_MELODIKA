@@ -1,7 +1,7 @@
 // Archivo: src/components/form/AvisoConfirmarEmail.js
 // Aviso dentro del inicio de sesión cuando la cuenta todavía no confirmó el correo.
 import { View, Text, StyleSheet } from 'react-native';
-import { Button } from '../Button';
+import { Button } from '../ui/Button';
 import { useReenvioConfirmacion } from '../../hooks/useReenvioConfirmacion';
 
 export function AvisoConfirmarEmail({ email }) {

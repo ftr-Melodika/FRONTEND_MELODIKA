@@ -8,10 +8,10 @@
 // D = abajo, U = arriba, X = apagado y - = sin tocar. Con 16 letras son semicorcheas (1 e y a 2 e y a…).
 // Con dos acordes, la primera mitad es del primero y la segunda del segundo, salvo que un "|"
 // marque dónde cambia: 'DD|UUDDDU' es 2 corcheas de Em y 6 de C.
-import { midiDePosicion } from './deteccionSonido.js';
-import { cuentaDelCompas } from './ritmo.js';
+import { midiDePosicion } from './musica/deteccionSonido.js';
+import { cuentaDelCompas } from './musica/ritmo.js';
 import { normalizarTexto as normalizar } from './texto.js';
-import { secuenciaDePractica } from './riff.js';
+import { secuenciaDePractica } from './musica/riff.js';
 import { FORMAS } from '../data/canciones.js';
 
 // Los 8 acordes del curso "Acordes": una canción solo con estos es fácil

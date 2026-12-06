@@ -3,11 +3,11 @@
 // En horizontal (la app es landscape) el formulario va a la izquierda y los amigos a la derecha.
 import { useEffect, useState } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
-import { Button } from '../Button';
-import { InputField } from '../InputField';
-import { FormScroll, avisarFoco } from '../FormScroll';
+import { Button } from '../ui/Button';
+import { InputField } from '../form/campos/InputField';
+import { FormScroll, avisarFoco } from '../form/FormScroll';
 import { SelectorAmigos } from './SelectorAmigos';
-import { alternarSeleccion } from '../../utils/amigos';
+import { alternarSeleccion } from '../../utils/social/amigos';
 import { useServicioAmistades, useServicioGrupos } from '../../hooks/useServicios';
 
 export function CrearGrupo({ miId, onCreado }) {
