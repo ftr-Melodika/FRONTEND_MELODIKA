@@ -127,7 +127,7 @@ export function EditUserScreen({ route, navigation }) {
     eliminandoRef.current = true;
     Alert.alert(
       'Eliminar Perfil',
-      `¿Estás seguro de que querés eliminar a ${nombre}? Esta acción no se puede deshacer.`,
+      `¿Estás seguro de que querés eliminar a ${nombre}? Se borran su progreso, amistades, favoritas y mensajes. En los grupos queda «Mensaje eliminado» en su lugar. Esta acción no se puede deshacer.`,
       [
         { text: 'Cancelar', style: 'cancel', onPress: () => { eliminandoRef.current = false; } },
         { 

@@ -2,9 +2,19 @@
 // Un renglón del chat de un grupo: la burbuja de un mensaje o la tarjeta de invitación al ranking.
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
-import { SIN_RANKING, SOLICITUD_ENVIADA, horaDe } from '../../utils/social/mensajesChat';
+import { SIN_RANKING, SOLICITUD_ENVIADA, USUARIO_ELIMINADO, MENSAJE_ELIMINADO, horaDe } from '../../utils/social/mensajesChat';
 
 export function MensajeChat({ mensaje, ranking, accionRanking, onVerRanking, onAceptarRanking, onAbrirPerfil }) {
+  // Va primero: de quien se eliminó no queda ni el texto ni la invitación al ranking
+  if (mensaje.eliminado) {
+    return (
+      <View style={[styles.burbuja, styles.burbujaOtro]}>
+        <Text style={styles.remitente}>{USUARIO_ELIMINADO}</Text>
+        <Text style={styles.eliminado}>{MENSAJE_ELIMINADO}</Text>
+        <Text style={styles.hora}>{horaDe(mensaje.createdAt)}</Text>
+      </View>
+    );
+  }
   if (mensaje.tipo === 'invitacion_ranking') {
     const quien = mensaje.esMio ? 'Invitaste al grupo' : `${mensaje.remitente?.nombre || 'Alguien'} invitó al grupo`;
     // Solo si el servidor ya contestó: SIN_RANKING también es "todavía no cargó" o "falló la consulta"
@@ -28,7 +38,7 @@ export function MensajeChat({ mensaje, ranking, accionRanking, onVerRanking, onA
       </View>
     );
   }
-  const nombre = mensaje.remitente?.nombre || 'Usuario eliminado';
+  const nombre = mensaje.remitente?.nombre || USUARIO_ELIMINADO;
   return (
     <View style={[styles.burbuja, mensaje.esMio ? styles.burbujaMia : styles.burbujaOtro]}>
       {!mensaje.esMio && (
@@ -48,6 +58,7 @@ const styles = StyleSheet.create({
   burbujaOtro: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.12)' },
   remitente: { color: '#a3fba3', fontSize: 12, fontWeight: 'bold', marginBottom: 2 },
   contenido: { color: '#fff', fontSize: 15, lineHeight: 20 },
+  eliminado: { color: 'rgba(255,255,255,0.6)', fontSize: 15, lineHeight: 20, fontStyle: 'italic' },
   hora: { color: 'rgba(255,255,255,0.6)', fontSize: 10, alignSelf: 'flex-end', marginTop: 2 },
   invitacion: { alignSelf: 'center', width: '78%', borderRadius: 14, padding: 12, marginBottom: 8, backgroundColor: 'rgba(163,251,163,0.12)', borderWidth: 1, borderColor: '#a3fba3', alignItems: 'center' },
   invitacionTitulo: { color: '#a3fba3', fontSize: 15, fontWeight: 'bold' },

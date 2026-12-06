@@ -2,6 +2,17 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-06 · Borrar el último perfil ya no deja la pantalla sin salida
+- Si se borra el único perfil desde "Administrar perfiles", la pantalla sale del modo edición y vuelve a mostrar el botón para agregar uno. Antes solo quedaba "Cerrar sesión".
+- Archivo: `src/screens/perfil/SelectUserScreen.js`.
+
+## 2026-12-06 · Mensajes de quien elimina su cuenta o perfil
+- En el chat de grupo se muestra "Usuario eliminado · Mensaje eliminado" en lugar del mensaje, y lo mismo en la lista de grupos. **Necesita que el backend conserve el mensaje y mande `eliminado: true`.**
+- Los avisos de eliminar cuenta y perfil explican qué se borra y que no se puede deshacer.
+- Al volver al chat se reemplaza la lista por lo último del servidor (los mensajes anteriores se vuelven a pedir).
+- La lógica de mensajes salió de la pantalla a `hooks/social/useMensajesGrupo.js`; `useGrupoAlDia` y `useInvitacionLink` se mudaron a `hooks/social/`.
+- Archivos: `MensajeChat.js`, `GrupoChatScreen.js`, `GruposScreen.js`, `AjustesCuentaScreen.js`, `EditUserScreen.js`, `utils/social/mensajesChat.js` y su test.
+
 ## 2026-12-06 · Archivos ordenados en subcarpetas (sin cambios visibles)
 - 132 archivos se movieron a subcarpetas por tema. La app hace lo mismo que antes.
 - `components/`: ya no hay archivos sueltos (`ui/`, `form/campos/`, `menu/`, `microfono/`, `perfil/`, `leccion/pasos|practica|mastil/`, `grupos/administrar/`).

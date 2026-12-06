@@ -36,6 +36,12 @@ export function SelectUserScreen({ navigation, route }) {
     fetchPerfiles();
   }, []);
 
+  // Sin perfiles no hay nada que administrar: si se borra el último, se sale del modo edición para
+  // que vuelva a aparecer el botón de agregar
+  useEffect(() => {
+    if (perfiles.length === 0) setIsEditMode(false);
+  }, [perfiles.length]);
+
   // 2. Efecto para reaccionar a los cambios que vienen de EditUserScreen
   useEffect(() => {
     if (route?.params?.perfilActualizado) {

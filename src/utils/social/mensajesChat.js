@@ -1,5 +1,5 @@
 // Archivo: src/utils/social/mensajesChat.js
-// Lógica pura del chat de grupos (sin React): unir listas de mensajes y mostrar la hora.
+// Lógica pura del chat de grupos (sin React): unir listas de mensajes, textos y la hora.
 
 export const SOLICITUD_ENVIADA = 'Solicitud enviada. Falta que la acepte quien creó el ranking.';
 
@@ -12,15 +12,21 @@ export function combinar(actuales, nuevos) {
   return [...actuales, ...nuevos.filter((m) => !ids.has(m.id))];
 }
 
-// Une lo que ya está en pantalla con una página que trajo el servidor, sin repetir y en orden de fecha
-// (así, al volver al chat, no se pierden los mensajes anteriores que ya se habían cargado)
-export function unirOrdenado(actuales, pagina) {
-  const todos = combinar(actuales, pagina);
-  return todos
-    .map((m, i) => ({ m, i }))
-    .sort((a, b) => (new Date(a.m.createdAt) - new Date(b.m.createdAt)) || (a.i - b.i))
-    .map(({ m }) => m);
+// Lo que se muestra en el lugar de un mensaje de quien eliminó su cuenta o su perfil. El backend
+// conserva el mensaje (eliminado: true) pero sin autor ni texto.
+export const USUARIO_ELIMINADO = 'Usuario eliminado';
+export const MENSAJE_ELIMINADO = 'Mensaje eliminado';
+
+// El renglón del último mensaje en la lista de grupos
+export function vistaPrevia(ultimoMensaje) {
+  if (!ultimoMensaje) return 'Todavía no hay mensajes';
+  if (ultimoMensaje.eliminado) return `${USUARIO_ELIMINADO}: ${MENSAJE_ELIMINADO}`;
+  return `${ultimoMensaje.remitenteNombre || 'Usuario'}: ${ultimoMensaje.contenido}`;
 }
+
+// El backend responde 403 al pedir un grupo (o sus mensajes) del que ya no sos miembro. El otro 403 de
+// esas rutas es "Acceso denegado al perfil"
+export const esExpulsion = (error) => error.status === 403 && !/acceso denegado/i.test(error.message);
 
 // "09:05" a partir de una fecha; texto vacío si la fecha no sirve
 export function horaDe(fecha) {

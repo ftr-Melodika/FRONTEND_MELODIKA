@@ -1,4 +1,4 @@
-// Archivo: src/hooks/useGrupoAlDia.js
+// Archivo: src/hooks/social/useGrupoAlDia.js
 // Con el chat abierto, vuelve a pedir el detalle del grupo cada tanto: así se ven los permisos,
 // miembros, nombre o foto que cambió otra persona. Es más espaciado que los mensajes porque el
 // detalle trae la foto del grupo y pesa más.

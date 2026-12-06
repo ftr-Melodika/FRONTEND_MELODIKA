@@ -1,7 +1,7 @@
 // Pruebas de la lógica del chat de grupos. Ejecutar con: npm test
 import test from 'node:test';
 import assert from 'node:assert';
-import { combinar, unirOrdenado, horaDe, SIN_RANKING } from './mensajesChat.js';
+import { combinar, horaDe, vistaPrevia, esExpulsion, SIN_RANKING } from './mensajesChat.js';
 
 test('combinar: no repite mensajes con el mismo id y conserva el orden', () => {
   const resultado = combinar([{ id: 'a' }, { id: 'b' }], [{ id: 'b' }, { id: 'c' }]);
@@ -13,20 +13,21 @@ test('combinar: listas vacías', () => {
   assert.deepStrictEqual(combinar([], [{ id: 1 }]), [{ id: 1 }]);
 });
 
-test('unirOrdenado: ordena por fecha aunque lleguen mezclados y sin repetir', () => {
-  const actuales = [{ id: 'b', createdAt: '2026-12-02T10:05:00Z' }];
-  const pagina = [
-    { id: 'c', createdAt: '2026-12-02T10:10:00Z' },
-    { id: 'a', createdAt: '2026-12-02T10:00:00Z' },
-    { id: 'b', createdAt: '2026-12-02T10:05:00Z' },
-  ];
-  assert.deepStrictEqual(unirOrdenado(actuales, pagina).map((m) => m.id), ['a', 'b', 'c']);
+test('vistaPrevia: nombre y texto del último mensaje', () => {
+  assert.strictEqual(vistaPrevia({ remitenteNombre: 'Ana', contenido: 'Hola' }), 'Ana: Hola');
+  assert.strictEqual(vistaPrevia({ contenido: 'Hola' }), 'Usuario: Hola');
+  assert.strictEqual(vistaPrevia(null), 'Todavía no hay mensajes');
 });
 
-test('unirOrdenado: con la misma fecha respeta el orden en que llegaron', () => {
-  const t = '2026-12-02T10:00:00Z';
-  const resultado = unirOrdenado([{ id: 'x', createdAt: t }], [{ id: 'z', createdAt: t }, { id: 'y', createdAt: t }]);
-  assert.deepStrictEqual(resultado.map((m) => m.id), ['x', 'z', 'y']);
+test('vistaPrevia: un mensaje eliminado no muestra autor ni texto', () => {
+  const ultimo = { eliminado: true, remitenteNombre: null, contenido: '' };
+  assert.strictEqual(vistaPrevia(ultimo), 'Usuario eliminado: Mensaje eliminado');
+});
+
+test('esExpulsion: solo el 403 que no es de acceso al perfil', () => {
+  assert.strictEqual(esExpulsion({ status: 403, message: 'No sos miembro de este grupo.' }), true);
+  assert.strictEqual(esExpulsion({ status: 403, message: 'Acceso denegado al perfil' }), false);
+  assert.strictEqual(esExpulsion({ status: 404, message: 'No existe' }), false);
 });
 
 test('horaDe: formato HH:MM y fecha inválida da texto vacío', () => {

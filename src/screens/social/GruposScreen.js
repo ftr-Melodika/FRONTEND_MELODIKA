@@ -15,6 +15,7 @@ import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
 import { AuthContext } from '../../context/AuthContext';
 import { ListaSkeleton } from '../../components/ui/Skeleton';
 import { useMisGrupos, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
+import { vistaPrevia } from '../../utils/social/mensajesChat';
 
 const APARTADOS = [
   { id: 'mios', titulo: 'Mis grupos' },
@@ -73,9 +74,7 @@ function MisGrupos({ miId, onAbrir, onCrear }) {
             <View style={styles.textos}>
               <Text style={styles.nombre} numberOfLines={1}>{item.nombre}</Text>
               <Text style={styles.detalle} numberOfLines={1}>
-                {item.ultimoMensaje
-                  ? `${item.ultimoMensaje.remitenteNombre || 'Usuario'}: ${item.ultimoMensaje.contenido}`
-                  : 'Todavía no hay mensajes'}
+                {vistaPrevia(item.ultimoMensaje)}
               </Text>
             </View>
             <Text style={styles.miembros}>{textoMiembros(item.totalMiembros)}</Text>

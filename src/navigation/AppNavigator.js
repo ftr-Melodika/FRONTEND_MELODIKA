@@ -19,7 +19,7 @@ import { ReportarErrorScreen } from '../screens/ayuda/ReportarErrorScreen';
 import { ContactoScreen } from '../screens/ayuda/ContactoScreen';
 import { AgregarAmigoScreen } from '../screens/social/AgregarAmigoScreen';
 import { InvitacionAmigoScreen } from '../screens/social/InvitacionAmigoScreen';
-import { useInvitacionLink } from '../hooks/useInvitacionLink';
+import { useInvitacionLink } from '../hooks/social/useInvitacionLink';
 
 import { LoginScreen } from '../screens/cuenta/LoginScreen';
 import { RegisterScreen } from '../screens/cuenta/RegisterScreen';

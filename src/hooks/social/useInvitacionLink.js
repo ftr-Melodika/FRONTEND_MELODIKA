@@ -1,4 +1,4 @@
-// Archivo: src/hooks/useInvitacionLink.js
+// Archivo: src/hooks/social/useInvitacionLink.js
 // Captura los links melodika://invitar/<token> y abre la pantalla de invitación.
 // Si todavía no hay sesión o perfil activo, guarda el token y lo usa apenas haya uno
 // (también si la app se cierra en el medio). Si se cierra la sesión, la invitación pendiente se descarta
@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Linking from 'expo-linking';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { extraerTokenInvitacion } from '../utils/social/invitaciones';
+import { extraerTokenInvitacion } from '../../utils/social/invitaciones';
 
 const CLAVE = 'invitacionPendiente';
 

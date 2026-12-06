@@ -116,7 +116,7 @@ export function AjustesCuentaScreen() {
 
           <Text style={[styles.seccion, styles.seccionPeligro]}>Zona de peligro</Text>
           <Text style={styles.ayuda}>
-            Eliminar la cuenta borra también todos sus perfiles, el progreso, las amistades y los mensajes.
+            Eliminar la cuenta borra también todos sus perfiles, el progreso, las amistades y los mensajes. En los grupos queda «Mensaje eliminado» en su lugar. Esta acción no se puede deshacer.
           </Text>
 
           {confirmando ? (

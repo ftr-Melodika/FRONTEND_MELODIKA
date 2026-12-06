@@ -55,7 +55,7 @@ La app se ordena en dos niveles: primero por tipo de archivo (pantalla, componen
 | --- | --- | --- |
 | `src/screens/` | Una pantalla por archivo (`XxxScreen.js`). Solo arman la vista y usan hooks. | `aprender/`, `ayuda/`, `cuenta/`, `perfil/`, `social/` |
 | `src/components/` | Piezas reutilizables. No hay archivos sueltos en la raíz. | `ui/` (piezas generales), `form/` (con `campos/`), `menu/`, `microfono/`, `perfil/`, `leccion/` (con `pasos/`, `practica/`, `mastil/`), `grupos/` (con `administrar/`), `home/`, `canciones/`, `afinador/`, `ranking/`, `icono/` |
-| `src/hooks/` | Lógica con estado. Sueltos, los de datos y generales (`useConsultas`, `useServicios`, `useZurdo`…). | `microfono/` (todo lo que escucha), `ui/` (teclado, márgenes, desplegables) |
+| `src/hooks/` | Lógica con estado. Sueltos, los de datos y generales (`useConsultas`, `useServicios`, `useZurdo`…). | `microfono/` (todo lo que escucha), `social/` (chat, grupos, invitaciones), `ui/` (teclado, márgenes, desplegables) |
 | `src/services/` | Llamadas al backend, una por módulo. | `aprender/`, `cuenta/`, `social/` |
 | `src/utils/` | Lógica pura sin React, cada una con su test al lado. Sueltas, las generales. | `musica/`, `leccion/`, `social/` |
 | `src/api/` | Cliente axios con tokens (`axiosClient`, `tokenSesion`) y caché (`queryClient`). | |
@@ -115,6 +115,10 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 - `SERVER_URL` en `src/config/api.js` es la IP o el ngrok de cada uno. No cambiarlo salvo que se pida, y nunca commitear la IP personal de alguien en lugar de la de otro.
 - En el frontend no hay secretos: la URL de Supabase es pública. Si algo necesita una clave privada, va en el backend.
 - Los tokens se guardan solo desde `src/api/tokenSesion.js`: el refresh token (el que da acceso por mucho tiempo) en `expo-secure-store`, y el de acceso, que dura ~1 h, en AsyncStorage. No guardar tokens ni contraseñas en ningún otro lado.
+
+### Reglas de las tiendas y borrado de datos
+- Cuando las guías de Apple o Google Play digan cómo tiene que funcionar algo, se hace según la más exigente. Revisar el texto oficial antes de decidir y mostrármelo.
+- Al eliminar una cuenta o un perfil se borra también lo compartido con otros. En el chat de grupos el mensaje queda vacío en su lugar ("Usuario eliminado" / "Mensaje eliminado"; el backend manda `eliminado: true`). Los avisos de confirmación dicen qué se borra y que no se puede deshacer.
 
 ## 11. Tareas largas: dividir en subagentes
 Si una tarea es larga o pesada (toca muchos archivos, tiene partes independientes o exige revisar mucho código), dividirla y delegar las partes en subagentes con la herramienta Agent (o Task). Si es corta o se resuelve en pocos archivos, hacerla directamente: un subagente arranca de cero y tarda más.
