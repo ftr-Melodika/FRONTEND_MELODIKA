@@ -2,6 +2,21 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-07 00:31 · PENDIENTE: probar antes de lanzar
+No se pudo probar todavía. Los tests y la compilación pasan, pero no reemplazan estas pruebas.
+
+**Con dos celulares y dos cuentas de prueba (A y B), en el mismo grupo**
+- [ ] A y B se mandan mensajes: llegan solos, sin repetirse, y "Ver mensajes anteriores" trae los viejos.
+- [ ] B escribe el último mensaje, A deja el chat abierto y B elimina su perfil: en A no aparece "Sin conexión" y puede seguir enviando.
+- [ ] A sale del chat y vuelve: donde escribió B dice "Usuario eliminado / Mensaje eliminado".
+- [ ] Si el de B era el último mensaje, la lista de grupos dice "Usuario eliminado: Mensaje eliminado".
+- [ ] Repetir eliminando la cuenta de B.
+
+**Con una guitarra**
+- [ ] Práctica, ritmo, afinador y tocar una canción reconocen bien notas, acordes y golpes.
+
+Las cuentas y perfiles que se eliminan no se recuperan: usar solo cuentas de prueba.
+
 ## 2026-12-06 · Borrar el último perfil ya no deja la pantalla sin salida
 - Si se borra el único perfil desde "Administrar perfiles", la pantalla sale del modo edición y vuelve a mostrar el botón para agregar uno. Antes solo quedaba "Cerrar sesión".
 - Archivo: `src/screens/perfil/SelectUserScreen.js`.
