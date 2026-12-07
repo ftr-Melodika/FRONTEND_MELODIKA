@@ -76,6 +76,7 @@ export function RankingGrupoScreen({ route, navigation }) {
         />
       )}
       {botonSalir}
+      <Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />
     </View>
   );
 

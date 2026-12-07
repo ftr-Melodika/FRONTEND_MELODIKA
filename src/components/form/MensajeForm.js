@@ -2,12 +2,13 @@
 // Pantalla de formulario compartida por Dar feedback, Reportar errores y Contacto.
 // El resultado se muestra en la propia pantalla para que se vea igual en celular y en web.
 import { useContext, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from '../ui/Background';
 import { Button } from '../ui/Button';
 import { InputField } from './campos/InputField';
-import { FormScroll, avisarFoco } from './FormScroll';
+import { FormScroll } from './FormScroll';
+import { CampoTexto } from './CampoTexto';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { AuthContext } from '../../context/AuthContext';
 import { useServicioMensajes } from '../../hooks/useServicios';
@@ -104,8 +105,7 @@ export function MensajeForm({ titulo, tipo, intro, etiquetaCategoria, categorias
             </>
           )}
 
-          <TextInput
-            onFocus={avisarFoco}
+          <CampoTexto
             style={styles.textarea}
             placeholder={placeholder}
             placeholderTextColor="rgba(255, 255, 255, 0.7)"

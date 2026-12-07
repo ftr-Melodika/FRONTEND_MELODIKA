@@ -3,7 +3,7 @@
 // A la derecha, dos pestañas: los miembros y el ranking del grupo.
 // Solo se llega a los grupos propios: si te sacan con el chat abierto, se avisa y se vuelve a la lista.
 import { useCallback, useContext, useRef, useState } from 'react';
-import { View, Text, FlatList, TextInput, StyleSheet } from 'react-native';
+import { View, Text, FlatList, TextInput, StyleSheet, Keyboard, Platform } from 'react-native';
 import { useAlturaTeclado } from '../../hooks/ui/useAlturaTeclado';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -42,7 +42,8 @@ export function GrupoChatScreen({ route, navigation }) {
   const [enviando, setEnviando] = useState(false);
   const [expulsado, setExpulsado] = useState(false);
   const [saliendo, setSaliendo] = useState(false);
-  const [administrando, setAdministrando] = useState(false);
+  // null: cerrada. 'inicio' o 'agregar' (directo al selector de amigos)
+  const [administrando, setAdministrando] = useState(null);
   const [confirmandoSalida, setConfirmandoSalida] = useState(false);
   const [ranking, setRanking] = useState(SIN_RANKING);
   const [accionRanking, setAccionRanking] = useState(false);
@@ -59,7 +60,7 @@ export function GrupoChatScreen({ route, navigation }) {
   // La lista de grupos guardada todavía lo incluye: se vuelve a pedir
   const marcarExpulsado = useCallback(() => {
     setExpulsado(true);
-    setAdministrando(false);
+    setAdministrando(null);
     invalidar('misGrupos');
   }, []);
 
@@ -105,7 +106,7 @@ export function GrupoChatScreen({ route, navigation }) {
 
   const refrescarGrupo = useGrupoAlDia({
     activo: consultando,
-    pausado: administrando,
+    pausado: !!administrando,
     pedir: () => gruposService.obtener(miId, grupoId),
     onDetalle: setGrupo,
     // Un corte de conexión ya lo avisa la consulta de mensajes
@@ -252,6 +253,10 @@ export function GrupoChatScreen({ route, navigation }) {
                       maxLength={MAXIMO_CARACTERES}
                       multiline
                     />
+                    {/* En iPhone el campo de varios renglones no tiene tecla para cerrar el teclado */}
+                    {Platform.OS === 'ios' && alturaTeclado > 0 ? (
+                      <Button title="Listo" variant="link" onPress={Keyboard.dismiss} style={styles.botonListo} />
+                    ) : null}
                     <Button title="Enviar" onPress={enviar} loading={enviando} disabled={!texto.trim()} style={styles.botonEnviar} />
                   </View>
                 ) : (
@@ -260,7 +265,8 @@ export function GrupoChatScreen({ route, navigation }) {
               </View>
 
               <PanelGrupo
-                onAdministrar={() => setAdministrando(true)}
+                onAdministrar={() => setAdministrando('inicio')}
+                onAgregarAmigos={() => setAdministrando('agregar')}
                 grupo={grupo}
                 miId={miId}
                 ranking={ranking}
@@ -280,7 +286,7 @@ export function GrupoChatScreen({ route, navigation }) {
       </View>
       <LoadingModal visible={loading} text="Abriendo el grupo..." />
       {administrando && permisosEnGrupo(grupo).algo ? (
-        <AdministrarGrupoModal grupo={grupo} grupoId={grupoId} miId={miId} onCambio={setGrupo} onCerrar={() => setAdministrando(false)} />
+        <AdministrarGrupoModal grupo={grupo} grupoId={grupoId} miId={miId} abrirAgregando={administrando === 'agregar'} onCambio={setGrupo} onCerrar={() => setAdministrando(null)} />
       ) : null}
     </Background>
   );
@@ -299,6 +305,7 @@ const styles = StyleSheet.create({
   anteriores: { alignSelf: 'center', marginVertical: 8 },
   redactor: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 6 },
   entrada: { flex: 1, minHeight: 44, maxHeight: 100, backgroundColor: 'rgba(255, 255, 255, 0.15)', borderColor: 'rgba(255, 255, 255, 0.3)', borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: '#fff', fontSize: 15 },
+  botonListo: { width: 'auto', minHeight: 40, marginVertical: 0 },
   botonEnviar: { width: 100, minHeight: 44, paddingVertical: 8, marginVertical: 0 },
   error: { color: '#ffb3bd', fontSize: 14, textAlign: 'center', marginVertical: 6 },
   aviso: { color: 'rgba(255,255,255,0.7)', fontSize: 12, textAlign: 'center', marginBottom: 4 },

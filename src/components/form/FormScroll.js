@@ -3,14 +3,16 @@
 // el campo que se está escribiendo queda a la vista (con la app de borde a borde el teclado no
 // empuja la pantalla, y en horizontal ocupa casi la mitad).
 import { useCallback, useEffect, useRef } from 'react';
-import { Dimensions, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { Dimensions, Platform, ScrollView, StyleSheet, TextInput } from 'react-native';
 import { useAlturaTeclado } from '../../hooks/ui/useAlturaTeclado';
+import { ALTO_BARRA_TECLADO } from '../../utils/campoActivo';
 
 const MARGEN = 24; // Aire entre el campo y el teclado
 const ESPERA_MS = 150; // Para medir cuando el espacio del teclado ya se sumó
+const ESPACIO_BARRA = Platform.OS === 'ios' ? ALTO_BARRA_TECLADO : 0; // Ver BarraTeclado
 
 const oyentes = new Set();
-// Los campos avisan acá cuando reciben el foco (ver InputField): sirve cuando se pasa de un campo a
+// Los campos avisan acá cuando reciben el foco (ver CampoTexto): sirve cuando se pasa de un campo a
 // otro con el teclado ya abierto
 export function avisarFoco() {
   oyentes.forEach((oyente) => oyente());
@@ -28,7 +30,7 @@ export const FormScroll = ({ contentContainerStyle, children, ...rest }) => {
     const campo = TextInput.State.currentlyFocusedInput?.();
     if (!campo || !ref.current || alturaRef.current === 0) return;
     campo.measureInWindow((x, y, ancho, alto) => {
-      const limite = Dimensions.get('window').height - alturaRef.current - MARGEN;
+      const limite = Dimensions.get('window').height - alturaRef.current - ESPACIO_BARRA - MARGEN;
       const sobra = y + alto - limite;
       if (sobra > 0) ref.current?.scrollTo({ y: posicion.current + sobra, animated: true });
     });
@@ -62,7 +64,7 @@ export const FormScroll = ({ contentContainerStyle, children, ...rest }) => {
       scrollEventThrottle={16}
       onScroll={(e) => { posicion.current = e.nativeEvent.contentOffset.y; }}
       {...rest}
-      contentContainerStyle={[estilo, { paddingBottom: (estilo.paddingBottom ?? 0) + alturaTeclado }]}
+      contentContainerStyle={[estilo, { paddingBottom: (estilo.paddingBottom ?? 0) + alturaTeclado + (alturaTeclado > 0 ? ESPACIO_BARRA : 0) }]}
     >
       {children}
     </ScrollView>

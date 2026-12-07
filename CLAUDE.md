@@ -110,6 +110,7 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 - Reusar los colores que ya usa la app (`#4c52d9` violeta principal, `#b28cff`, `#a3fba3`, `#ffb3bd`, `#ffd35c`) en vez de inventar nuevos.
 - Fuente de títulos: siempre `FUENTE_TITULO` de `src/theme/fuentes.js`. Nunca `'serif'` directo: en iOS la app se cae.
 - Los textos de la app van en español rioplatense con voseo ("Revisá tu conexión", "Tocá el acorde").
+- Teclado: en iPhone, mientras se escribe, se ve lo escrito arriba del teclado y se puede cerrar con "Listo". Los campos nuevos usan `InputField` o `CampoTexto` (no `TextInput` directo), y cada `Modal` con campos suma `<BarraTeclado />` (las pantallas ya la tienen por `Background`). Los buscadores van con `sinBarra`.
 
 ## 10. Configuración y seguridad
 - `SERVER_URL` en `src/config/api.js` es la IP o el ngrok de cada uno. No cambiarlo salvo que se pida, y nunca commitear la IP personal de alguien en lugar de la de otro.

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
 import { SOLICITUD_ENVIADA } from '../../utils/social/mensajesChat';
-import { esAdmin, permisosEnGrupo } from '../../utils/social/grupos';
+import { esAdmin, grupoLleno, permisosEnGrupo, MAXIMO_INTEGRANTES_GRUPO } from '../../utils/social/grupos';
 
 const PESTANAS = [
   { id: 'miembros', titulo: 'Miembros' },
@@ -14,9 +14,11 @@ const PESTANAS = [
 
 export function PanelGrupo({
   grupo, miId, ranking, accionRanking, confirmandoSalida, saliendo,
-  onAbrirPerfil, onAdministrar, onVerRanking, onAceptarRanking, onInvitarRanking, onPedirSalir, onConfirmarSalir,
+  onAbrirPerfil, onAdministrar, onAgregarAmigos, onVerRanking, onAceptarRanking, onInvitarRanking, onPedirSalir, onConfirmarSalir,
 }) {
   const [pestana, setPestana] = useState('miembros');
+  const permisos = permisosEnGrupo(grupo);
+  const lleno = grupoLleno(grupo);
 
   return (
     <View style={styles.columnaMiembros}>
@@ -42,6 +44,17 @@ export function PanelGrupo({
             style={styles.flex}
             data={grupo.miembros || []}
             keyExtractor={(m) => String(m.id)}
+            // Va dentro de la lista para no sacarle alto: en horizontal sobra poco
+            ListHeaderComponent={
+              permisos.admin || permisos.agregar ? (
+                <Button
+                  title={lleno ? `Grupo completo (${MAXIMO_INTEGRANTES_GRUPO})` : 'Agregar amigos'}
+                  onPress={onAgregarAmigos}
+                  disabled={lleno}
+                  style={styles.botonAgregar}
+                />
+              ) : null
+            }
             renderItem={({ item }) => (
               <TouchableOpacity style={styles.miembro} onPress={() => onAbrirPerfil(item.id)} activeOpacity={0.7}>
                 <Text style={styles.miembroNombre} numberOfLines={1}>
@@ -51,7 +64,7 @@ export function PanelGrupo({
               </TouchableOpacity>
             )}
           />
-          {permisosEnGrupo(grupo).algo ? (
+          {permisos.algo ? (
             <Button
               title={grupo.esAdmin ? 'Administrar grupo' : 'Editar grupo'}
               onPress={onAdministrar}
@@ -125,5 +138,6 @@ const styles = StyleSheet.create({
   miembroNombre: { color: '#fff', fontSize: 13, fontWeight: '600' },
   admin: { color: '#ffd35c', fontSize: 11, fontWeight: 'bold' },
   miembroUsuario: { color: 'rgba(255,255,255,0.6)', fontSize: 12 },
+  botonAgregar: { minHeight: 40, paddingVertical: 6, marginVertical: 0, marginBottom: 4 },
   botonSalir: { minHeight: 40, paddingVertical: 6, marginVertical: 0, marginTop: 8 },
 });

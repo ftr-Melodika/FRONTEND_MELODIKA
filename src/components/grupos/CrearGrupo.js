@@ -2,10 +2,11 @@
 // Formulario de nuevo grupo: nombre, descripción e integrantes elegidos entre tus amigos.
 // En horizontal (la app es landscape) el formulario va a la izquierda y los amigos a la derecha.
 import { useEffect, useState } from 'react';
-import { View, Text, TextInput, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
 import { InputField } from '../form/campos/InputField';
-import { FormScroll, avisarFoco } from '../form/FormScroll';
+import { FormScroll } from '../form/FormScroll';
+import { CampoTexto } from '../form/CampoTexto';
 import { SelectorAmigos } from './SelectorAmigos';
 import { alternarSeleccion } from '../../utils/social/amigos';
 import { useServicioAmistades, useServicioGrupos } from '../../hooks/useServicios';
@@ -65,8 +66,7 @@ export function CrearGrupo({ miId, onCreado }) {
     <View style={styles.fila}>
       <FormScroll style={styles.columnaForm} contentContainerStyle={styles.formContenido}>
         <InputField placeholder="Nombre del grupo" value={nombre} onChangeText={setNombre} maxLength={50} autoCapitalize="sentences" />
-        <TextInput
-          onFocus={avisarFoco}
+        <CampoTexto
           style={styles.descripcion}
           placeholder="¿De qué se trata? (opcional)"
           placeholderTextColor="rgba(255, 255, 255, 0.7)"

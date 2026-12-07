@@ -92,6 +92,7 @@ function MisGrupos({ miId, onAbrir, onCrear }) {
         onChangeText={setTexto}
         maxLength={MAXIMO_BUSQUEDA}
         returnKeyType="search"
+        sinBarra
       />
       {contenido}
     </View>

@@ -104,7 +104,9 @@ export function EditUserScreen({ route, navigation }) {
       if (esPerfilActivo && perfilActualizado) await actualizarPerfil(perfilActualizado);
 
       if (!vieneDeSelectUser) {
-        navigation.goBack();
+        // El menú reemplaza la pantalla anterior (popTo): puede no haber a dónde volver
+        if (navigation.canGoBack()) navigation.goBack();
+        else navigation.popTo('Home');
         return;
       }
 

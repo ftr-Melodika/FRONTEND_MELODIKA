@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
 import { InputField } from '../form/campos/InputField';
+import { BarraTeclado } from '../form/BarraTeclado';
 import { cambiosDelRanking, MAXIMO_NOMBRE_RANKING } from '../../utils/social/ranking';
 import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { FUENTE_TITULO } from '../../theme/fuentes';
@@ -156,6 +157,7 @@ export function EditarRankingModal({ ranking, miId, grupoId, onCerrar, onBorrado
           </View>
         </View>
       </View>
+      <BarraTeclado />
     </Modal>
   );
 }

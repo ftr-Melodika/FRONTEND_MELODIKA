@@ -1,8 +1,9 @@
 // Foto, nombre y descripción del grupo.
 import { useState } from 'react';
-import { ScrollView, View, Text, TextInput, StyleSheet } from 'react-native';
+import { ScrollView, View, Text, StyleSheet } from 'react-native';
 import { Button } from '../../ui/Button';
 import { InputField } from '../../form/campos/InputField';
+import { CampoTexto } from '../../form/CampoTexto';
 import { AvatarPicker } from '../../form/campos/AvatarPicker';
 import { cambiosDelGrupo, MAXIMO_DESCRIPCION_GRUPO, MAXIMO_NOMBRE_GRUPO, MINIMO_NOMBRE_GRUPO } from '../../../utils/social/grupos';
 
@@ -19,7 +20,7 @@ export function DatosGrupo({ grupo, guardando, ocupado, onGuardar }) {
       <ScrollView style={styles.columna} keyboardShouldPersistTaps="handled">
         <InputField placeholder="Nombre del grupo" value={nombre} onChangeText={setNombre} maxLength={MAXIMO_NOMBRE_GRUPO} autoCapitalize="sentences" />
         {nombreCorto ? <Text style={styles.ayuda}>El nombre debe tener al menos {MINIMO_NOMBRE_GRUPO} caracteres.</Text> : null}
-        <TextInput
+        <CampoTexto
           style={styles.descripcion}
           placeholder="¿De qué se trata? (opcional)"
           placeholderTextColor="rgba(255, 255, 255, 0.7)"

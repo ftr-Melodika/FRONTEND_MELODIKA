@@ -21,6 +21,7 @@ export function SelectorAmigos({ amigos, seleccionados, onAlternar }) {
         value={texto}
         onChangeText={setTexto}
         returnKeyType="search"
+        sinBarra
       />
       <Text style={styles.contador}>
         {seleccionados.size} {seleccionados.size === 1 ? 'seleccionado' : 'seleccionados'}

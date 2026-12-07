@@ -2,11 +2,28 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
-## 2026-12-07 01:40 · PENDIENTE: arreglar la navegación para volver
-Encontrado al probar la app en el navegador. Todavía no se cambió nada.
+## 2026-12-07 · Rama de prueba `pruebas-2026-12-07`
+- Junta los cambios de abajo para probarlos. **Antes de unirla a `main`, devolver `SERVER_URL` en `src/config/api.js`**: tiene la IP local de Fede.
 
-- [ ] **El ranking del grupo no tiene botón "Volver"** (`src/screens/social/RankingGrupoScreen.js`). En la web no hay forma de regresar al chat; en Android queda el botón del teléfono. Falta mirarlo en iPhone.
-- [ ] **Al guardar la Configuración entrando desde el menú, no vuelve atrás** (`src/screens/perfil/EditUserScreen.js`). Aparece el aviso `GO_BACK was not handled`: el menú (`SideMenu.js`, con `popTo`) reemplaza la pantalla anterior y no queda a dónde volver. Sin comprobar: si en Android el botón "Atrás" cierra la app desde las pantallas del menú.
+## 2026-12-07 · Botón "Agregar amigos" en el chat de grupo
+- En la pestaña "Miembros" hay un botón que abre directo la lista de amigos, para admins o quien tenga permiso de agregar. Antes había que entrar por "Administrar grupo".
+- Con 50 integrantes se ve apagado y dice "Grupo completo (50)". El backend va a responder 409 si no entran todos; la app ya muestra ese mensaje.
+- Archivos: `PanelGrupo.js`, `AdministrarGrupoModal.js`, `GrupoChatScreen.js`, `utils/social/grupos.js` y su test.
+- [ ] Sin probar en pantalla.
+
+## 2026-12-07 · Teclado del iPhone: ver lo que se escribe y cerrarlo
+- En los formularios aparece arriba del teclado una franja con lo escrito (las contraseñas como puntos) y el botón "Listo". Incluye crear y editar grupo, feedback, errores, contacto, acceso, registro, perfil y ranking.
+- En el chat de grupo hay un botón "Listo" junto a "Enviar" mientras el teclado está abierto.
+- Los buscadores no cambian. Android y web tampoco.
+- No se usa `InputAccessoryView` porque React Native 0.88 lo marca para eliminar.
+- Archivos nuevos: `components/form/BarraTeclado.js`, `components/form/CampoTexto.js`, `utils/campoActivo.js` y su test. Cambiados: `Background.js`, `FormScroll.js`, `InputField.js`, `MensajeForm.js`, `CrearGrupo.js`, `SelectorAmigos.js`, `DatosGrupo.js`, `AdministrarGrupoModal.js`, `EditarRankingModal.js`, `GruposScreen.js`, `GrupoChatScreen.js`, `package.json` y `CLAUDE.md`.
+- [ ] Sin probar en iPhone.
+
+## 2026-12-07 · Arreglada la navegación para volver
+- El ranking del grupo tiene botón "Volver" (`src/screens/social/RankingGrupoScreen.js`).
+- Al guardar la Configuración, si no hay pantalla anterior se va a Cursos (`src/screens/perfil/EditUserScreen.js`).
+- [ ] Sin probar en pantalla: los dos arreglos, y el ancho del encabezado del ranking en iPhone y pantallas angostas.
+- [ ] Sin comprobar: si en Android el botón "Atrás" cierra la app desde las pantallas del menú.
 
 ## 2026-12-07 00:31 · PENDIENTE: probar antes de lanzar
 No se pudo probar todavía. Los tests y la compilación pasan, pero no reemplazan estas pruebas.

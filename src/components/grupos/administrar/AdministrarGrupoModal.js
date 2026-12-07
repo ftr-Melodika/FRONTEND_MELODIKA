@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Button } from '../../ui/Button';
+import { BarraTeclado } from '../../form/BarraTeclado';
 import { DatosGrupo } from './DatosGrupo';
 import { MiembrosAdmin } from './MiembrosAdmin';
 import { AgregarMiembros } from './AgregarMiembros';
@@ -14,8 +15,9 @@ import { PROPS_CORTINA, colorCortina } from '../../../theme/cortina';
 import { FUENTE_TITULO } from '../../../theme/fuentes';
 import { useServicioGrupos } from '../../../hooks/useServicios';
 
-// `onCambio` recibe el detalle del grupo que devuelve el backend después de cada cambio
-export function AdministrarGrupoModal({ grupo, grupoId, miId, onCambio, onCerrar }) {
+// `onCambio` recibe el detalle del grupo que devuelve el backend después de cada cambio.
+// Con `abrirAgregando` arranca directo en el selector de amigos.
+export function AdministrarGrupoModal({ grupo, grupoId, miId, abrirAgregando = false, onCambio, onCerrar }) {
   const gruposService = useServicioGrupos();
   const permisos = permisosEnGrupo(grupo);
   const pestanas = [
@@ -24,10 +26,10 @@ export function AdministrarGrupoModal({ grupo, grupoId, miId, onCambio, onCerrar
     permisos.admin && { id: 'ajustes', titulo: 'Ajustes' },
   ].filter(Boolean);
 
-  const [elegida, setElegida] = useState(null);
+  const [elegida, setElegida] = useState(abrirAgregando ? 'miembros' : null);
   // Si cambian los permisos mientras está abierta, puede que la pestaña elegida ya no exista
   const pestana = pestanas.find((p) => p.id === elegida)?.id ?? pestanas[0]?.id;
-  const [agregando, setAgregando] = useState(false);
+  const [agregando, setAgregando] = useState(abrirAgregando);
   // Qué pedido está en curso (para mostrar el indicador en ese botón y frenar los demás)
   const [enCurso, setEnCurso] = useState(null);
   const [error, setError] = useState(null);
@@ -133,6 +135,7 @@ export function AdministrarGrupoModal({ grupo, grupoId, miId, onCambio, onCerrar
           )}
         </View>
       </View>
+      <BarraTeclado />
     </Modal>
   );
 }
