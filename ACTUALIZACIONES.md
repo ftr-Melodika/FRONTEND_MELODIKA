@@ -2,6 +2,12 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-07 01:40 · PENDIENTE: arreglar la navegación para volver
+Encontrado al probar la app en el navegador. Todavía no se cambió nada.
+
+- [ ] **El ranking del grupo no tiene botón "Volver"** (`src/screens/social/RankingGrupoScreen.js`). En la web no hay forma de regresar al chat; en Android queda el botón del teléfono. Falta mirarlo en iPhone.
+- [ ] **Al guardar la Configuración entrando desde el menú, no vuelve atrás** (`src/screens/perfil/EditUserScreen.js`). Aparece el aviso `GO_BACK was not handled`: el menú (`SideMenu.js`, con `popTo`) reemplaza la pantalla anterior y no queda a dónde volver. Sin comprobar: si en Android el botón "Atrás" cierra la app desde las pantallas del menú.
+
 ## 2026-12-07 00:31 · PENDIENTE: probar antes de lanzar
 No se pudo probar todavía. Los tests y la compilación pasan, pero no reemplazan estas pruebas.
 
