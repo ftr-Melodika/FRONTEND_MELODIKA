@@ -51,6 +51,12 @@ export const ENDPOINTS = {
   grupoSalir: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/salir`,
   grupoMensajes: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/mensajes`,
 
+  // Denunciar y bloquear (el bloqueo vale para toda la cuenta)
+  denunciaMensaje: (id, grupoId, mensajeId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/mensajes/${mensajeId}/denuncia`,
+  denunciaPerfil: (id, otroId) => `${BASE_URL}/perfiles/${id}/denuncias/${otroId}`,
+  bloqueados: (id) => `${BASE_URL}/perfiles/${id}/bloqueados`,
+  bloqueado: (id, otroId) => `${BASE_URL}/perfiles/${id}/bloqueados/${otroId}`,
+
   // Rankings: uno por grupo, al que cada miembro entra aceptando la invitación
   rankings: (id) => `${BASE_URL}/perfiles/${id}/rankings`,
   rankingGrupo: (id, grupoId) => `${BASE_URL}/perfiles/${id}/grupos/${grupoId}/ranking`,

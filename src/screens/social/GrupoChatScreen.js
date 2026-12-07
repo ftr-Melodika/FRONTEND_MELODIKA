@@ -16,6 +16,7 @@ import { permisosEnGrupo } from '../../utils/social/grupos';
 import { MensajeChat } from '../../components/grupos/MensajeChat';
 import { PanelGrupo } from '../../components/grupos/PanelGrupo';
 import { AdministrarGrupoModal } from '../../components/grupos/administrar/AdministrarGrupoModal';
+import { DenunciarBloquearModal } from '../../components/moderacion/DenunciarBloquearModal';
 import { AuthContext } from '../../context/AuthContext';
 import { useServicioGrupos, useServicioRankings } from '../../hooks/useServicios';
 import { SIN_RANKING, esExpulsion } from '../../utils/social/mensajesChat';
@@ -47,6 +48,8 @@ export function GrupoChatScreen({ route, navigation }) {
   const [confirmandoSalida, setConfirmandoSalida] = useState(false);
   const [ranking, setRanking] = useState(SIN_RANKING);
   const [accionRanking, setAccionRanking] = useState(false);
+  // Denunciar o bloquear: { perfil, mensaje } (mensaje es null si se abrió desde un miembro)
+  const [moderando, setModerando] = useState(null);
 
   // Si el ranking falla no tiramos abajo el chat: simplemente no se muestran las acciones de ranking
   const cargarRanking = useCallback(async () => {
@@ -61,6 +64,7 @@ export function GrupoChatScreen({ route, navigation }) {
   const marcarExpulsado = useCallback(() => {
     setExpulsado(true);
     setAdministrando(null);
+    setModerando(null);
     invalidar('misGrupos');
   }, []);
 
@@ -68,7 +72,7 @@ export function GrupoChatScreen({ route, navigation }) {
   const consultando = !!grupo && !expulsado;
   const {
     mensajes, hayMasAnteriores, cargandoAnteriores, sinConexion,
-    pedirUltimos, reemplazar, traerNuevos, cargarAnteriores, enviarMensaje,
+    pedirUltimos, reemplazar, quitarDe, traerNuevos, cargarAnteriores, enviarMensaje,
   } = useMensajesGrupo({
     miId,
     grupoId,
@@ -112,6 +116,21 @@ export function GrupoChatScreen({ route, navigation }) {
     // Un corte de conexión ya lo avisa la consulta de mensajes
     onError: (e) => { if (esExpulsion(e)) marcarExpulsado(); },
   });
+
+  // Después de bloquear o desbloquear, el chat y los miembros se piden de nuevo
+  const recargarChat = async () => {
+    try {
+      reemplazar(await pedirUltimos());
+      await refrescarGrupo();
+    } catch (e) {
+      setErrorEnvio(e.message);
+    }
+  };
+
+  const alBloquear = (perfilId) => {
+    quitarDe(perfilId);
+    recargarChat();
+  };
 
   const verAnteriores = async () => {
     try {
@@ -192,6 +211,7 @@ export function GrupoChatScreen({ route, navigation }) {
       onVerRanking={verRanking}
       onAceptarRanking={aceptarRanking}
       onAbrirPerfil={abrirPerfil}
+      onModerar={(mensaje) => setModerando({ perfil: mensaje.remitente, mensaje })}
     />
   );
 
@@ -274,6 +294,7 @@ export function GrupoChatScreen({ route, navigation }) {
                 confirmandoSalida={confirmandoSalida}
                 saliendo={saliendo}
                 onAbrirPerfil={abrirPerfil}
+                onModerar={(miembro) => setModerando({ perfil: miembro, mensaje: null })}
                 onVerRanking={verRanking}
                 onAceptarRanking={aceptarRanking}
                 onInvitarRanking={invitarARanking}
@@ -285,6 +306,18 @@ export function GrupoChatScreen({ route, navigation }) {
         </View>
       </View>
       <LoadingModal visible={loading} text="Abriendo el grupo..." />
+      {moderando ? (
+        <DenunciarBloquearModal
+          miId={miId}
+          grupoId={grupoId}
+          perfil={moderando.perfil}
+          mensaje={moderando.mensaje}
+          bloqueado={!!grupo?.miembros?.some((m) => m.id === moderando.perfil.id && m.bloqueado)}
+          onCerrar={() => setModerando(null)}
+          onBloqueado={alBloquear}
+          onDesbloqueado={recargarChat}
+        />
+      ) : null}
       {administrando && permisosEnGrupo(grupo).algo ? (
         <AdministrarGrupoModal grupo={grupo} grupoId={grupoId} miId={miId} abrirAgregando={administrando === 'agregar'} onCambio={setGrupo} onCerrar={() => setAdministrando(null)} />
       ) : null}

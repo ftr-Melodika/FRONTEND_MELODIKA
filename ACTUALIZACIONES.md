@@ -2,6 +2,24 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-07 · Franja del teclado: blanca, sin pisar la isla y en los buscadores
+- Ahora es blanca y deja libres los costados donde está la isla o el notch.
+- Aparece también en "Elegí integrantes", mis grupos, canciones y país.
+- Archivos: `BarraTeclado.js`, `CampoTexto.js`, `SelectorAmigos.js`, `GruposScreen.js`, `CancionesScreen.js`, `PaisField.js`, `CLAUDE.md`.
+- [ ] Sin probar en iPhone.
+
+## 2026-12-07 · Arreglo: error al abrir la app en iPhone
+- Salía `No safe area value available`: la franja del teclado pedía los márgenes también en la pantalla de carga, que está fuera de la navegación. Archivo: `components/form/BarraTeclado.js`.
+
+## 2026-12-07 · Denunciar y bloquear
+- Se abre desde un perfil, desde un mensaje de otra persona (⋯ o mantener apretado) y desde la lista de miembros (⋯).
+- Al bloquear, sus mensajes salen del chat. En "Ajustes de cuenta" está la lista de bloqueados para desbloquear.
+- Si alguien te bloqueó, su perfil dice "Este perfil no está disponible".
+- **Necesita el backend con las rutas nuevas y la migración 018** (todavía no está en su `main`).
+- Archivos nuevos: `components/moderacion/`, `services/social/moderacionService.js`, `utils/social/moderacion.js` y su test. Cambiados: `api.js`, `useServicios.js`, `useMensajesGrupo.js`, `MensajeChat.js`, `PanelGrupo.js`, `GrupoChatScreen.js`, `PerfilPublicoScreen.js`, `AjustesCuentaScreen.js`, `package.json`, `CLAUDE.md`.
+- [ ] Sin probar en pantalla.
+- [ ] Pendiente para publicar: texto de términos de uso y política de privacidad (hoy hay una casilla sin texto) y filtro de contenido ofensivo.
+
 ## 2026-12-07 · Rama de prueba `pruebas-2026-12-07`
 - Junta los cambios de abajo para probarlos. **Antes de unirla a `main`, devolver `SERVER_URL` en `src/config/api.js`**: tiene la IP local de Fede.
 

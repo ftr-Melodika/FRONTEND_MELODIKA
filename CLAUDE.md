@@ -54,7 +54,7 @@ La app se ordena en dos niveles: primero por tipo de archivo (pantalla, componen
 | Carpeta | Qué contiene | Subcarpetas |
 | --- | --- | --- |
 | `src/screens/` | Una pantalla por archivo (`XxxScreen.js`). Solo arman la vista y usan hooks. | `aprender/`, `ayuda/`, `cuenta/`, `perfil/`, `social/` |
-| `src/components/` | Piezas reutilizables. No hay archivos sueltos en la raíz. | `ui/` (piezas generales), `form/` (con `campos/`), `menu/`, `microfono/`, `perfil/`, `leccion/` (con `pasos/`, `practica/`, `mastil/`), `grupos/` (con `administrar/`), `home/`, `canciones/`, `afinador/`, `ranking/`, `icono/` |
+| `src/components/` | Piezas reutilizables. No hay archivos sueltos en la raíz. | `ui/` (piezas generales), `form/` (con `campos/`), `menu/`, `microfono/`, `perfil/`, `leccion/` (con `pasos/`, `practica/`, `mastil/`), `grupos/` (con `administrar/`), `moderacion/`, `home/`, `canciones/`, `afinador/`, `ranking/`, `icono/` |
 | `src/hooks/` | Lógica con estado. Sueltos, los de datos y generales (`useConsultas`, `useServicios`, `useZurdo`…). | `microfono/` (todo lo que escucha), `social/` (chat, grupos, invitaciones), `ui/` (teclado, márgenes, desplegables) |
 | `src/services/` | Llamadas al backend, una por módulo. | `aprender/`, `cuenta/`, `social/` |
 | `src/utils/` | Lógica pura sin React, cada una con su test al lado. Sueltas, las generales. | `musica/`, `leccion/`, `social/` |
@@ -110,7 +110,7 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 - Reusar los colores que ya usa la app (`#4c52d9` violeta principal, `#b28cff`, `#a3fba3`, `#ffb3bd`, `#ffd35c`) en vez de inventar nuevos.
 - Fuente de títulos: siempre `FUENTE_TITULO` de `src/theme/fuentes.js`. Nunca `'serif'` directo: en iOS la app se cae.
 - Los textos de la app van en español rioplatense con voseo ("Revisá tu conexión", "Tocá el acorde").
-- Teclado: en iPhone, mientras se escribe, se ve lo escrito arriba del teclado y se puede cerrar con "Listo". Los campos nuevos usan `InputField` o `CampoTexto` (no `TextInput` directo), y cada `Modal` con campos suma `<BarraTeclado />` (las pantallas ya la tienen por `Background`). Los buscadores van con `sinBarra`.
+- Teclado: en iPhone, mientras se escribe, se ve lo escrito arriba del teclado y se puede cerrar con "Listo". Los campos nuevos usan `InputField` o `CampoTexto` (no `TextInput` directo), y cada `Modal` con campos suma `<BarraTeclado />` (las pantallas ya la tienen por `Background`). Vale también para los buscadores.
 
 ## 10. Configuración y seguridad
 - `SERVER_URL` en `src/config/api.js` es la IP o el ngrok de cada uno. No cambiarlo salvo que se pida, y nunca commitear la IP personal de alguien en lugar de la de otro.

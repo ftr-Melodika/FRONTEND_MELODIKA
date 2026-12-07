@@ -3,8 +3,9 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
 import { SIN_RANKING, SOLICITUD_ENVIADA, USUARIO_ELIMINADO, MENSAJE_ELIMINADO, horaDe } from '../../utils/social/mensajesChat';
+import { sePuedeModerar } from '../../utils/social/moderacion';
 
-export function MensajeChat({ mensaje, ranking, accionRanking, onVerRanking, onAceptarRanking, onAbrirPerfil }) {
+export function MensajeChat({ mensaje, ranking, accionRanking, onVerRanking, onAceptarRanking, onAbrirPerfil, onModerar }) {
   // Va primero: de quien se eliminó no queda ni el texto ni la invitación al ranking
   if (mensaje.eliminado) {
     return (
@@ -39,16 +40,30 @@ export function MensajeChat({ mensaje, ranking, accionRanking, onVerRanking, onA
     );
   }
   const nombre = mensaje.remitente?.nombre || USUARIO_ELIMINADO;
+  const moderable = sePuedeModerar(mensaje);
   return (
-    <View style={[styles.burbuja, mensaje.esMio ? styles.burbujaMia : styles.burbujaOtro]}>
+    <TouchableOpacity
+      style={[styles.burbuja, mensaje.esMio ? styles.burbujaMia : styles.burbujaOtro]}
+      disabled={!moderable}
+      onLongPress={() => onModerar(mensaje)}
+      activeOpacity={0.9}
+      accessible={false}
+    >
       {!mensaje.esMio && (
-        <TouchableOpacity disabled={!mensaje.remitente} onPress={() => onAbrirPerfil(mensaje.remitente.id)}>
-          <Text style={styles.remitente} numberOfLines={1}>{nombre}</Text>
-        </TouchableOpacity>
+        <View style={styles.cabecera}>
+          <TouchableOpacity style={styles.autor} disabled={!mensaje.remitente} onPress={() => onAbrirPerfil(mensaje.remitente.id)}>
+            <Text style={styles.remitente} numberOfLines={1}>{nombre}</Text>
+          </TouchableOpacity>
+          {moderable && (
+            <TouchableOpacity onPress={() => onModerar(mensaje)} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Denunciar o bloquear a ${nombre}`}>
+              <Text style={styles.opciones}>⋯</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       )}
       <Text style={styles.contenido}>{mensaje.contenido}</Text>
       <Text style={styles.hora}>{horaDe(mensaje.createdAt)}</Text>
-    </View>
+    </TouchableOpacity>
   );
 }
 
@@ -57,6 +72,9 @@ const styles = StyleSheet.create({
   burbujaMia: { alignSelf: 'flex-end', backgroundColor: 'rgba(178,140,255,0.45)' },
   burbujaOtro: { alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.12)' },
   remitente: { color: '#a3fba3', fontSize: 12, fontWeight: 'bold', marginBottom: 2 },
+  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  autor: { flexShrink: 1 },
+  opciones: { color: 'rgba(255,255,255,0.75)', fontSize: 18, fontWeight: 'bold', paddingHorizontal: 4 },
   contenido: { color: '#fff', fontSize: 15, lineHeight: 20 },
   eliminado: { color: 'rgba(255,255,255,0.6)', fontSize: 15, lineHeight: 20, fontStyle: 'italic' },
   hora: { color: 'rgba(255,255,255,0.6)', fontSize: 10, alignSelf: 'flex-end', marginTop: 2 },

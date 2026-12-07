@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { useServicioGrupos } from '../useServicios';
 import { combinar, esExpulsion } from '../../utils/social/mensajesChat';
+import { quitarMensajesDe } from '../../utils/social/moderacion';
 
 const INTERVALO_MS = 5000;
 
@@ -32,6 +33,12 @@ export function useMensajesGrupo({ miId, grupoId, activo, onExpulsion, onInvitac
     setMensajes(ultimos);
     setHayMasAnteriores(hayMas);
     setSinConexion(false);
+  }, []);
+
+  // Al bloquear a alguien: sus mensajes se van ya, y lo que se había pedido antes se descarta
+  const quitarDe = useCallback((perfilId) => {
+    versionRef.current += 1;
+    setMensajes((actuales) => quitarMensajesDe(actuales, perfilId));
   }, []);
 
   // Devuelve lo que se agregó (vacío si mientras tanto se reemplazó la lista)
@@ -90,6 +97,6 @@ export function useMensajesGrupo({ miId, grupoId, activo, onExpulsion, onInvitac
 
   return {
     mensajes, hayMasAnteriores, cargandoAnteriores, sinConexion,
-    pedirUltimos, reemplazar, traerNuevos, cargarAnteriores, enviarMensaje,
+    pedirUltimos, reemplazar, quitarDe, traerNuevos, cargarAnteriores, enviarMensaje,
   };
 }

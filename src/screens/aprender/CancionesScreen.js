@@ -5,12 +5,13 @@
 // subtítulo por grupo: favoritas, fáciles, intermedias y difíciles. Cada canción muestra sus estrellas.
 // Las canciones vienen del backend.
 import { useContext, useMemo, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from '../../components/ui/Background';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Button } from '../../components/ui/Button';
 import { ListaSkeleton } from '../../components/ui/Skeleton';
+import { CampoTexto } from '../../components/form/CampoTexto';
 import { TarjetaCancion } from '../../components/canciones/TarjetaCancion';
 import { AuthContext } from '../../context/AuthContext';
 import { useCanciones, useActualizarAlEnfocar, useEstrellasCanciones, useFavoritasCanciones, mensajeError } from '../../hooks/useConsultas';
@@ -130,7 +131,7 @@ export function CancionesScreen({ navigation }) {
         {/* La fila de opciones flota debajo de la barra: así no corre la lista de canciones */}
         <View style={styles.zonaFiltros} onLayout={(e) => setBajoFiltros(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
           <View style={styles.barra}>
-            <TextInput
+            <CampoTexto
               style={styles.buscador}
               value={busqueda}
               onChangeText={setBusqueda}

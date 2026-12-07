@@ -1,5 +1,6 @@
 // Archivo: src/screens/cuenta/AjustesCuentaScreen.js
-// Ajustes de la cuenta (no del perfil): el correo con el que se entró y la zona para eliminarla.
+// Ajustes de la cuenta (no del perfil): el correo con el que se entró, las personas bloqueadas y la zona para
+// eliminarla.
 import { useState, useContext } from 'react';
 import { View, Text, StyleSheet, Alert, Dimensions, TouchableOpacity } from 'react-native';
 import { Icono } from '../../components/icono/Icono';
@@ -7,6 +8,7 @@ import { Background } from '../../components/ui/Background';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';
+import { PerfilesBloqueados } from '../../components/moderacion/PerfilesBloqueados';
 import { AuthContext } from '../../context/AuthContext';
 import { FormScroll } from '../../components/form/FormScroll';
 import { REQUISITOS_PASSWORD, passwordValida } from '../../utils/password';
@@ -15,7 +17,8 @@ import { useServicioAuth } from '../../hooks/useServicios';
 
 export function AjustesCuentaScreen() {
   const authService = useServicioAuth();
-  const { userData: cuenta, logout } = useContext(AuthContext);
+  const { userData: cuenta, perfil, logout } = useContext(AuthContext);
+  const [abiertoBloqueados, setAbiertoBloqueados] = useState(false);
   const cardWidth = Math.round(Dimensions.get('window').width * 0.94);
 
   const [confirmando, setConfirmando] = useState(false);
@@ -109,6 +112,26 @@ export function AjustesCuentaScreen() {
                   <InputField placeholder="Repetir contraseña nueva" secureTextEntry value={passRepetida} onChangeText={setPassRepetida} />
                   <Text style={styles.ayuda}>{REQUISITOS_PASSWORD}</Text>
                   <Button title="Guardar contraseña" onPress={cambiarPassword} loading={cambiando} />
+                </View>
+              )}
+            </>
+          )}
+
+          {!!perfil?.id && (
+            <>
+              <TouchableOpacity
+                style={styles.desplegable}
+                onPress={() => setAbiertoBloqueados((v) => !v)}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: abiertoBloqueados }}
+              >
+                <Text style={styles.desplegableTitulo}>Personas bloqueadas</Text>
+                <Icono nombre={abiertoBloqueados ? 'arriba' : 'abajo'} tamano={20} />
+              </TouchableOpacity>
+              {abiertoBloqueados && (
+                <View style={styles.desplegableContenido}>
+                  <PerfilesBloqueados miId={perfil.id} />
                 </View>
               )}
             </>

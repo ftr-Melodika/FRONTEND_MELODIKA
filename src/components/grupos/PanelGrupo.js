@@ -14,7 +14,7 @@ const PESTANAS = [
 
 export function PanelGrupo({
   grupo, miId, ranking, accionRanking, confirmandoSalida, saliendo,
-  onAbrirPerfil, onAdministrar, onAgregarAmigos, onVerRanking, onAceptarRanking, onInvitarRanking, onPedirSalir, onConfirmarSalir,
+  onAbrirPerfil, onAdministrar, onAgregarAmigos, onModerar, onVerRanking, onAceptarRanking, onInvitarRanking, onPedirSalir, onConfirmarSalir,
 }) {
   const [pestana, setPestana] = useState('miembros');
   const permisos = permisosEnGrupo(grupo);
@@ -56,12 +56,19 @@ export function PanelGrupo({
               ) : null
             }
             renderItem={({ item }) => (
-              <TouchableOpacity style={styles.miembro} onPress={() => onAbrirPerfil(item.id)} activeOpacity={0.7}>
-                <Text style={styles.miembroNombre} numberOfLines={1}>
-                  {item.nombre}{item.id === miId ? ' (vos)' : ''}{esAdmin(item) ? <Text style={styles.admin}>  Admin</Text> : null}
-                </Text>
-                <Text style={styles.miembroUsuario} numberOfLines={1}>@{item.username}</Text>
-              </TouchableOpacity>
+              <View style={styles.miembro}>
+                <TouchableOpacity style={styles.flex} onPress={() => onAbrirPerfil(item.id)} activeOpacity={0.7}>
+                  <Text style={styles.miembroNombre} numberOfLines={1}>
+                    {item.nombre}{item.id === miId ? ' (vos)' : ''}{esAdmin(item) ? <Text style={styles.admin}>  Admin</Text> : null}
+                  </Text>
+                  <Text style={styles.miembroUsuario} numberOfLines={1}>@{item.username}{item.bloqueado ? ' · Bloqueado' : ''}</Text>
+                </TouchableOpacity>
+                {item.id !== miId && (
+                  <TouchableOpacity onPress={() => onModerar(item)} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Denunciar o bloquear a ${item.nombre}`}>
+                    <Text style={styles.opciones}>⋯</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
             )}
           />
           {permisos.algo ? (
@@ -134,7 +141,8 @@ const styles = StyleSheet.create({
   puestoXp: { color: '#a3fba3', fontSize: 12, fontWeight: 'bold' },
   columnaMiembros: { width: '30%', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, padding: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   miembrosTitulo: { color: '#fff', fontSize: 14, fontWeight: 'bold', marginBottom: 8 },
-  miembro: { paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
+  opciones: { color: 'rgba(255,255,255,0.75)', fontSize: 18, fontWeight: 'bold', paddingHorizontal: 4 },
+  miembro: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
   miembroNombre: { color: '#fff', fontSize: 13, fontWeight: '600' },
   admin: { color: '#ffd35c', fontSize: 11, fontWeight: 'bold' },
   miembroUsuario: { color: 'rgba(255,255,255,0.6)', fontSize: 12 },
