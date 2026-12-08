@@ -33,10 +33,12 @@ export function PermisoMicrofonoProvider({ children }) {
   const [midiendo, setMidiendo] = useState(false);
   // true desde que se abre la ventana hasta que terminó de cerrarse
   const [ventanaOcupada, setVentanaOcupada] = useState(false);
-  // La ventana abierta es la de la primera vez que se abre la app
+  // La ventana abierta es la de la primera vez que se pregunta
   const esPrimerPedido = useRef(false);
   // La ventana mandó a los Ajustes: si al volver el permiso está dado, se mide
   const esperandoAjustes = useRef(false);
+  // Hay que abrir la medición apenas se termine de cerrar lo que haya abierto
+  const [porMedir, setPorMedir] = useState(false);
 
   const empezarMedicion = useCallback(() => {
     setMidiendo(true);
@@ -48,10 +50,22 @@ export function PermisoMicrofonoProvider({ children }) {
     setPermiso(actual);
     if (actual.granted && esperandoAjustes.current) {
       esperandoAjustes.current = false;
-      empezarMedicion();
+      // Desde ya nadie más usa el micrófono y se cierran las ventanas que lo esperaban; la de medir
+      // se abre después, porque dos a la vez no se ven bien en iPhone
+      setMidiendo(true);
+      setPorMedir(true);
     }
     return actual;
-  }, [empezarMedicion]);
+  }, []);
+
+  useEffect(() => {
+    if (!porMedir) return undefined;
+    const espera = setTimeout(() => {
+      setPorMedir(false);
+      setMostrarVentana(true);
+    }, MS_CIERRE_VENTANA);
+    return () => clearTimeout(espera);
+  }, [porMedir]);
 
   // Al abrir la app y al volver de los Ajustes del celular
   useEffect(() => {
@@ -63,7 +77,10 @@ export function PermisoMicrofonoProvider({ children }) {
         return;
       }
       volverAPrimerPlano();
-      revisar();
+      // Si volvió de los Ajustes sin dar el permiso, ya no se mide: aparecería más tarde, en cualquier pantalla
+      revisar().finally(() => {
+        esperandoAjustes.current = false;
+      });
     });
     return () => suscripcion.remove();
   }, [revisar]);
@@ -150,7 +167,7 @@ export function PermisoMicrofonoProvider({ children }) {
     pedirSiFalta,
     pedirPrimeraVez,
     // Incluye el render en el que recién se pide abrirla, para que nada se abra a la vez
-    ventanaOcupada: mostrarVentana || ventanaOcupada,
+    ventanaOcupada: mostrarVentana || ventanaOcupada || porMedir,
   };
 
   return (

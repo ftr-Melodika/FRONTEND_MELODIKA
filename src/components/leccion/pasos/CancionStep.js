@@ -16,9 +16,10 @@ import { opcionesConEscalon } from '../../../utils/musica/riff';
 // (siempre se empieza a velocidad original), pero la clase solo se aprueba a velocidad original.
 export function CancionStep({ cancionId, fase, bpm, rasgueo, escalon, vueltas, onBack, onFinish, finishing }) {
   const consulta = useCancion(cancionId);
-  // La canción se fija apenas termina de actualizarse: una respuesta posterior no cambia el ejercicio a mitad
+  // La canción se fija con la primera que haya (aunque sea la guardada): una respuesta posterior no
+  // cambia el ejercicio a mitad; lo nuevo se ve la próxima vez
   const [fijada, setFijada] = useState(null);
-  if (consulta.data && !consulta.isFetching && fijada?.cancionId !== cancionId) {
+  if (consulta.data && fijada?.cancionId !== cancionId) {
     setFijada({ cancionId, datos: consulta.data });
   }
   const cancionBase = fijada?.cancionId === cancionId ? fijada.datos : consulta.data;
