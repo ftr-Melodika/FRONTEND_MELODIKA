@@ -1,7 +1,7 @@
 // Pruebas de la lógica del chat de grupos. Ejecutar con: npm test
 import test from 'node:test';
 import assert from 'node:assert';
-import { combinar, unirOrdenado, horaDe, SIN_RANKING, traerPosteriores, textoTrasEnviar, hayInvitacionARanking } from './mensajesChat.js';
+import { combinar, unirOrdenado, horaDe, SIN_RANKING, traerPosteriores, textoTrasEnviar, hayInvitacionARanking, vistaPrevia } from './mensajesChat.js';
 
 test('combinar: no repite mensajes con el mismo id y conserva el orden', () => {
   const resultado = combinar([{ id: 'a' }, { id: 'b' }], [{ id: 'b' }, { id: 'c' }]);
@@ -84,4 +84,15 @@ test('textoTrasEnviar: quita lo enviado y deja lo que se escribió después', ()
 test('hayInvitacionARanking', () => {
   assert.strictEqual(hayInvitacionARanking([{ tipo: 'texto' }, { tipo: 'invitacion_ranking' }]), true);
   assert.strictEqual(hayInvitacionARanking([{ tipo: 'texto' }]), false);
+});
+
+test('vistaPrevia: nombre y texto del último mensaje', () => {
+  assert.strictEqual(vistaPrevia({ remitenteNombre: 'Ana', contenido: 'Hola' }), 'Ana: Hola');
+  assert.strictEqual(vistaPrevia({ contenido: 'Hola' }), 'Usuario: Hola');
+  assert.strictEqual(vistaPrevia(null), 'Todavía no hay mensajes');
+});
+
+test('vistaPrevia: un mensaje eliminado no muestra autor ni texto', () => {
+  const ultimo = { eliminado: true, remitenteNombre: null, contenido: '' };
+  assert.strictEqual(vistaPrevia(ultimo), 'Usuario eliminado: Mensaje eliminado');
 });

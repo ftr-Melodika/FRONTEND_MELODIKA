@@ -1,5 +1,5 @@
 // Archivo: src/utils/social/mensajesChat.js
-// Lógica pura del chat de grupos (sin React): unir listas de mensajes y mostrar la hora.
+// Lógica pura del chat de grupos (sin React): unir listas de mensajes, textos y la hora.
 
 export const SOLICITUD_ENVIADA = 'Solicitud enviada. Falta que la acepte quien creó el ranking.';
 
@@ -46,6 +46,18 @@ export const hayInvitacionARanking = (mensajes) => mensajes.some((m) => m.tipo =
 // se quita lo ya enviado. Si no, lo que hay es un mensaje nuevo y queda entero.
 export function textoTrasEnviar(actual, enviado, siguioDesdeLoEnviado) {
   return siguioDesdeLoEnviado ? actual.slice(enviado.length).trimStart() : actual;
+}
+
+// Lo que se muestra en el lugar de un mensaje de quien eliminó su cuenta o su perfil. El backend
+// conserva el mensaje (eliminado: true) pero sin autor ni texto.
+export const USUARIO_ELIMINADO = 'Usuario eliminado';
+export const MENSAJE_ELIMINADO = 'Mensaje eliminado';
+
+// El renglón del último mensaje en la lista de grupos
+export function vistaPrevia(ultimoMensaje) {
+  if (!ultimoMensaje) return 'Todavía no hay mensajes';
+  if (ultimoMensaje.eliminado) return `${USUARIO_ELIMINADO}: ${MENSAJE_ELIMINADO}`;
+  return `${ultimoMensaje.remitenteNombre || 'Usuario'}: ${ultimoMensaje.contenido}`;
 }
 
 // "09:05" a partir de una fecha; texto vacío si la fecha no sirve

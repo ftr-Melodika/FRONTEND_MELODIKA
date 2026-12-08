@@ -2,6 +2,70 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-07 · Franja del teclado: blanca, sin pisar la isla y en los buscadores
+- Ahora es blanca y deja libres los costados donde está la isla o el notch.
+- Aparece también en "Elegí integrantes", mis grupos, canciones y país.
+- Archivos: `BarraTeclado.js`, `CampoTexto.js`, `SelectorAmigos.js`, `GruposScreen.js`, `CancionesScreen.js`, `PaisField.js`, `CLAUDE.md`.
+- [ ] Sin probar en iPhone.
+
+## 2026-12-07 · Arreglo: error al abrir la app en iPhone
+- Salía `No safe area value available`: la franja del teclado pedía los márgenes también en la pantalla de carga, que está fuera de la navegación. Archivo: `components/form/BarraTeclado.js`.
+
+## 2026-12-07 · Denunciar y bloquear
+- Se abre desde un perfil, desde un mensaje de otra persona (⋯ o mantener apretado) y desde la lista de miembros (⋯).
+- Al bloquear, sus mensajes salen del chat. En "Ajustes de cuenta" está la lista de bloqueados para desbloquear.
+- Si alguien te bloqueó, su perfil dice "Este perfil no está disponible".
+- **Necesita el backend con las rutas nuevas y la migración 018** (ya están en su `main`).
+- Archivos nuevos: `components/moderacion/`, `services/social/moderacionService.js`, `utils/social/moderacion.js` y su test. Cambiados: `api.js`, `useServicios.js`, `useMensajesGrupo.js`, `MensajeChat.js`, `PanelGrupo.js`, `GrupoChatScreen.js`, `PerfilPublicoScreen.js`, `AjustesCuentaScreen.js`, `package.json`, `CLAUDE.md`.
+- [ ] Sin probar en pantalla.
+- [ ] Pendiente para publicar: texto de términos de uso y política de privacidad (hoy hay una casilla sin texto) y filtro de contenido ofensivo.
+
+## 2026-12-07 · Botón "Agregar amigos" en el chat de grupo
+- En la pestaña "Miembros" hay un botón que abre directo la lista de amigos, para admins o quien tenga permiso de agregar. Antes había que entrar por "Administrar grupo".
+- Con 50 integrantes se ve apagado y dice "Grupo completo (50)". El backend va a responder 409 si no entran todos; la app ya muestra ese mensaje.
+- Archivos: `PanelGrupo.js`, `AdministrarGrupoModal.js`, `GrupoChatScreen.js`, `utils/social/grupos.js` y su test.
+- [ ] Sin probar en pantalla.
+
+## 2026-12-07 · Teclado del iPhone: ver lo que se escribe y cerrarlo
+- En los formularios aparece arriba del teclado una franja con lo escrito (las contraseñas como puntos) y el botón "Listo". Incluye crear y editar grupo, feedback, errores, contacto, acceso, registro, perfil y ranking.
+- En el chat de grupo hay un botón "Listo" junto a "Enviar" mientras el teclado está abierto.
+- Los buscadores no cambian. Android y web tampoco.
+- No se usa `InputAccessoryView` porque React Native 0.88 lo marca para eliminar.
+- Archivos nuevos: `components/form/BarraTeclado.js`, `components/form/CampoTexto.js`, `utils/campoActivo.js` y su test. Cambiados: `Background.js`, `FormScroll.js`, `InputField.js`, `MensajeForm.js`, `CrearGrupo.js`, `SelectorAmigos.js`, `DatosGrupo.js`, `AdministrarGrupoModal.js`, `EditarRankingModal.js`, `GruposScreen.js`, `GrupoChatScreen.js`, `package.json` y `CLAUDE.md`.
+- [ ] Sin probar en iPhone.
+
+## 2026-12-07 · Arreglada la navegación para volver
+- El ranking del grupo tiene botón "Volver" (`src/screens/social/RankingGrupoScreen.js`).
+- Al guardar la Configuración, si no hay pantalla anterior se va a Cursos (`src/screens/perfil/EditUserScreen.js`).
+- [ ] Sin probar en pantalla: los dos arreglos, y el ancho del encabezado del ranking en iPhone y pantallas angostas.
+- [ ] Sin comprobar: si en Android el botón "Atrás" cierra la app desde las pantallas del menú.
+
+## 2026-12-07 00:31 · PENDIENTE: probar antes de lanzar
+No se pudo probar todavía. Los tests y la compilación pasan, pero no reemplazan estas pruebas.
+
+**Con dos celulares y dos cuentas de prueba (A y B), en el mismo grupo**
+- [ ] A y B se mandan mensajes: llegan solos, sin repetirse, y "Ver mensajes anteriores" trae los viejos.
+- [ ] B escribe el último mensaje, A deja el chat abierto y B elimina su perfil: en A no aparece "Sin conexión" y puede seguir enviando.
+- [ ] A sale del chat y vuelve: donde escribió B dice "Usuario eliminado / Mensaje eliminado".
+- [ ] Si el de B era el último mensaje, la lista de grupos dice "Usuario eliminado: Mensaje eliminado".
+- [ ] Repetir eliminando la cuenta de B.
+
+**Con una guitarra**
+- [ ] Práctica, ritmo, afinador y tocar una canción reconocen bien notas, acordes y golpes.
+
+Las cuentas y perfiles que se eliminan no se recuperan: usar solo cuentas de prueba.
+
+## 2026-12-06 · Borrar el último perfil ya no deja la pantalla sin salida
+- Si se borra el único perfil desde "Administrar perfiles", la pantalla sale del modo edición y vuelve a mostrar el botón para agregar uno. Antes solo quedaba "Cerrar sesión".
+- Archivo: `src/screens/perfil/SelectUserScreen.js`.
+
+## 2026-12-06 · Mensajes de quien elimina su cuenta o perfil
+- En el chat de grupo se muestra "Usuario eliminado · Mensaje eliminado" en lugar del mensaje, y lo mismo en la lista de grupos. **Necesita que el backend conserve el mensaje y mande `eliminado: true`.**
+- Los avisos de eliminar cuenta y perfil explican qué se borra y que no se puede deshacer.
+- Al volver al chat se reemplaza la lista por lo último del servidor (los mensajes anteriores se vuelven a pedir).
+- La lógica de mensajes salió de la pantalla a `hooks/social/useMensajesGrupo.js`; `useGrupoAlDia` y `useInvitacionLink` se mudaron a `hooks/social/`.
+- Archivos: `MensajeChat.js`, `GrupoChatScreen.js`, `GruposScreen.js`, `AjustesCuentaScreen.js`, `EditUserScreen.js`, `utils/social/mensajesChat.js` y su test.
+
 ## 2026-12-06 · Archivos ordenados en subcarpetas (sin cambios visibles)
 - 132 archivos se movieron a subcarpetas por tema. La app hace lo mismo que antes.
 - `components/`: ya no hay archivos sueltos (`ui/`, `form/campos/`, `menu/`, `microfono/`, `perfil/`, `leccion/pasos|practica|mastil/`, `grupos/administrar/`).

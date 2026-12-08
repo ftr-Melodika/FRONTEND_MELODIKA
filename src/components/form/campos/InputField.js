@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { View, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Icono } from '../../icono/Icono';
-import { avisarFoco } from '../FormScroll';
+import { CampoTexto } from '../CampoTexto';
 
 // Si es de contraseña (secureTextEntry) trae el ojito para verla u ocultarla
 export function InputField({ placeholder, secureTextEntry, value, onChangeText, style, ...rest }) {
   const [visible, setVisible] = useState(false);
   const input = (
-    <TextInput
+    <CampoTexto
       style={[styles.input, secureTextEntry && styles.inputConOjo, style]}
       placeholder={placeholder}
       placeholderTextColor="rgba(255, 255, 255, 0.7)"
@@ -17,7 +17,6 @@ export function InputField({ placeholder, secureTextEntry, value, onChangeText, 
       autoCapitalize="none"
       autoCorrect={false}
       {...rest}
-      onFocus={(e) => { avisarFoco(); rest.onFocus?.(e); }}
     />
   );
   if (!secureTextEntry) return input;

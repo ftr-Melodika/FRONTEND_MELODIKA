@@ -2,6 +2,7 @@
 // Una tarjeta sobre la pantalla oscurecida. Se monta solo mientras está abierta.
 import { Modal, Pressable, View, Text, StyleSheet } from 'react-native';
 import { Button } from './Button';
+import { BarraTeclado } from '../form/BarraTeclado';
 import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { COLORES } from '../../theme/colores';
@@ -21,6 +22,7 @@ export function ModalTarjeta({ onCerrar, cerrarAlTocarAfuera = false, style, chi
           <View style={tarjeta} accessibilityViewIsModal>{children}</View>
         </View>
       )}
+      <BarraTeclado />
     </Modal>
   );
 }

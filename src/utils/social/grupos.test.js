@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { amigosParaAgregar, cambiosDelGrupo, permisosEnGrupo, sePuedeGestionar } from './grupos.js';
+import { amigosParaAgregar, cambiosDelGrupo, grupoLleno, permisosEnGrupo, sePuedeGestionar } from './grupos.js';
+
+test('grupoLleno: desde 50 integrantes', () => {
+  assert.strictEqual(grupoLleno({ totalMiembros: 49 }), false);
+  assert.strictEqual(grupoLleno({ totalMiembros: 50 }), true);
+  assert.strictEqual(grupoLleno({}), false);
+});
 
 test('cambiosDelGrupo: solo lo que cambió, y la descripción se puede borrar', () => {
   const grupo = { nombre: 'Fogón', descripcion: 'Viernes' };

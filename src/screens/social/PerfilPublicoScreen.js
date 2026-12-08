@@ -12,6 +12,7 @@ import { EstadoError } from '../../components/ui/EstadoError';
 import { LoadingModal } from '../../components/ui/LoadingModal';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
+import { DenunciarBloquearModal } from '../../components/moderacion/DenunciarBloquearModal';
 import { AuthContext } from '../../context/AuthContext';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAmistades } from '../../hooks/useServicios';
@@ -37,14 +38,17 @@ export function PerfilPublicoScreen({ route, navigation }) {
 
   const { ocupado: procesando, error: errorAccion, ejecutar } = useAccion();
   const [confirmando, setConfirmando] = useState(false);
+  const [moderando, setModerando] = useState(false);
 
   const miId = miPerfil?.id;
 
   // Con caché: si ya se vio, aparece al instante y se actualiza al entrar
   const consulta = usePerfilSocial(miId, otroId);
   useActualizarAlEnfocar(consulta);
-  const datos = consulta.data ?? null;
-  const error = mensajeError(consulta);
+  // 404: no existe o esa persona te bloqueó (no se dice cuál). Lo que había guardado ya no se muestra.
+  const noDisponible = consulta.error?.status === 404;
+  const datos = noDisponible ? null : consulta.data ?? null;
+  const error = noDisponible ? 'Este perfil no está disponible.' : mensajeError(consulta);
 
   // Hace la acción y vuelve a pedir el perfil: al aceptar, por ejemplo, ya se ven las estadísticas
   const hacer = (accion) => {
@@ -55,6 +59,9 @@ export function PerfilPublicoScreen({ route, navigation }) {
     });
   };
 
+  // Después de bloquear o desbloquear cambia la relación
+  const recargarPerfil = () => hacer(async () => {});
+
   const amistadId = datos?.relacion?.amistadId;
   const agregarAmigo = () => hacer(() => amistadesService.enviarSolicitud(miId, otroId));
   const responder = (accion) => hacer(() => amistadesService.responderSolicitud(miId, amistadId, accion));
@@ -64,6 +71,7 @@ export function PerfilPublicoScreen({ route, navigation }) {
     if (datos.esPropio) {
       return <Button title="Editar mi perfil" variant="secondary" onPress={() => navigation.navigate('EditUser', { perfilAEditar: miPerfil })} />;
     }
+    if (datos.bloqueado) return <Text style={styles.bloqueado}>Bloqueaste a esta persona.</Text>;
     switch (datos.relacion?.estado) {
       case 'amigos':
         return (
@@ -121,7 +129,12 @@ export function PerfilPublicoScreen({ route, navigation }) {
               <TextoConIcono nombre={datos.esPublico ? 'globo' : 'candado'} tamano={15} centrado style={styles.detalle}>
                 {datos.esPublico ? 'Perfil público' : 'Perfil privado'}  •  {datos.totalAmigos ?? 0} {datos.totalAmigos === 1 ? 'amigo' : 'amigos'}
               </TextoConIcono>
-              <View style={styles.acciones}>{renderAcciones()}</View>
+              <View style={styles.acciones}>
+                {renderAcciones()}
+                {!datos.esPropio && (
+                  <Button title={datos.bloqueado ? 'Desbloquear o denunciar' : 'Denunciar o bloquear'} variant="link" onPress={() => setModerando(true)} />
+                )}
+              </View>
               {!!errorAccion && <Text style={styles.error}>{errorAccion}</Text>}
             </ScrollView>
 
@@ -161,6 +174,17 @@ export function PerfilPublicoScreen({ route, navigation }) {
           </View>
         )}
       </View>
+      {moderando && !!datos && (
+        <DenunciarBloquearModal
+          miId={miId}
+          perfil={{ id: otroId, nombre: datos.nombre, username: datos.username }}
+          mensaje={null}
+          bloqueado={datos.bloqueado}
+          onCerrar={() => setModerando(false)}
+          onBloqueado={recargarPerfil}
+          onDesbloqueado={recargarPerfil}
+        />
+      )}
       <LoadingModal visible={consulta.isLoading} text="Cargando perfil..." />
     </Background>
   );
@@ -175,6 +199,7 @@ const styles = StyleSheet.create({
   nombre: { color: '#fff', fontSize: 20, fontFamily: FUENTE_TITULO, fontWeight: 'bold', marginTop: 10, textAlign: 'center' },
   detalle: { color: 'rgba(255,255,255,0.75)', fontSize: 13, marginTop: 4, textAlign: 'center' },
   acciones: { width: '100%', marginTop: 10 },
+  bloqueado: { color: COLORES.rosa, fontSize: 14, fontWeight: 'bold', textAlign: 'center' },
   estado: { color: COLORES.verde, fontSize: 14, fontWeight: 'bold', textAlign: 'center', marginBottom: 2 },
   columnaStats: { flex: 1.6 },
   statsContenido: { flexGrow: 1, paddingBottom: 10 },

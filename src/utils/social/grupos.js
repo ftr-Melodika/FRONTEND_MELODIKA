@@ -3,6 +3,9 @@
 export const MINIMO_NOMBRE_GRUPO = 3;
 export const MAXIMO_NOMBRE_GRUPO = 50;
 export const MAXIMO_DESCRIPCION_GRUPO = 200;
+export const MAXIMO_INTEGRANTES_GRUPO = 50; // El backend rechaza (409) lo que pase de este total
+
+export const grupoLleno = (grupo) => (grupo?.totalMiembros ?? 0) >= MAXIMO_INTEGRANTES_GRUPO;
 
 export const esAdmin = (miembro) => miembro?.rol === 'admin';
 

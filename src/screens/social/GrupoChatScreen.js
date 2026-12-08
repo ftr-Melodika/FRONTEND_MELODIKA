@@ -17,6 +17,7 @@ import { CajaMensaje } from '../../components/grupos/CajaMensaje';
 import { ListaMensajes } from '../../components/grupos/ListaMensajes';
 import { PanelGrupo } from '../../components/grupos/PanelGrupo';
 import { AdministrarGrupoModal } from '../../components/grupos/administrar/AdministrarGrupoModal';
+import { DenunciarBloquearModal } from '../../components/moderacion/DenunciarBloquearModal';
 import { AuthContext } from '../../context/AuthContext';
 import { useServicioGrupos } from '../../hooks/useServicios';
 import { useChatGrupo } from '../../hooks/social/useChatGrupo';
@@ -32,11 +33,14 @@ export function GrupoChatScreen({ route, navigation }) {
   const miId = perfil?.id;
   const { grupoId, nombre: nombreInicial } = route.params;
 
-  const [administrando, setAdministrando] = useState(false);
+  // null: cerrada. 'inicio' o 'agregar' (directo al selector de amigos)
+  const [administrando, setAdministrando] = useState(null);
+  // Denunciar o bloquear: { perfil, mensaje } (mensaje es null si se abrió desde un miembro)
+  const [moderando, setModerando] = useState(null);
   const [confirmandoSalida, setConfirmandoSalida] = useState(false);
 
   const { ranking, errorRanking, recargarRanking } = useRankingDelChat(miId, grupoId);
-  const chat = useChatGrupo(miId, grupoId, { pausarDetalle: administrando, onInvitacionNueva: recargarRanking });
+  const chat = useChatGrupo(miId, grupoId, { pausarDetalle: !!administrando, onInvitacionNueva: recargarRanking });
   const { grupo, loading, error, expulsado, setErrorAccion } = chat;
   const { accionRanking, invitarARanking, aceptarRanking } = useAccionesRanking(miId, grupoId, {
     recargarRanking,
@@ -48,6 +52,7 @@ export function GrupoChatScreen({ route, navigation }) {
 
   // Estables: así no se redibujan los mensajes que no cambiaron
   const abrirPerfil = useCallback((perfilId) => navigation.navigate('PerfilPublico', { perfilId }), [navigation]);
+  const moderarMensaje = useCallback((mensaje) => setModerando({ perfil: mensaje.remitente, mensaje }), []);
   const nombreGrupo = grupo?.nombre || nombreInicial;
   const verRanking = useCallback(
     () => navigation.navigate('RankingGrupo', { grupoId, nombre: nombreGrupo }),
@@ -102,6 +107,7 @@ export function GrupoChatScreen({ route, navigation }) {
                   onVerRanking={verRanking}
                   onAceptarRanking={aceptarRanking}
                   onAbrirPerfil={abrirPerfil}
+                  onModerar={moderarMensaje}
                 />
 
                 {!!chat.errorAccion && <Text style={styles.error}>{chat.errorAccion}</Text>}
@@ -110,7 +116,9 @@ export function GrupoChatScreen({ route, navigation }) {
               </View>
 
               <PanelGrupo
-                onAdministrar={() => setAdministrando(true)}
+                onAdministrar={() => setAdministrando('inicio')}
+                onAgregarAmigos={() => setAdministrando('agregar')}
+                onModerar={(miembro) => setModerando({ perfil: miembro, mensaje: null })}
                 grupo={grupo}
                 miId={miId}
                 ranking={ranking}
@@ -132,8 +140,20 @@ export function GrupoChatScreen({ route, navigation }) {
         </View>
       </View>
       <LoadingModal visible={loading} text="Abriendo el grupo..." />
+      {moderando && !expulsado ? (
+        <DenunciarBloquearModal
+          miId={miId}
+          grupoId={grupoId}
+          perfil={moderando.perfil}
+          mensaje={moderando.mensaje}
+          bloqueado={!!grupo?.miembros?.some((m) => m.id === moderando.perfil.id && m.bloqueado)}
+          onCerrar={() => setModerando(null)}
+          onBloqueado={chat.alBloquear}
+          onDesbloqueado={chat.recargar}
+        />
+      ) : null}
       {administrando && !expulsado && permisosEnGrupo(grupo).algo ? (
-        <AdministrarGrupoModal grupo={grupo} grupoId={grupoId} miId={miId} onCambio={chat.setGrupo} onCerrar={() => setAdministrando(false)} />
+        <AdministrarGrupoModal grupo={grupo} grupoId={grupoId} miId={miId} abrirAgregando={administrando === 'agregar'} onCambio={chat.setGrupo} onCerrar={() => setAdministrando(null)} />
       ) : null}
     </Background>
   );

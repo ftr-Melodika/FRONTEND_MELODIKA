@@ -3,12 +3,15 @@
 // que se escribe. Se abre en una ventana encima del formulario: con el teclado abierto (y la app en
 // horizontal) una lista desplegada dentro del formulario quedaría tapada.
 import { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { FlatList, Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../../../theme/cortina';
 import { useAlturaTeclado } from '../../../hooks/ui/useAlturaTeclado';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icono } from '../../icono/Icono';
 import { SelectField } from './SelectField';
+import { CampoTexto } from '../CampoTexto';
+import { BarraTeclado } from '../BarraTeclado';
+import { ALTO_BARRA_TECLADO } from '../../../utils/campoActivo';
 import { filtrarPaises } from '../../../utils/paises';
 
 const ALTO_OPCION = 44;
@@ -17,6 +20,8 @@ const ALTO_OPCION = 44;
 export function PaisField({ value, onSelect }) {
   const insets = useSafeAreaInsets();
   const alturaTeclado = useAlturaTeclado();
+  // Con el teclado abierto en iPhone, la ventana también esquiva la franja
+  const espacioBarra = Platform.OS === 'ios' && alturaTeclado > 0 ? ALTO_BARRA_TECLADO : 0;
   const [abierto, setAbierto] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const resultados = useMemo(() => filtrarPaises(busqueda), [busqueda]);
@@ -42,13 +47,13 @@ export function PaisField({ value, onSelect }) {
         onRequestClose={cerrar}
       >
         <View
-          style={[styles.fondo, { paddingTop: Math.max(insets.top, 12), paddingBottom: Math.max(insets.bottom, 12) + alturaTeclado }]}
+          style={[styles.fondo, { paddingTop: Math.max(insets.top, 12), paddingBottom: Math.max(insets.bottom, 12) + alturaTeclado + espacioBarra }]}
         >
           <Pressable style={StyleSheet.absoluteFill} onPress={cerrar} accessibilityLabel="Cerrar" />
           <View style={styles.tarjeta}>
             <View style={styles.buscador}>
               <Icono nombre="buscar" tamano={16} color="#7d5bd6" />
-              <TextInput
+              <CampoTexto
                 style={styles.input}
                 placeholder="Buscar país"
                 placeholderTextColor="#999"
@@ -86,6 +91,7 @@ export function PaisField({ value, onSelect }) {
             />
           </View>
         </View>
+        <BarraTeclado />
       </Modal>
     </View>
   );

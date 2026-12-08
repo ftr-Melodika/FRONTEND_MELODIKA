@@ -7,7 +7,7 @@ import { MensajeChat } from './MensajeChat';
 
 export function ListaMensajes({
   mensajes, cargando, hayMasAnteriores, cargandoAnteriores, onCargarAnteriores,
-  ranking, accionRanking, onVerRanking, onAceptarRanking, onAbrirPerfil,
+  ranking, accionRanking, onVerRanking, onAceptarRanking, onAbrirPerfil, onModerar,
 }) {
   // La lista está invertida para arrancar abajo de todo, como cualquier chat
   const invertidos = useMemo(() => [...mensajes].reverse(), [mensajes]);
@@ -23,9 +23,10 @@ export function ListaMensajes({
         onVerRanking={onVerRanking}
         onAceptarRanking={onAceptarRanking}
         onAbrirPerfil={onAbrirPerfil}
+        onModerar={onModerar}
       />
     );
-  }, [ranking, accionRanking, onVerRanking, onAceptarRanking, onAbrirPerfil]);
+  }, [ranking, accionRanking, onVerRanking, onAceptarRanking, onAbrirPerfil, onModerar]);
 
   return (
     <FlatList

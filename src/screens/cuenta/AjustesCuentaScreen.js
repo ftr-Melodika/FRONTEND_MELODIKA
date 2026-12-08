@@ -1,5 +1,6 @@
 // Archivo: src/screens/cuenta/AjustesCuentaScreen.js
-// Ajustes de la cuenta (no del perfil): el correo con el que se entró y la zona para eliminarla.
+// Ajustes de la cuenta (no del perfil): el correo con el que se entró, las personas bloqueadas y la zona para
+// eliminarla.
 import { useState, useContext } from 'react';
 import { View, Text, StyleSheet, Alert, TouchableOpacity } from 'react-native';
 import { Icono } from '../../components/icono/Icono';
@@ -7,6 +8,7 @@ import { PantallaTarjeta } from '../../components/ui/PantallaTarjeta';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';
+import { PerfilesBloqueados } from '../../components/moderacion/PerfilesBloqueados';
 import { AuthContext } from '../../context/AuthContext';
 import { REQUISITOS_PASSWORD, passwordValida } from '../../utils/password';
 import { FUENTE_TITULO } from '../../theme/fuentes';
@@ -15,7 +17,8 @@ import { COLORES } from '../../theme/colores';
 
 export function AjustesCuentaScreen() {
   const authService = useServicioAuth();
-  const { userData: cuenta, logout } = useContext(AuthContext);
+  const { userData: cuenta, perfil, logout } = useContext(AuthContext);
+  const [abiertoBloqueados, setAbiertoBloqueados] = useState(false);
 
   const [confirmando, setConfirmando] = useState(false);
   const [password, setPassword] = useState('');
@@ -107,9 +110,29 @@ export function AjustesCuentaScreen() {
         </>
       )}
 
+      {!!perfil?.id && (
+        <>
+          <TouchableOpacity
+            style={styles.desplegable}
+            onPress={() => setAbiertoBloqueados((v) => !v)}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: abiertoBloqueados }}
+          >
+            <Text style={styles.desplegableTitulo}>Personas bloqueadas</Text>
+            <Icono nombre={abiertoBloqueados ? 'arriba' : 'abajo'} tamano={20} />
+          </TouchableOpacity>
+          {abiertoBloqueados && (
+            <View style={styles.desplegableContenido}>
+              <PerfilesBloqueados miId={perfil.id} />
+            </View>
+          )}
+        </>
+      )}
+
       <Text style={[styles.seccion, styles.seccionPeligro]}>Zona de peligro</Text>
       <Text style={styles.ayuda}>
-        Eliminar la cuenta borra también todos sus perfiles, el progreso, las amistades y los mensajes.
+        Eliminar la cuenta borra también todos sus perfiles, el progreso, las amistades y los mensajes. En los grupos queda «Mensaje eliminado» en su lugar. Esta acción no se puede deshacer.
       </Text>
 
       {confirmando ? (

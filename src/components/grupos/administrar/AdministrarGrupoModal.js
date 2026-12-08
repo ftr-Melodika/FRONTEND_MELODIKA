@@ -15,8 +15,9 @@ import { useServicioGrupos } from '../../../hooks/useServicios';
 import { useAccion } from '../../../hooks/ui/useAccion';
 import { COLORES } from '../../../theme/colores';
 
-// `onCambio` recibe el detalle del grupo que devuelve el backend después de cada cambio
-export function AdministrarGrupoModal({ grupo, grupoId, miId, onCambio, onCerrar }) {
+// `onCambio` recibe el detalle del grupo que devuelve el backend después de cada cambio.
+// Con `abrirAgregando` arranca directo en el selector de amigos.
+export function AdministrarGrupoModal({ grupo, grupoId, miId, abrirAgregando = false, onCambio, onCerrar }) {
   const gruposService = useServicioGrupos();
   const permisos = permisosEnGrupo(grupo);
   const pestanas = [
@@ -25,10 +26,10 @@ export function AdministrarGrupoModal({ grupo, grupoId, miId, onCambio, onCerrar
     permisos.admin && { id: 'ajustes', titulo: 'Ajustes' },
   ].filter(Boolean);
 
-  const [elegida, setElegida] = useState(null);
+  const [elegida, setElegida] = useState(abrirAgregando ? 'miembros' : null);
   // Si cambian los permisos mientras está abierta, puede que la pestaña elegida ya no exista
   const pestana = pestanas.find((p) => p.id === elegida)?.id ?? pestanas[0]?.id;
-  const [agregando, setAgregando] = useState(false);
+  const [agregando, setAgregando] = useState(abrirAgregando);
   // Solo los campos que se tocaron en "Datos": viven acá para no perderse al cambiar de pestaña
   const [borrador, setBorrador] = useState({});
   // Qué pedido está en curso (para mostrar el indicador en ese botón y frenar los demás)

@@ -88,7 +88,9 @@ export function EditUserScreen({ route, navigation }) {
       if (esPerfilActivo && perfilActualizado) await actualizarPerfil(perfilActualizado);
 
       if (!vieneDeSelectUser) {
-        navigation.goBack();
+        // Por las dudas: si no quedó ninguna pantalla debajo, se va a Inicio
+        if (navigation.canGoBack()) navigation.goBack();
+        else navigation.popTo('Home');
         return;
       }
 
@@ -111,7 +113,7 @@ export function EditUserScreen({ route, navigation }) {
     eliminandoRef.current = true;
     Alert.alert(
       'Eliminar Perfil',
-      `¿Estás seguro de que querés eliminar a ${valores.nombre}? Esta acción no se puede deshacer.`,
+      `¿Estás seguro de que querés eliminar a ${valores.nombre}? Se borran su progreso, amistades, favoritas y mensajes. En los grupos queda «Mensaje eliminado» en su lugar. Esta acción no se puede deshacer.`,
       [
         { text: 'Cancelar', style: 'cancel', onPress: () => { eliminandoRef.current = false; } },
         { 

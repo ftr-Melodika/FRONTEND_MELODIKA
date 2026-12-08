@@ -1,9 +1,12 @@
 // Archivo: src/hooks/social/useChatGrupo.js
 // El chat de un grupo: el detalle, los mensajes (carga, nuevos, anteriores y envío) y si te sacaron.
+// Cada vez que el chat vuelve a la vista se reemplaza todo por lo último del servidor: así desaparece
+// lo que se borró o lo de quien se bloqueó.
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { invalidar } from '../../api/queryClient';
 import { combinar, hayInvitacionARanking, traerPosteriores, unirOrdenado } from '../../utils/social/mensajesChat';
+import { quitarMensajesDe } from '../../utils/social/moderacion';
 import { esExpulsionDeGrupo } from '../../utils/codigosError';
 import { useServicioGrupos } from '../useServicios';
 import { useGrupoAlDia } from './useGrupoAlDia';
@@ -30,6 +33,8 @@ export function useChatGrupo(miId, grupoId, { pausarDetalle, onInvitacionNueva }
   // Un mensaje que acabo de enviar no mueve este marcador: si otra persona escribió justo antes que yo y todavía
   // no lo habíamos descargado, quedaría atrás del marcador y nunca aparecería.
   const ultimoIdRef = useRef(null);
+  // Sube cada vez que se reemplaza la lista: lo que se había pedido antes ya no se agrega
+  const versionRef = useRef(0);
 
   // Lo guardado todavía lo incluye en el grupo y en su ranking: se vuelve a pedir
   const marcarExpulsado = useCallback(() => {
@@ -37,18 +42,29 @@ export function useChatGrupo(miId, grupoId, { pausarDetalle, onInvitacionNueva }
     invalidar('misGrupos', 'rankings', 'rankingGrupo');
   }, []);
 
+  const pedirUltimos = useCallback(() => gruposService.mensajes(miId, grupoId), [gruposService, miId, grupoId]);
+
+  const reemplazar = useCallback(({ mensajes: ultimos, hayMasAnteriores: hayMas }) => {
+    versionRef.current += 1;
+    ultimoIdRef.current = ultimos.length > 0 ? ultimos[ultimos.length - 1].id : null;
+    setMensajes(ultimos);
+    setHayMasAnteriores(hayMas);
+  }, []);
+
   // Sin marcador, los últimos mensajes; con marcador, todo lo posterior (aunque sean varias páginas)
   const traerNuevos = useCallback(async () => {
+    const version = versionRef.current;
     const marcador = ultimoIdRef.current;
     if (!marcador) {
-      const pagina = await gruposService.mensajes(miId, grupoId);
-      return { lista: pagina.mensajes, hayMas: pagina.hayMasAnteriores, primeraPagina: true };
+      const pagina = await pedirUltimos();
+      return { version, lista: pagina.mensajes, hayMas: pagina.hayMasAnteriores, primeraPagina: true };
     }
     const pedirPagina = async (params) => (await gruposService.mensajes(miId, grupoId, params)).mensajes;
-    return { lista: await traerPosteriores(pedirPagina, marcador), primeraPagina: false };
-  }, [gruposService, miId, grupoId]);
+    return { version, lista: await traerPosteriores(pedirPagina, marcador), primeraPagina: false };
+  }, [gruposService, miId, grupoId, pedirUltimos]);
 
-  const sumarDelServidor = useCallback(({ lista, hayMas, primeraPagina }) => {
+  const sumarDelServidor = useCallback(({ version, lista, hayMas, primeraPagina }) => {
+    if (version !== versionRef.current) return;
     if (primeraPagina) setHayMasAnteriores(hayMas);
     if (lista.length === 0) return;
     ultimoIdRef.current = lista[lista.length - 1].id;
@@ -61,12 +77,11 @@ export function useChatGrupo(miId, grupoId, { pausarDetalle, onInvitacionNueva }
       (async () => {
         setError(null);
         try {
-          const [detalle, nuevos] = await Promise.all([gruposService.obtener(miId, grupoId), traerNuevos()]);
+          const [detalle, ultimos] = await Promise.all([gruposService.obtener(miId, grupoId), pedirUltimos()]);
           if (cancelado) return;
           setGrupo(detalle);
           setSinConexion(false);
-          sumarDelServidor(nuevos);
-          if (!nuevos.primeraPagina && hayInvitacionARanking(nuevos.lista)) onInvitacionNueva();
+          reemplazar(ultimos);
         } catch (e) {
           if (cancelado) return;
           if (esExpulsionDeGrupo(e)) marcarExpulsado();
@@ -76,7 +91,7 @@ export function useChatGrupo(miId, grupoId, { pausarDetalle, onInvitacionNueva }
         }
       })();
       return () => { cancelado = true; };
-    }, [gruposService, miId, grupoId, traerNuevos, sumarDelServidor, marcarExpulsado, onInvitacionNueva, intento])
+    }, [gruposService, miId, grupoId, pedirUltimos, reemplazar, marcarExpulsado, intento])
   );
 
   const reintentar = () => {
@@ -114,11 +129,30 @@ export function useChatGrupo(miId, grupoId, { pausarDetalle, onInvitacionNueva }
   // Pide ya lo nuevo, sin esperar a la próxima consulta
   const ponerseAlDia = useCallback(async () => sumarDelServidor(await traerNuevos()), [traerNuevos, sumarDelServidor]);
 
+  // Después de bloquear o desbloquear, el chat y los miembros se piden de nuevo
+  const recargar = async () => {
+    try {
+      reemplazar(await pedirUltimos());
+      await refrescarGrupo();
+    } catch (e) {
+      setErrorAccion(e.message);
+    }
+  };
+
+  // Al bloquear a alguien sus mensajes se van ya, y lo que se había pedido antes se descarta
+  const alBloquear = (perfilId) => {
+    versionRef.current += 1;
+    setMensajes((actuales) => quitarMensajesDe(actuales, perfilId));
+    recargar();
+  };
+
   const cargarAnteriores = async () => {
     if (cargandoAnteriores || mensajes.length === 0) return;
+    const version = versionRef.current;
     setCargandoAnteriores(true);
     try {
       const pagina = await gruposService.mensajes(miId, grupoId, { antes: mensajes[0].id });
+      if (version !== versionRef.current) return;
       setMensajes((actuales) => combinar(pagina.mensajes, actuales));
       setHayMasAnteriores(pagina.hayMasAnteriores);
     } catch (e) {
@@ -146,6 +180,6 @@ export function useChatGrupo(miId, grupoId, { pausarDetalle, onInvitacionNueva }
 
   return {
     grupo, setGrupo, mensajes, hayMasAnteriores, cargandoAnteriores, loading, error, errorAccion, setErrorAccion,
-    sinConexion, expulsado, reintentar, ponerseAlDia, cargarAnteriores, enviar,
+    sinConexion, expulsado, reintentar, ponerseAlDia, cargarAnteriores, enviar, recargar, alBloquear,
   };
 }
