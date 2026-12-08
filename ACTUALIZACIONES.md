@@ -15,13 +15,10 @@ Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva 
 - Se abre desde un perfil, desde un mensaje de otra persona (⋯ o mantener apretado) y desde la lista de miembros (⋯).
 - Al bloquear, sus mensajes salen del chat. En "Ajustes de cuenta" está la lista de bloqueados para desbloquear.
 - Si alguien te bloqueó, su perfil dice "Este perfil no está disponible".
-- **Necesita el backend con las rutas nuevas y la migración 018** (todavía no está en su `main`).
+- **Necesita el backend con las rutas nuevas y la migración 018** (ya están en su `main`).
 - Archivos nuevos: `components/moderacion/`, `services/social/moderacionService.js`, `utils/social/moderacion.js` y su test. Cambiados: `api.js`, `useServicios.js`, `useMensajesGrupo.js`, `MensajeChat.js`, `PanelGrupo.js`, `GrupoChatScreen.js`, `PerfilPublicoScreen.js`, `AjustesCuentaScreen.js`, `package.json`, `CLAUDE.md`.
 - [ ] Sin probar en pantalla.
 - [ ] Pendiente para publicar: texto de términos de uso y política de privacidad (hoy hay una casilla sin texto) y filtro de contenido ofensivo.
-
-## 2026-12-07 · Rama de prueba `pruebas-2026-12-07`
-- Junta los cambios de abajo para probarlos. **Antes de unirla a `main`, devolver `SERVER_URL` en `src/config/api.js`**: tiene la IP local de Fede.
 
 ## 2026-12-07 · Botón "Agregar amigos" en el chat de grupo
 - En la pestaña "Miembros" hay un botón que abre directo la lista de amigos, para admins o quien tenga permiso de agregar. Antes había que entrar por "Administrar grupo".
