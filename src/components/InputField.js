@@ -4,11 +4,11 @@ import { Icono } from './icono/Icono';
 import { avisarFoco } from './FormScroll';
 
 // Si es de contraseña (secureTextEntry) trae el ojito para verla u ocultarla
-export function InputField({ placeholder, secureTextEntry, value, onChangeText, ...rest }) {
+export function InputField({ placeholder, secureTextEntry, value, onChangeText, style, ...rest }) {
   const [visible, setVisible] = useState(false);
   const input = (
     <TextInput
-      style={[styles.input, secureTextEntry && styles.inputConOjo]}
+      style={[styles.input, secureTextEntry && styles.inputConOjo, style]}
       placeholder={placeholder}
       placeholderTextColor="rgba(255, 255, 255, 0.7)"
       secureTextEntry={secureTextEntry && !visible}

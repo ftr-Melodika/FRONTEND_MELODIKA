@@ -36,7 +36,7 @@ export const StreakProvider = ({ children }) => {
   }, []);
 
   return (
-    <StreakContext.Provider value={{ showStreak, hideStreak }}>
+    <StreakContext.Provider value={{ showStreak }}>
       <BlurTargetView ref={objetivoBlur} style={styles.app}>
         {children}
       </BlurTargetView>

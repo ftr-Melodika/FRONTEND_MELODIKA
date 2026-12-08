@@ -4,7 +4,7 @@
 // por el nombre del grupo o de otro integrante.
 import { useContext, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { Background } from '../components/Background';
 import { Button } from '../components/Button';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -14,14 +14,17 @@ import { CrearGrupo } from '../components/grupos/CrearGrupo';
 import { AvatarUsuario } from '../components/AvatarUsuario';
 import { AuthContext } from '../context/AuthContext';
 import { ListaSkeleton } from '../components/Skeleton';
+import { EstadoVacio } from '../components/EstadoLista';
+import { Pestanas } from '../components/Pestanas';
 import { useMisGrupos, useActualizarAlEnfocar, mensajeError } from '../hooks/useConsultas';
+import { COLORES } from '../theme/colores';
 
 const APARTADOS = [
   { id: 'mios', titulo: 'Mis grupos' },
   { id: 'crear', titulo: 'Crear grupo' },
 ];
 
-const fotoDeGrupo = (grupo) => <AvatarUsuario key={grupo.fotoUrl} nombre={grupo.nombre} foto={grupo.fotoUrl} />;
+const fotoDeGrupo = (grupo) => <AvatarUsuario nombre={grupo.nombre} foto={grupo.fotoUrl} />;
 
 const MAXIMO_BUSQUEDA = 100; // El backend no acepta textos más largos
 
@@ -41,23 +44,23 @@ function MisGrupos({ miId, onAbrir, onCrear }) {
   // Sin ningún grupo no hay nada que buscar
   if (sinGrupos && !texto) {
     return (
-      <View style={styles.vacioCaja}>
-        <Text style={styles.vacio}>Todavía no estás en ningún grupo. Creá uno o pedile a un amigo que te agregue.</Text>
-        <Button title="Crear grupo" variant="secondary" onPress={onCrear} style={styles.vacioBoton} />
-      </View>
+      <EstadoVacio
+        texto="Todavía no estás en ningún grupo. Creá uno o pedile a un amigo que te agregue."
+        accion={{ titulo: 'Crear grupo', onPress: onCrear }}
+      />
     );
   }
 
   let contenido;
   if (error) {
     contenido = (
-      <View style={styles.vacioCaja}>
+      <View style={styles.errorCaja}>
         <Text style={styles.error}>{error}</Text>
-        <Button title="Reintentar" variant="secondary" onPress={() => consulta.refetch()} style={styles.vacioBoton} />
+        <Button title="Reintentar" variant="secondary" onPress={() => consulta.refetch()} style={styles.errorBoton} />
       </View>
     );
   } else if (cargando) contenido = <ListaSkeleton cantidad={4} alto={62} />;
-  else if (grupos.length === 0) contenido = <Text style={styles.vacio}>Ningún grupo coincide con “{buscado}”.</Text>;
+  else if (grupos.length === 0) contenido = <EstadoVacio texto={`Ningún grupo coincide con “${buscado}”.`} />;
   else {
     contenido = (
       <FlatList
@@ -68,7 +71,7 @@ function MisGrupos({ miId, onAbrir, onCrear }) {
         initialNumToRender={10}
         windowSize={5}
         renderItem={({ item }) => (
-          <TouchableOpacity style={styles.fila} onPress={() => onAbrir(item)} activeOpacity={0.7}>
+          <TouchableOpacity style={styles.fila} onPress={() => onAbrir(item)} activeOpacity={0.7} accessibilityRole="button">
             {fotoDeGrupo(item)}
             <View style={styles.textos}>
               <Text style={styles.nombre} numberOfLines={1}>{item.nombre}</Text>
@@ -100,7 +103,7 @@ function MisGrupos({ miId, onAbrir, onCrear }) {
 }
 
 export function GruposScreen({ navigation }) {
-  const insets = useSafeAreaInsets();
+  const margenes = useMargenesSeguros();
   const { perfil } = useContext(AuthContext);
   const [apartado, setApartado] = useState('mios');
   const miId = perfil?.id;
@@ -109,21 +112,10 @@ export function GruposScreen({ navigation }) {
 
   return (
     <Background>
-      <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20), paddingRight: Math.max(insets.right, 20) }]}>
+      <View style={[styles.container, margenes]}>
         <ScreenHeader title="Grupos" />
 
-        <View style={styles.pestanas}>
-          {APARTADOS.map(({ id, titulo }) => (
-            <TouchableOpacity
-              key={id}
-              style={[styles.pestana, apartado === id && styles.pestanaActiva]}
-              onPress={() => setApartado(id)}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.pestanaTexto}>{titulo}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <Pestanas opciones={APARTADOS} activa={apartado} onElegir={setApartado} />
 
         {apartado === 'mios' && <MisGrupos miId={miId} onAbrir={abrirGrupo} onCrear={() => setApartado('crear')} />}
         {apartado === 'crear' && <CrearGrupo miId={miId} onCreado={abrirGrupo} />}
@@ -135,18 +127,13 @@ export function GruposScreen({ navigation }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { flex: 1, padding: 20 },
-  pestanas: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  pestana: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  pestanaActiva: { backgroundColor: 'rgba(178,140,255,0.3)', borderColor: '#b28cff' },
-  pestanaTexto: { color: '#fff', fontSize: 14, fontWeight: 'bold' },
   lista: { paddingBottom: 20 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, marginBottom: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   textos: { flex: 1, minWidth: 0 },
   nombre: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   detalle: { color: 'rgba(255,255,255,0.7)', fontSize: 13, marginTop: 2 },
   miembros: { color: 'rgba(255,255,255,0.6)', fontSize: 12 },
-  error: { color: '#ffb3bd', fontSize: 14, textAlign: 'center', marginVertical: 8 },
-  vacioCaja: { alignItems: 'center' },
-  vacio: { color: 'rgba(255,255,255,0.8)', fontSize: 15, textAlign: 'center', marginTop: 20 },
-  vacioBoton: { width: 220, marginTop: 12 },
+  error: { color: COLORES.rosa, fontSize: 14, textAlign: 'center', marginVertical: 8 },
+  errorCaja: { alignItems: 'center' },
+  errorBoton: { width: 220, marginTop: 12 },
 });

@@ -5,7 +5,7 @@ import { ENDPOINTS } from '../config/api';
 import { pedir, modificar as modificarYInvalidar } from '../api/pedir';
 
 // Para lo que cambia datos: después de que sale bien, los rankings en caché vencen
-const modificar = (llamada) => modificarYInvalidar(llamada, 'rankings', 'rankingGrupo');
+const modificar = (llamada, ...otras) => modificarYInvalidar(llamada, 'rankings', 'rankingGrupo', ...otras);
 
 export const rankingsService = {
   // Rankings en los que participo: [{ grupoId, grupoNombre, rankingNombre, totalParticipantes, miPosicion }]
@@ -30,8 +30,9 @@ export const rankingsService = {
   },
 
   // Crea el ranking del grupo, suma a quien invita y manda la invitación al chat
+  // (que pasa a ser el último mensaje en la lista de grupos)
   invitar: (miPerfilId, grupoId) =>
-    modificar(() => axiosClient.post(ENDPOINTS.rankingGrupo(miPerfilId, grupoId))),
+    modificar(() => axiosClient.post(ENDPOINTS.rankingGrupo(miPerfilId, grupoId)), 'misGrupos'),
 
   aceptar: (miPerfilId, grupoId) =>
     modificar(() => axiosClient.post(ENDPOINTS.rankingAceptar(miPerfilId, grupoId))),

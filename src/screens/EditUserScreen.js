@@ -1,20 +1,16 @@
-import { TextoConIcono } from '../components/icono/Icono';
 import { useState, useContext, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Alert, Dimensions, Switch } from 'react-native';
-import { Background } from '../components/Background';
-import { InputField } from '../components/InputField';
+import { Text, StyleSheet, Alert } from 'react-native';
 import { Button } from '../components/Button';
-import { DatePickerField } from '../components/form/DatePickerField';
-import { DropdownField } from '../components/form/DropdownField';
-import { PaisField } from '../components/form/PaisField';
-import { ModoZurdoField } from '../components/form/ModoZurdoField';
-import { OPCIONES_GENERO } from '../data/generos';
-import { FormScroll } from '../components/FormScroll';
-import { AvatarPicker } from '../components/form/AvatarPicker';
+import { PantallaTarjeta } from '../components/PantallaTarjeta';
+import { EncabezadoPerfil } from '../components/form/EncabezadoPerfil';
+import { FormularioPerfil } from '../components/form/FormularioPerfil';
+import { FilaInterruptor } from '../components/form/FilaInterruptor';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { AuthContext } from '../context/AuthContext';
-import { FUENTE_TITULO } from '../theme/fuentes';
+import { useFormularioPerfil } from '../hooks/useFormularioPerfil';
+import { cambiosDePerfil, valoresInicialesPerfil } from '../utils/formularioPerfil';
 import { useServicioPerfiles } from '../hooks/useServicios';
+import { COLORES } from '../theme/colores';
 
 
 export function EditUserScreen({ route, navigation }) {
@@ -26,17 +22,11 @@ export function EditUserScreen({ route, navigation }) {
   // Si venimos desde el menú (Configuración) volvemos al Home; si no, a la selección de perfiles
   const vieneDeSelectUser = navigation.getState()?.routes?.some((r) => r.name === 'SelectUser');
 
-  const [nombre, setNombre] = useState(perfilAEditar?.nombre || '');
-  const [username] = useState(perfilAEditar?.username || ''); // Readonly
-  const [pais, setPais] = useState(perfilAEditar?.pais || '');
-  const [fotoUrl, setFotoUrl] = useState(perfilAEditar?.avatarUrl || '');
-  const [gender, setGender] = useState(perfilAEditar?.genero || '');
+  const { valores, cambiar } = useFormularioPerfil(perfilAEditar);
+  // Con qué arrancó el formulario: al guardar se compara para mandar solo lo que la persona cambió
+  const [iniciales] = useState(() => valoresInicialesPerfil(perfilAEditar));
   const [esPublico, setEsPublico] = useState(perfilAEditar?.esPublico ?? true);
-  const [esZurdo, setEsZurdo] = useState(perfilAEditar?.esZurdo === true);
-  
-  // Guardamos la fecha original si existe
-  const [birthdayISO, setBirthdayISO] = useState(perfilAEditar?.fechaNacimiento || '');
-  
+
   const [loading, setLoading] = useState(false);
   const [errorGuardado, setErrorGuardado] = useState(null);
 
@@ -52,7 +42,7 @@ export function EditUserScreen({ route, navigation }) {
     (async () => {
       try {
         const perfilReal = await perfilesService.obtenerPerfil(perfilId);
-        if (!cancelado && perfilReal && !zurdoTocadoRef.current) setEsZurdo(perfilReal.esZurdo === true);
+        if (!cancelado && perfilReal && !zurdoTocadoRef.current) cambiar('esZurdo', perfilReal.esZurdo === true);
         if (cancelado || typeof perfilReal?.esPublico !== 'boolean') return;
         privacidadConfirmadaRef.current = true;
         if (!privacidadTocadaRef.current) setEsPublico(perfilReal.esPublico);
@@ -69,24 +59,18 @@ export function EditUserScreen({ route, navigation }) {
     setEsPublico(valor);
   };
 
-  const SCREEN_WIDTH = Dimensions.get('window').width;
-  const cardWidth = Math.round(SCREEN_WIDTH * 0.94);
+  const cambiarCampo = (campo, valor) => {
+    if (campo === 'esZurdo') zurdoTocadoRef.current = true;
+    cambiar(campo, valor);
+  };
 
   const handleUpdate = async () => {
-    if (!nombre || !birthdayISO) return Alert.alert('Error', 'El nombre y la fecha de nacimiento son obligatorios.');
+    if (!valores.nombre || !valores.fechaNacimiento) return Alert.alert('Error', 'El nombre y la fecha de nacimiento son obligatorios.');
     
     setLoading(true);
     setErrorGuardado(null);
     try {
-      // Mandamos solo los campos permitidos por el backend
-      const datosActualizados = {
-        nombre: nombre.trim(),
-        fecha_nacimiento: birthdayISO,
-        pais: pais.trim() || null,
-        avatarUrl: fotoUrl.trim() || null,
-        genero: gender || null,
-        esZurdo,
-      };
+      const datosActualizados = cambiosDePerfil(valores, iniciales);
       // No mandamos un valor que no sabemos si es real: podría pisar la privacidad con una copia vieja
       const enviaPrivacidad = privacidadTocadaRef.current || privacidadConfirmadaRef.current;
       if (enviaPrivacidad) datosActualizados.esPublico = esPublico;
@@ -127,7 +111,7 @@ export function EditUserScreen({ route, navigation }) {
     eliminandoRef.current = true;
     Alert.alert(
       'Eliminar Perfil',
-      `¿Estás seguro de que querés eliminar a ${nombre}? Esta acción no se puede deshacer.`,
+      `¿Estás seguro de que querés eliminar a ${valores.nombre}? Esta acción no se puede deshacer.`,
       [
         { text: 'Cancelar', style: 'cancel', onPress: () => { eliminandoRef.current = false; } },
         { 
@@ -162,100 +146,42 @@ export function EditUserScreen({ route, navigation }) {
   };
 
   return (
-    <Background>
-      <FormScroll
-        style={{ flex: 1 }}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={[styles.glassCard, { width: cardWidth }]}>
-          {vieneDeSelectUser ? (
-            <>
-              <Button
-                title="Volver" icono="volver"
-                variant="back"
-                onPress={() => navigation.goBack()}
-                style={styles.backButtonInside}
-                textStyle={styles.backButtonText}
-              />
-              <Text style={styles.title}>Editar perfil</Text>
-            </>
-          ) : (
-            // Desde el menú (Configuración) el volver es el propio menú
-            <ScreenHeader title="Configuración del perfil" />
-          )}
-          {/* El backend no permite borrar la foto (solo reemplazarla), por eso no mostramos "Quitar" */}
-          <AvatarPicker value={fotoUrl} onChange={setFotoUrl} nombre={nombre} permitirQuitar={false} />
-          
-          <InputField placeholder="Nombre completo" value={nombre} onChangeText={setNombre} />
-          <InputField 
-            placeholder="Nombre de usuario" 
-            value={username} 
-            editable={false} 
-            style={[styles.input, { opacity: 0.6 }]} 
-          />
-          <DatePickerField onDateChange={setBirthdayISO} initialValue={perfilAEditar?.fechaNacimiento} />
-          <PaisField value={pais} onSelect={setPais} />
-          <DropdownField label="Género" options={OPCIONES_GENERO} value={gender} onSelect={setGender} />
-          <ModoZurdoField value={esZurdo} onChange={(valor) => { zurdoTocadoRef.current = true; setEsZurdo(valor); }} />
+    <PantallaTarjeta>
+      {vieneDeSelectUser ? (
+        <EncabezadoPerfil titulo="Editar perfil" onVolver={() => navigation.goBack()} />
+      ) : (
+        // Desde el menú (Configuración) el volver es el propio menú
+        <ScreenHeader title="Configuración del perfil" />
+      )}
+      <FormularioPerfil valores={valores} onCambiar={cambiarCampo} editando />
 
-          <View style={styles.privacidad}>
-            <View style={styles.privacidadTextos}>
-              <TextoConIcono nombre={esPublico ? 'globo' : 'candado'} tamano={18} style={styles.privacidadTitulo}>{esPublico ? 'Perfil público' : 'Perfil privado'}</TextoConIcono>
-              <Text style={styles.privacidadDetalle}>
-                {esPublico
-                  ? 'Cualquier usuario puede ver tus estadísticas.'
-                  : 'Solo tus amigos pueden ver tus estadísticas.'}
-              </Text>
-            </View>
-            <Switch
-              value={esPublico}
-              onValueChange={handleCambioPrivacidad}
-              trackColor={{ false: 'rgba(255,255,255,0.3)', true: '#b28cff' }}
-              thumbColor="#fff"
-              accessibilityLabel="Perfil público"
-            />
-          </View>
+      <FilaInterruptor
+        titulo={esPublico ? 'Perfil público' : 'Perfil privado'}
+        icono={esPublico ? 'globo' : 'candado'}
+        detalle={esPublico
+          ? 'Cualquier usuario puede ver tus estadísticas.'
+          : 'Solo tus amigos pueden ver tus estadísticas.'}
+        etiqueta="Perfil público"
+        value={esPublico}
+        onValueChange={handleCambioPrivacidad}
+      />
 
-          {!!errorGuardado && <Text style={styles.errorGuardado}>{errorGuardado}</Text>}
+      {!!errorGuardado && <Text style={styles.errorGuardado}>{errorGuardado}</Text>}
 
-          <Button title="Guardar Cambios" onPress={handleUpdate} loading={loading} />
-          
-          {/* Botón rojo secundario para eliminar */}
-          <Button 
-            title="Eliminar perfil" 
-            variant="danger"
-            onPress={handleDelete}
-            style={styles.deleteButton}
-          />
-        </View>
-      </FormScroll>
-    </Background>
+      <Button title="Guardar Cambios" onPress={handleUpdate} loading={loading} />
+
+      {/* Botón rojo secundario para eliminar */}
+      <Button
+        title="Eliminar perfil"
+        variant="danger"
+        onPress={handleDelete}
+        style={styles.deleteButton}
+      />
+    </PantallaTarjeta>
   );
 }
 
 const styles = StyleSheet.create({
-  backButtonInside: { alignSelf: 'flex-start', marginBottom: 15 },
-  backButtonText: { fontSize: 16, fontWeight: '600' },
-  scrollContent: { flexGrow: 1, justifyContent: 'flex-start', alignItems: 'center', paddingVertical: 20 },
-  glassCard: { alignSelf: 'center', backgroundColor: 'rgba(255, 255, 255, 0.1)', borderRadius: 25, paddingVertical: 18, paddingHorizontal: 28, marginVertical: 18, borderColor: 'rgba(255, 255, 255, 0.2)', borderWidth: 1 },
-  title: { fontSize: 24, color: '#fff', textAlign: 'center', marginBottom: 15, fontFamily: FUENTE_TITULO, fontWeight: 'bold' },
   deleteButton: { marginTop: 12 },
-  privacidad: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255, 255, 255, 0.15)', borderColor: 'rgba(255, 255, 255, 0.3)', borderWidth: 1, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12, marginBottom: 10 },
-  privacidadTextos: { flex: 1 },
-  privacidadTitulo: { color: '#fff', fontSize: 15, fontWeight: 'bold' },
-  privacidadDetalle: { color: 'rgba(255,255,255,0.75)', fontSize: 13, marginTop: 2 },
-  errorGuardado: { color: '#ffb3bd', fontSize: 14, fontWeight: '600', textAlign: 'center', marginTop: 4 },
-  input: {
-    width: '100%',
-    height: 44,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    marginBottom: 10,
-    color: '#fff',
-    fontSize: 15,
-  }
+  errorGuardado: { color: COLORES.rosa, fontSize: 14, fontWeight: '600', textAlign: 'center', marginTop: 4 },
 });

@@ -1,37 +1,41 @@
 // Foto, nombre y descripción del grupo.
-import { useState } from 'react';
-import { ScrollView, View, Text, TextInput, StyleSheet } from 'react-native';
+import { View, Text, TextInput, StyleSheet } from 'react-native';
 import { Button } from '../Button';
 import { InputField } from '../InputField';
+import { FormScroll, avisarFoco } from '../FormScroll';
 import { AvatarPicker } from '../form/AvatarPicker';
 import { cambiosDelGrupo, MAXIMO_DESCRIPCION_GRUPO, MAXIMO_NOMBRE_GRUPO, MINIMO_NOMBRE_GRUPO } from '../../utils/grupos';
 
-export function DatosGrupo({ grupo, guardando, ocupado, onGuardar }) {
-  const [nombre, setNombre] = useState(grupo.nombre ?? '');
-  const [descripcion, setDescripcion] = useState(grupo.descripcion ?? '');
-  const [foto, setFoto] = useState(grupo.fotoUrl ?? '');
+// `borrador`: solo los campos tocados; los demás muestran lo que tiene el grupo
+export function DatosGrupo({ grupo, borrador, onBorrador, guardando, ocupado, onGuardar }) {
+  const nombre = borrador.nombre ?? grupo.nombre ?? '';
+  const descripcion = borrador.descripcion ?? grupo.descripcion ?? '';
+  const foto = borrador.foto ?? grupo.fotoUrl ?? '';
+  const editar = (campo) => (valor) => onBorrador((actual) => ({ ...actual, [campo]: valor }));
   const cambios = cambiosDelGrupo(grupo, nombre, descripcion, foto);
   const nombreCorto = nombre.trim().length < MINIMO_NOMBRE_GRUPO;
 
   return (
     <View style={styles.columnas}>
-      <AvatarPicker value={foto} onChange={setFoto} nombre={nombre} textoPermiso="Necesitamos acceso a tus fotos para elegir la foto del grupo." />
-      <ScrollView style={styles.columna} keyboardShouldPersistTaps="handled">
-        <InputField placeholder="Nombre del grupo" value={nombre} onChangeText={setNombre} maxLength={MAXIMO_NOMBRE_GRUPO} autoCapitalize="sentences" />
+      <AvatarPicker value={foto} onChange={editar('foto')} nombre={nombre} textoPermiso="Necesitamos acceso a tus fotos para elegir la foto del grupo." />
+      {/* Sube el campo que se está escribiendo para que el teclado no lo tape */}
+      <FormScroll style={styles.columna}>
+        <InputField placeholder="Nombre del grupo" value={nombre} onChangeText={editar('nombre')} maxLength={MAXIMO_NOMBRE_GRUPO} autoCapitalize="sentences" />
         {nombreCorto ? <Text style={styles.ayuda}>El nombre debe tener al menos {MINIMO_NOMBRE_GRUPO} caracteres.</Text> : null}
         <TextInput
+          onFocus={avisarFoco}
           style={styles.descripcion}
           placeholder="¿De qué se trata? (opcional)"
           placeholderTextColor="rgba(255, 255, 255, 0.7)"
           value={descripcion}
-          onChangeText={setDescripcion}
+          onChangeText={editar('descripcion')}
           maxLength={MAXIMO_DESCRIPCION_GRUPO}
           multiline
           textAlignVertical="top"
         />
         <Text style={styles.ayuda}>{descripcion.length} / {MAXIMO_DESCRIPCION_GRUPO}</Text>
         <Button title="Guardar cambios" onPress={() => onGuardar(cambios)} loading={guardando} disabled={!cambios || nombreCorto || ocupado} />
-      </ScrollView>
+      </FormScroll>
     </View>
   );
 }

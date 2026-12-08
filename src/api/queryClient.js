@@ -1,12 +1,20 @@
 // Archivo: src/api/queryClient.js
 // Caché de datos del servidor (React Query). Muestra al instante lo último que se vio y lo actualiza
 // en segundo plano. Parte de la caché se guarda en el celular para que al reabrir la app ya haya algo.
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, focusManager } from '@tanstack/react-query';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 
 const UN_DIA_MS = 24 * 60 * 60 * 1000;
 const CLAVE_CACHE = 'melodikaQueryCache';
+
+// React Query no sabe solo cuándo la app pasa a segundo plano: se lo avisamos con AppState para que las
+// consultas periódicas (y los reintentos) esperen a que la app vuelva a estar a la vista
+focusManager.setEventListener((avisarFoco) => {
+  const suscripcion = AppState.addEventListener('change', (estado) => avisarFoco(estado === 'active'));
+  return () => suscripcion.remove();
+});
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -19,7 +27,7 @@ export const queryClient = new QueryClient({
   },
 });
 
-export const persister = createAsyncStoragePersister({
+const persister = createAsyncStoragePersister({
   storage: AsyncStorage,
   key: CLAVE_CACHE,
   throttleTime: 2000,
@@ -57,4 +65,10 @@ export async function limpiarCache() {
 // con esos nombres vence y las pantallas que lo muestran lo vuelven a pedir.
 export function invalidar(...claves) {
   claves.forEach((clave) => queryClient.invalidateQueries({ queryKey: [clave] }));
+}
+
+// Como invalidar, pero sin volver a pedirlo ya: se pide recién cuando se vuelve a mirar esa pantalla.
+// Para cambios muy seguidos que afectan listas pesadas (cada mensaje enviado y la lista de grupos).
+export function marcarViejo(...claves) {
+  claves.forEach((clave) => queryClient.invalidateQueries({ queryKey: [clave], refetchType: 'none' }));
 }

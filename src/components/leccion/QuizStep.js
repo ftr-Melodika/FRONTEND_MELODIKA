@@ -2,13 +2,16 @@
 // Quiz de opción múltiple. Cada pregunta puede mostrar una imagen (con una parte marcada o un acercamiento);
 // si ni la pregunta ni el quiz traen imagen, la pregunta ocupa todo el ancho.
 // Al responder se ve si estuvo bien y por qué. Al final se puede repasar lo que se falló.
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
-import { Button } from '../Button';
+import { PasoLayout } from './PasoLayout';
+import { BotonAtras, BotonesPaso, BotonPrincipal, BotonSecundario, TEXTO_TERMINAR } from './BotonesPaso';
 import { GuitarraIlustrada, proporcionImagen } from './GuitarraIlustrada';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { useAutoTerminar } from '../../hooks/useAutoTerminar';
+import { COLORES } from '../../theme/colores';
 
-const VERDE = '#a3fba3';
+const VERDE = COLORES.verde;
 
 // El tamaño más grande con esa proporción que entra en el área: un recorte alto (las clavijas)
 // no puede ocupar todo el ancho porque se saldría por abajo
@@ -18,9 +21,7 @@ function encajar(area, proporcion) {
   return { width, height: width / proporcion };
 }
 
-const MS_AUTO_TERMINAR = 1200;
-
-export function QuizStep({ quiz, onBack, onFinish, finishing, textoFinal = 'Terminar Lección', autoTerminar = false }) {
+export function QuizStep({ quiz, onBack, onFinish, finishing, textoFinal = TEXTO_TERMINAR, autoTerminar = false }) {
   // Los índices de las preguntas que se están respondiendo: todas, o solo las falladas al repasar
   const [ronda, setRonda] = useState(() => quiz.preguntas.map((_, i) => i));
   const [posicion, setPosicion] = useState(0);
@@ -65,18 +66,13 @@ export function QuizStep({ quiz, onBack, onFinish, finishing, textoFinal = 'Term
   // Con todo bien, la lección se termina sola; si hubo errores se elige entre repasar o terminar
   const quizPerfecto = terminado && falladas.length === 0;
 
-  // En una lección, al lograrlo se termina sola (un instante después, para que se vea el acierto)
-  useEffect(() => {
-    if (!autoTerminar || !quizPerfecto) return undefined;
-    const espera = setTimeout(() => onFinish(), MS_AUTO_TERMINAR);
-    return () => clearTimeout(espera);
-  }, [autoTerminar, quizPerfecto]);
+  useAutoTerminar(autoTerminar && quizPerfecto, onFinish);
 
   if (terminado) {
     const total = quiz.preguntas.length;
     const perfecto = falladas.length === 0;
     return (
-      <View style={styles.container}>
+      <PasoLayout>
         <View style={styles.final}>
           <Text style={styles.titulo}>{primeraVuelta ? `Acertaste ${aciertos} de ${total}` : perfecto ? '¡Ahora sí, todas bien!' : 'Seguí practicando'}</Text>
           <Text style={styles.texto}>
@@ -84,20 +80,20 @@ export function QuizStep({ quiz, onBack, onFinish, finishing, textoFinal = 'Term
           </Text>
           {quiz.imagen ? <GuitarraIlustrada imagen={quiz.imagen} style={styles.imagenFinal} /> : null}
         </View>
-        <View style={styles.btnRow}>
+        <BotonesPaso>
           {perfecto ? (
-            onBack ? <Button title="Atrás" icono="volver" variant="secondary" onPress={onBack} style={styles.btnHalf} /> : null
+            <BotonAtras onPress={onBack} />
           ) : (
-            <Button title="Repasar las que fallé" icono="cambiar" variant="secondary" onPress={repasar} style={styles.btnHalf} />
+            <BotonSecundario title="Repasar las que fallé" icono="cambiar" onPress={repasar} />
           )}
-          <Button title={textoFinal} onPress={() => onFinish()} loading={finishing} style={[styles.btnHalf, styles.btnTerminar]} />
-        </View>
-      </View>
+          <BotonPrincipal title={textoFinal} onPress={() => onFinish()} loading={finishing} />
+        </BotonesPaso>
+      </PasoLayout>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <PasoLayout>
       <Text style={styles.contador}>
         {primeraVuelta ? 'Pregunta' : 'Repaso'} {posicion + 1} de {ronda.length}
       </Text>
@@ -116,7 +112,7 @@ export function QuizStep({ quiz, onBack, onFinish, finishing, textoFinal = 'Term
             imagen={imagen}
             marcador={pregunta.marcador}
             recorte={pregunta.recorte}
-            colorMarcador={!respondida ? '#ffd35c' : acerto ? VERDE : '#ff7e8d'}
+            colorMarcador={!respondida ? COLORES.amarillo : acerto ? VERDE : '#ff7e8d'}
             style={encajar(areaImagen, proporcionImagen({ imagen: imagen, recorte: pregunta.recorte }))}
           />
         </View>
@@ -152,22 +148,20 @@ export function QuizStep({ quiz, onBack, onFinish, finishing, textoFinal = 'Term
         </ScrollView>
       </View>
 
-      <View style={styles.btnRow}>
-        {onBack ? <Button title="Atrás" icono="volver" variant="secondary" onPress={onBack} style={styles.btnHalf} /> : null}
-        <Button
+      <BotonesPaso>
+        <BotonAtras onPress={onBack} />
+        <BotonPrincipal
           title={posicion + 1 < ronda.length ? 'Siguiente' : 'Ver resultado'}
           iconoDerecha="adelante"
           onPress={siguiente}
           disabled={!respondida}
-          style={[styles.btnHalf, styles.btnTerminar]}
         />
-      </View>
-    </View>
+      </BotonesPaso>
+    </PasoLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, width: '100%', justifyContent: 'space-between' },
   contador: { color: '#fff', fontSize: 13, fontWeight: 'bold', textAlign: 'center', marginBottom: 4 },
   fila: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 },
   columnaImagen: { flex: 1.15, alignSelf: 'stretch', justifyContent: 'center', alignItems: 'center' },
@@ -181,13 +175,10 @@ const styles = StyleSheet.create({
   opcionTexto: { color: '#fff', fontSize: 15, fontWeight: 'bold' },
   resultado: { fontSize: 14, fontWeight: 'bold', marginTop: 8 },
   resultadoOk: { color: VERDE },
-  resultadoMal: { color: '#ffb3bd' },
+  resultadoMal: { color: COLORES.rosa },
   explicacion: { color: '#fff', fontWeight: 'normal' },
   final: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
   titulo: { color: '#fff', fontSize: 24, fontWeight: 'bold', fontFamily: FUENTE_TITULO, textAlign: 'center' },
   texto: { color: '#fff', fontSize: 15, textAlign: 'center' },
   imagenFinal: { maxWidth: 420, marginTop: 6 },
-  btnRow: { flexDirection: 'row', width: '100%', justifyContent: 'space-between', gap: 15, paddingTop: 4 },
-  btnHalf: { flex: 1 },
-  btnTerminar: { backgroundColor: '#4c52d9' },
 });

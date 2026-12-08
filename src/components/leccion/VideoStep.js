@@ -7,6 +7,7 @@ import { View, Text, TouchableOpacity, Image, Linking, Platform, StyleSheet, use
 import { WebView } from 'react-native-webview';
 import { TextoConIcono } from '../icono/Icono';
 import { Button } from '../Button';
+import { PasoContenido, PasoLayout } from './PasoLayout';
 import { useZurdo } from '../../hooks/useZurdo';
 
 // YouTube no deja reproducir un video incrustado en una página sin origen (da "error 153"):
@@ -40,8 +41,8 @@ export const VideoStep = ({ videoId, title, onNext }) => {
   const enLaApp = Platform.OS !== 'web' && !fallo;
 
   return (
-    <View style={styles.container}>
-      <View style={styles.content}>
+    <PasoLayout>
+      <PasoContenido>
         {title && <Text style={styles.title}>{title}</Text>}
         {enLaApp ? (
           <View style={[styles.card, { height: alto, maxWidth: Math.min(500, (alto * 16) / 9) }]}>
@@ -83,7 +84,7 @@ export const VideoStep = ({ videoId, title, onNext }) => {
             </Text>
           </TouchableOpacity>
         )}
-      </View>
+      </PasoContenido>
 
       <View style={styles.footer}>
         <Button
@@ -92,18 +93,16 @@ export const VideoStep = ({ videoId, title, onNext }) => {
           onPress={onNext}
         />
       </View>
-    </View>
+    </PasoLayout>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, width: '100%', justifyContent: 'space-between' },
-  content: { flex: 1, justifyContent: 'center', alignItems: 'center', width: '100%' },
   title: { fontSize: 18, fontWeight: 'bold', marginBottom: 10, color: '#fff' },
   card: { borderRadius: 12, overflow: 'hidden', position: 'relative', backgroundColor: '#000', width: '100%', maxWidth: 500 },
   web: { flex: 1, backgroundColor: '#000' },
   thumbnail: { width: '100%', opacity: 0.8 },
-  overlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'center', alignItems: 'center' },
+  overlay: { ...StyleSheet.absoluteFill, justifyContent: 'center', alignItems: 'center' },
   playText: { color: '#fff', fontSize: 18, fontWeight: 'bold', backgroundColor: 'rgba(0,0,0,0.5)', padding: 10, borderRadius: 8 },
   enlace: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 8 },
   enlaceTexto: { color: 'rgba(255,255,255,0.8)', fontSize: 13, textDecorationLine: 'underline' },

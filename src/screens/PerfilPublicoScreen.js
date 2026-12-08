@@ -2,18 +2,22 @@
 // Perfil de otro usuario. Qué se puede ver lo decide el backend: si el perfil es privado
 // y no son amigos, las estadísticas directamente no llegan.
 import { Icono, TextoConIcono, COLORES_ICONO } from '../components/icono/Icono';
-import { useCallback, useContext, useState } from 'react';
+import { useContext, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { Background } from '../components/Background';
 import { Button } from '../components/Button';
+import { BotonConfirmar } from '../components/BotonConfirmar';
+import { EstadoError } from '../components/EstadoError';
 import { LoadingModal } from '../components/LoadingModal';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { AvatarUsuario } from '../components/AvatarUsuario';
 import { AuthContext } from '../context/AuthContext';
 import { FUENTE_TITULO } from '../theme/fuentes';
 import { useServicioAmistades } from '../hooks/useServicios';
+import { useAccion } from '../hooks/useAccion';
+import { usePerfilSocial, useActualizarAlEnfocar, mensajeError } from '../hooks/useConsultas';
+import { COLORES } from '../theme/colores';
 
 function Estadistica({ icono, acento, etiqueta, valor }) {
   return (
@@ -27,62 +31,34 @@ function Estadistica({ icono, acento, etiqueta, valor }) {
 
 export function PerfilPublicoScreen({ route, navigation }) {
   const amistadesService = useServicioAmistades();
-  const insets = useSafeAreaInsets();
+  const margenes = useMargenesSeguros();
   const { perfil: miPerfil } = useContext(AuthContext);
   const otroId = route.params?.perfilId;
 
-  const [datos, setDatos] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [procesando, setProcesando] = useState(false);
-  const [errorAccion, setErrorAccion] = useState(null);
+  const { ocupado: procesando, error: errorAccion, ejecutar } = useAccion();
   const [confirmando, setConfirmando] = useState(false);
 
   const miId = miPerfil?.id;
 
-  const cargar = useCallback(async () => {
-    const respuesta = await amistadesService.obtenerPerfil(miId, otroId);
-    setDatos(respuesta);
-  }, [miId, otroId]);
-
-  useFocusEffect(
-    useCallback(() => {
-      let cancelado = false;
-      (async () => {
-        setLoading(true);
-        setError(null);
-        try {
-          const respuesta = await amistadesService.obtenerPerfil(miId, otroId);
-          if (!cancelado) setDatos(respuesta);
-        } catch (e) {
-          if (!cancelado) setError(e.message);
-        } finally {
-          if (!cancelado) setLoading(false);
-        }
-      })();
-      return () => { cancelado = true; };
-    }, [miId, otroId])
-  );
+  // Con caché: si ya se vio, aparece al instante y se actualiza al entrar
+  const consulta = usePerfilSocial(miId, otroId);
+  useActualizarAlEnfocar(consulta);
+  const datos = consulta.data ?? null;
+  const error = mensajeError(consulta);
 
   // Hace la acción y vuelve a pedir el perfil: al aceptar, por ejemplo, ya se ven las estadísticas
-  const ejecutar = async (accion) => {
-    setProcesando(true);
-    setErrorAccion(null);
+  const hacer = (accion) => {
     setConfirmando(false);
-    try {
+    return ejecutar(async () => {
       await accion();
-      await cargar();
-    } catch (e) {
-      setErrorAccion(e.message);
-    } finally {
-      setProcesando(false);
-    }
+      await consulta.refetch({ cancelRefetch: false, throwOnError: true });
+    });
   };
 
   const amistadId = datos?.relacion?.amistadId;
-  const agregarAmigo = () => ejecutar(() => amistadesService.enviarSolicitud(miId, otroId));
-  const responder = (accion) => ejecutar(() => amistadesService.responderSolicitud(miId, amistadId, accion));
-  const quitar = () => ejecutar(() => amistadesService.eliminarAmistad(miId, amistadId));
+  const agregarAmigo = () => hacer(() => amistadesService.enviarSolicitud(miId, otroId));
+  const responder = (accion) => hacer(() => amistadesService.responderSolicitud(miId, amistadId, accion));
+  const quitar = () => hacer(() => amistadesService.eliminarAmistad(miId, amistadId));
 
   const renderAcciones = () => {
     if (datos.esPropio) {
@@ -93,11 +69,15 @@ export function PerfilPublicoScreen({ route, navigation }) {
         return (
           <>
             <TextoConIcono nombre="union" tamano={18} centrado style={styles.estado}>Son amigos</TextoConIcono>
-            {confirmando ? (
-              <Button title="Confirmar: eliminar amigo" variant="danger" onPress={quitar} loading={procesando} />
-            ) : (
-              <Button title="Eliminar amigo" variant="secondary" onPress={() => setConfirmando(true)} disabled={procesando} />
-            )}
+            <BotonConfirmar
+              titulo="Eliminar amigo"
+              tituloConfirmar="Confirmar: eliminar amigo"
+              variant="secondary"
+              confirmando={confirmando}
+              onPedir={() => setConfirmando(true)}
+              onConfirmar={quitar}
+              disabled={procesando}
+            />
           </>
         );
       case 'enviada':
@@ -124,13 +104,13 @@ export function PerfilPublicoScreen({ route, navigation }) {
 
   return (
     <Background>
-      <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20), paddingRight: Math.max(insets.right, 20) }]}>
+      <View style={[styles.container, margenes]}>
         <ScreenHeader
           title={datos ? `@${datos.username}` : 'Perfil'}
           right={<Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />}
         />
 
-        {!!error && <Text style={styles.error}>{error}</Text>}
+        {!!error && <EstadoError mensaje={error} onReintentar={() => consulta.refetch()} />}
 
         {!!datos && (
           <View style={styles.fila}>
@@ -181,21 +161,21 @@ export function PerfilPublicoScreen({ route, navigation }) {
           </View>
         )}
       </View>
-      <LoadingModal visible={loading} text="Cargando perfil..." />
+      <LoadingModal visible={consulta.isLoading} text="Cargando perfil..." />
     </Background>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20 },
-  error: { color: '#ffb3bd', fontSize: 14, textAlign: 'center', marginTop: 10 },
+  error: { color: COLORES.rosa, fontSize: 14, textAlign: 'center', marginTop: 10 },
   fila: { flex: 1, flexDirection: 'row', gap: 20 },
   columnaPerfil: { flex: 1, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   perfilContenido: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
   nombre: { color: '#fff', fontSize: 20, fontFamily: FUENTE_TITULO, fontWeight: 'bold', marginTop: 10, textAlign: 'center' },
   detalle: { color: 'rgba(255,255,255,0.75)', fontSize: 13, marginTop: 4, textAlign: 'center' },
   acciones: { width: '100%', marginTop: 10 },
-  estado: { color: '#a3fba3', fontSize: 14, fontWeight: 'bold', textAlign: 'center', marginBottom: 2 },
+  estado: { color: COLORES.verde, fontSize: 14, fontWeight: 'bold', textAlign: 'center', marginBottom: 2 },
   columnaStats: { flex: 1.6 },
   statsContenido: { flexGrow: 1, paddingBottom: 10 },
   statsFila: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 12 },
@@ -206,9 +186,9 @@ const styles = StyleSheet.create({
   cursoTitulo: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
   cursoNombreFila: { flex: 1 },
   cursoNombre: { color: '#fff', fontSize: 14, fontWeight: '600' },
-  cursoPorcentaje: { color: '#a3fba3', fontSize: 14, fontWeight: 'bold', marginLeft: 10 },
+  cursoPorcentaje: { color: COLORES.verde, fontSize: 14, fontWeight: 'bold', marginLeft: 10 },
   barraFondo: { height: 8, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.35)', overflow: 'hidden' },
-  barraRelleno: { height: '100%', backgroundColor: '#b28cff' },
+  barraRelleno: { height: '100%', backgroundColor: COLORES.lila },
   privado: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   privadoTitulo: { color: '#fff', fontSize: 18, fontWeight: 'bold', marginTop: 8 },
   privadoTexto: { color: 'rgba(255,255,255,0.75)', fontSize: 14, textAlign: 'center', marginTop: 4 },

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MenuButton } from '../MenuButton';
 import { SideMenu } from '../SideMenu';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { COLORES } from '../../theme/colores';
 
 export function LeccionSidebar({ leccion, paso, totalPasos, instruccion }) {
   const insets = useSafeAreaInsets();
@@ -51,7 +52,7 @@ const styles = StyleSheet.create({
   xpText: { color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: '600', marginBottom: 10 },
   dotsRow: { flexDirection: 'row', gap: 6, marginBottom: 10 },
   dot: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.15)' },
-  dotActivo: { backgroundColor: '#b28cff' },
+  dotActivo: { backgroundColor: COLORES.lila },
   instructionsScroll: { flex: 1 },
   instructionsContent: { flexGrow: 1, justifyContent: 'center' },
   instructionInfo: { color: 'rgba(255,255,255,0.85)', fontSize: 15, lineHeight: 22 },

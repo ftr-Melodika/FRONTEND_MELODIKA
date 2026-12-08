@@ -1,7 +1,7 @@
 // Archivo: src/components/leccion/PracticeStep.js
 import { useMemo, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Button } from '../Button';
+import { PasoContenido, PasoLayout } from './PasoLayout';
+import { BotonAtras, BotonesPaso, BotonPrincipal, TEXTO_TERMINAR } from './BotonesPaso';
 import { GuitarNeck } from './GuitarNeck';
 import { PracticaConDeteccion } from './PracticaConDeteccion';
 import { obtenerSecuencia } from '../../utils/deteccionSonido';
@@ -15,22 +15,23 @@ import { RiffStep } from './RiffStep';
 import { obtenerRiff, opcionesConEscalon, velocidadesDeClase } from '../../utils/riff';
 import { obtenerConsignas, resolverNotasAlAzar } from '../../utils/consignas';
 import { ConsignasStep } from './ConsignasStep';
+import { practicaEscucha } from '../../utils/practicaEscucha';
+import { usePedirMicrofono } from '../../hooks/usePedirMicrofono';
 
-const TEXTO_TERMINAR = 'Terminar Lección';
 const TEXTO_SIGUIENTE = 'Siguiente →';
 
 // Práctica de una lección que no permite detección, por no indicar qué tocar
 function PracticaLibre({ onBack, onFinish, finishing, leccion, textoFinal }) {
   return (
-    <View style={styles.container}>
-      <View style={styles.content}>
+    <PasoLayout>
+      <PasoContenido>
         <GuitarNeck targetNumber={leccion.trasteObjetivo} cuerda={leccion.cuerda} dotLeft={leccion.dotLeft} dotBottom={leccion.dotBottom} />
-      </View>
-      <View style={styles.btnRow}>
-        {onBack ? <Button title="Atrás" icono="volver" variant="secondary" onPress={onBack} style={styles.btnHalf} /> : null}
-        <Button title={textoFinal} onPress={() => onFinish()} loading={finishing} style={[styles.btnHalf, styles.btnTerminar]} />
-      </View>
-    </View>
+      </PasoContenido>
+      <BotonesPaso>
+        <BotonAtras onPress={onBack} />
+        <BotonPrincipal title={textoFinal} onPress={() => onFinish()} loading={finishing} />
+      </BotonesPaso>
+    </PasoLayout>
   );
 }
 
@@ -38,6 +39,9 @@ function PracticaLibre({ onBack, onFinish, finishing, leccion, textoFinal }) {
 function PracticaUnica({ onBack, onFinish, finishing, hayMas, leccion: leccionOriginal }) {
   // Las notas al azar se arman una vez, al entrar a la práctica
   const leccion = useMemo(() => resolverNotasAlAzar(leccionOriginal), [leccionOriginal]);
+  // Si falta el permiso, se pide al empezar esta práctica y solo si escucha: en una clase con varias
+  // consignas, las preguntas no lo piden
+  usePedirMicrofono(practicaEscucha(leccionOriginal));
   const quiz = useMemo(() => obtenerQuiz(leccion), [leccion]);
   const afinacion = useMemo(() => obtenerAfinacion(leccion), [leccion]);
   const secuencia = useMemo(() => obtenerSecuencia(leccion), [leccion]);
@@ -94,11 +98,3 @@ export function PracticeStep({ onBack, onFinish, finishing, leccion, onInstrucci
     />
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, width: '100%', justifyContent: 'space-between' },
-  content: { flex: 1, justifyContent: 'center', alignItems: 'center', width: '100%' },
-  btnRow: { flexDirection: 'row', width: '100%', justifyContent: 'space-between', gap: 15, paddingTop: 4 },
-  btnHalf: { flex: 1 },
-  btnTerminar: { backgroundColor: '#4c52d9' },
-});

@@ -11,6 +11,8 @@ export const SUPABASE_URL = 'https://vfjyxlggrwqwavokuqfe.supabase.co';
 
 export const ENDPOINTS = {
   // Cuentas
+  // Página de Google (la sirve Supabase, no el backend): vuelve a la app en `redirectTo`
+  autorizarGoogle: (redirectTo) => `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`,
   login: `${BASE_URL}/cuentas/login`,
   cuentaActual: `${BASE_URL}/cuentas/yo`,
   refresh: `${BASE_URL}/cuentas/refresh`,
@@ -33,6 +35,7 @@ export const ENDPOINTS = {
   // Social (id = perfil activo)
   perfilSocial: (id, otroId) => `${BASE_URL}/perfiles/${id}/social/${otroId}`,
   solicitudes: (id) => `${BASE_URL}/perfiles/${id}/solicitudes`,
+  solicitudesConteo: (id) => `${BASE_URL}/perfiles/${id}/solicitudes/conteo`,
   solicitud: (id, amistadId) => `${BASE_URL}/perfiles/${id}/solicitudes/${amistadId}`,
   amistad: (id, amistadId) => `${BASE_URL}/perfiles/${id}/amistades/${amistadId}`,
   amigos: (id) => `${BASE_URL}/perfiles/${id}/amigos`,

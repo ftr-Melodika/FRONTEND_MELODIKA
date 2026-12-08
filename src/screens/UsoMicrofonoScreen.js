@@ -1,12 +1,13 @@
 // Archivo: src/screens/UsoMicrofonoScreen.js
 // Para qué y en qué partes de la app se usa el micrófono.
-// Si cambia dónde se escucha (ver utils/ruidoAmbiente.js y LeccionScreen), actualizar estos textos.
+// Si cambia dónde se escucha (ver hooks/useMicrofonoConRuido.js y LeccionScreen), actualizar estos textos.
 import { View, Text, StyleSheet, ScrollView, Linking, Platform } from 'react-native';
 import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { Background } from '../components/Background';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Button } from '../components/Button';
 import { FUENTE_TITULO } from '../theme/fuentes';
+import { COLORES } from '../theme/colores';
 
 const USOS = [
   {
@@ -21,14 +22,17 @@ const USOS = [
   {
     titulo: 'Para medir el ruido del lugar (cuando no estás tocando)',
     donde: [
-      'Mientras navegás por los menús: cursos, perfil, ranking, amigos, grupos, soporte y la lista de canciones.',
+      'Cuando das el permiso desde la ventana que aparece antes de empezar a tocar.',
+      'Un momento antes de tocar notas, acordes, riffs, canciones o la cuerda de la bienvenida, si no hay una medición reciente: te pedimos silencio.',
       'En las lecciones: la teoría, las preguntas, antes de empezar a tocar, con la pausa abierta y al terminar.',
     ],
   },
   {
     titulo: 'Cuándo no se usa',
     donde: [
+      'En los menús: cursos, perfil, ranking, amigos, grupos, soporte y la lista de canciones.',
       'Mientras mirás un video.',
+      'Cuando otra pantalla tapa a la que estaba escuchando.',
       'Con la app en segundo plano o cerrada.',
     ],
   },
@@ -68,7 +72,7 @@ export function UsoMicrofonoScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, width: '100%' },
-  promesa: { color: '#a3fba3', fontSize: 15, fontWeight: 'bold', marginBottom: 12 },
+  promesa: { color: COLORES.verde, fontSize: 15, fontWeight: 'bold', marginBottom: 12 },
   item: { backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, padding: 15, marginBottom: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   titulo: { color: '#fff', fontSize: 16, fontFamily: FUENTE_TITULO, fontWeight: 'bold', marginBottom: 6 },
   lugar: { color: 'rgba(255,255,255,0.8)', fontSize: 14, lineHeight: 21 },

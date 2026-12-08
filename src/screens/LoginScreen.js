@@ -5,6 +5,7 @@ import { InputField } from '../components/InputField';
 import { Button } from '../components/Button';
 import { AuthContext } from '../context/AuthContext'; 
 import { FormScroll } from '../components/FormScroll';
+import { TarjetaVidrio } from '../components/TarjetaVidrio';
 import { AvisoConfirmarEmail } from '../components/form/AvisoConfirmarEmail';
 import { FUENTE_TITULO } from '../theme/fuentes';
 import { useServicioAuth, useServicioGoogleAuth } from '../hooks/useServicios';
@@ -20,7 +21,9 @@ export function LoginScreen({ navigation }) {
   // Email que el backend rechazó por no estar confirmado: mientras no se cambie, se ofrece reenviar el correo
   const [emailSinConfirmar, setEmailSinConfirmar] = useState(null);
 
+  // Un solo inicio de sesión a la vez: con email o con Google
   const handleLogin = async () => {
+    if (loading || loadingGoogle) return;
     if (!email || !password) return Alert.alert('Error', 'Completá todo.');
     setLoading(true);
     try {
@@ -35,6 +38,7 @@ export function LoginScreen({ navigation }) {
   };
 
   const handleGoogleLogin = async () => {
+    if (loading || loadingGoogle) return;
     setLoadingGoogle(true);
     try {
       const data = await googleAuthService.login();
@@ -49,7 +53,7 @@ export function LoginScreen({ navigation }) {
   return (
     <Background>
       <FormScroll style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} alwaysBounceVertical={false}>
-      <View style={styles.glassCard}>
+      <TarjetaVidrio>
         <Text style={styles.title}>Inicio de sesión</Text>
         
         <InputField placeholder="Correo electrónico" value={email} onChangeText={setEmail} keyboardType="email-address" />
@@ -65,15 +69,15 @@ export function LoginScreen({ navigation }) {
 
         {emailSinConfirmar === email.trim() && <AvisoConfirmarEmail email={emailSinConfirmar} />}
 
-        <Button title="Iniciar sesión" onPress={handleLogin} loading={loading} style={styles.boton} />
+        <Button title="Iniciar sesión" onPress={handleLogin} loading={loading} disabled={loadingGoogle} style={styles.boton} />
 
         <View style={styles.containerLinks}>
           <Text style={styles.textoLink}>¿No creaste tu cuenta todavía?</Text>
           <Button title="Creá tu cuenta" variant="link" onPress={() => navigation.navigate('Register')} />
         </View>
 
-        <Button title="Iniciá sesión con Google" variant="secondary" onPress={handleGoogleLogin} loading={loadingGoogle} style={styles.boton} />
-      </View>
+        <Button title="Iniciá sesión con Google" variant="secondary" onPress={handleGoogleLogin} loading={loadingGoogle} disabled={loading} style={styles.boton} />
+      </TarjetaVidrio>
       </FormScroll>
     </Background>
   );
@@ -82,7 +86,6 @@ export function LoginScreen({ navigation }) {
 const styles = StyleSheet.create({
   scroll: { flex: 1, width: '100%' },
   scrollContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: 8, paddingBottom: 8 },
-  glassCard: { alignSelf: 'center', width: '70%', maxWidth: 560, backgroundColor: 'rgba(255, 255, 255, 0.1)', borderRadius: 25, paddingVertical: 12, paddingHorizontal: 25, borderColor: 'rgba(255, 255, 255, 0.2)', borderWidth: 1 },
   title: { fontSize: 24, color: '#fff', textAlign: 'center', marginBottom: 10, fontFamily: FUENTE_TITULO, fontWeight: 'bold' },
   containerLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 6, marginVertical: 6 },
   textoLink: { color: 'rgba(255,255,255,0.7)' },

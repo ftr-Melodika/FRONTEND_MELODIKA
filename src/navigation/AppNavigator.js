@@ -34,7 +34,6 @@ import { AfinadorScreen } from '../screens/AfinadorScreen';
 import { CancionesScreen } from '../screens/CancionesScreen';
 import { CancionScreen } from '../screens/CancionScreen';
 import { Background } from '../components/Background';
-import { MedidorDeRuido } from '../components/MedidorDeRuido';
 import { UsoMicrofonoScreen } from '../screens/UsoMicrofonoScreen';
 
 const Stack = createNativeStackNavigator();
@@ -44,15 +43,14 @@ const navigationRef = createNavigationContainerRef();
 // lento se sumaba al tiempo real de montar la pantalla. Ahora la carga se muestra solo cuando hay
 // algo que esperar (cada pantalla usa LoadingModal mientras busca sus datos).
 export function AppNavigator() {
-  const { isLoading, userToken, perfil } = useContext(AuthContext);
+  const { isLoading, userToken } = useContext(AuthContext);
   const [navegacionLista, setNavegacionLista] = useState(false);
 
-  // Links melodika://invitar/<token>: abre la invitación cuando hay sesión y perfil activo
+  // Links melodika://invitar/<token>: se elige el perfil y después se muestra la invitación
   useInvitacionLink({
     navigationRef,
     navegacionLista,
     haySesion: userToken !== null,
-    hayPerfil: userToken !== null && !!perfil?.id,
   });
 
   // Ya se leyó la sesión guardada: se puede mostrar la app
@@ -71,8 +69,6 @@ export function AppNavigator() {
   }
 
   return (
-    <>
-    {userToken !== null && <MedidorDeRuido navigationRef={navigationRef} navegacionLista={navegacionLista} />}
     <NavigationContainer ref={navigationRef} onReady={() => setNavegacionLista(true)}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         {userToken === null ? (
@@ -111,6 +107,5 @@ export function AppNavigator() {
         )}
       </Stack.Navigator>
     </NavigationContainer>
-    </>
   );
 }

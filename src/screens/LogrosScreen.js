@@ -13,6 +13,8 @@ import { DetalleLogroModal } from '../components/DetalleLogroModal';
 import { AuthContext } from '../context/AuthContext';
 import { useResumen, useCanciones, useEstrellasCanciones, useActualizarAlEnfocar } from '../hooks/useConsultas';
 import { armarLogros } from '../utils/logros';
+import { estadoDesdeMenu } from '../utils/navegacion';
+import { COLORES } from '../theme/colores';
 
 const ACENTO_BLOQUEADO = 'rgba(255,255,255,0.25)';
 
@@ -40,7 +42,8 @@ export function LogrosScreen({ navigation }) {
 
   const irA = (pantalla) => {
     setElegido(null);
-    navigation.popTo(pantalla); // Si ya está abierta vuelve a ella, no apila otra copia
+    // Igual que desde el menú: "atrás" lleva a Inicio
+    navigation.reset(estadoDesdeMenu(navigation.getState().routes, pantalla));
   };
 
   return (
@@ -87,14 +90,14 @@ const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, width: '100%' },
   subtitulo: { color: '#fff', fontSize: 14, marginBottom: 12, fontWeight: '600' },
   error: { alignItems: 'center', gap: 10, paddingVertical: 12 },
-  errorTexto: { color: '#ffb3bd', fontSize: 14, textAlign: 'center' },
+  errorTexto: { color: COLORES.rosa, fontSize: 14, textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingBottom: 20 },
-  card: { flexGrow: 1, flexBasis: 170, backgroundColor: 'rgba(178,140,255,0.15)', borderRadius: 16, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: '#b28cff' },
+  card: { flexGrow: 1, flexBasis: 170, backgroundColor: 'rgba(178,140,255,0.15)', borderRadius: 16, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: COLORES.lila },
   cardBloqueada: { backgroundColor: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.12)' },
   icono: { marginBottom: 6 },
   titulo: { color: '#fff', fontSize: 15, fontWeight: 'bold', textAlign: 'center' },
   descripcion: { color: 'rgba(255,255,255,0.65)', fontSize: 12, textAlign: 'center', marginTop: 4, minHeight: 32 },
   barraBg: { width: '100%', height: 6, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.35)', marginTop: 8, overflow: 'hidden' },
-  barraFill: { height: '100%', backgroundColor: '#a3fba3' },
+  barraFill: { height: '100%', backgroundColor: COLORES.verde },
   contador: { color: 'rgba(255,255,255,0.7)', fontSize: 11, marginTop: 4 },
 });

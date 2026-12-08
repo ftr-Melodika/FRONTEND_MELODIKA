@@ -12,11 +12,15 @@ export const AVISO_RACHA_FALLIDA = ' No pudimos actualizar tu racha de hoy.';
 // - cursoCompletado: con esta lección se terminó el curso
 // - xpGanada: XP que informó el backend; xpLeccion: XP que vale la lección (por si el backend no informó)
 // - avisoRacha: texto extra si la racha no se pudo actualizar
+// - deMuestra: lección de respaldo, que no existe en el backend y no guarda nada
 export function cierreDeLeccion({
   quedoOmitida = false, noMeSale = false, acordePrevio = null, acordeDestino = null,
   yaCompletada = false, cursoCompletado = false,
-  xpGanada = 0, xpLeccion = 0, avisoRacha = '',
+  xpGanada = 0, xpLeccion = 0, avisoRacha = '', deMuestra = false,
 }) {
+  if (deMuestra) {
+    return { titulo: '¡Bien tocado!', icono: 'check', mensaje: 'Esta es una lección de muestra: no suma XP ni queda guardada.' };
+  }
   if (noMeSale && acordeDestino) {
     return { titulo: '¡Tranqui!', icono: 'adelante', mensaje: `No pasa nada: la cejilla lleva tiempo y a todos les cuesta al principio. Seguí practicando los cambios con el ${acordeDestino} que ya te sale y volvé a esta clase otro día.` };
   }

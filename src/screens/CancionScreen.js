@@ -3,7 +3,7 @@
 // - Aprenderla: 1) cada acorde, cuerda por cuerda y después rasgueado; 2) los cambios entre
 //   acordes de la canción; 3) tocarla.
 // - Tocarla: los acordes avanzan por el mástil y se rasguea cada uno cuando llega a la línea.
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../theme/cortina';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,12 +12,13 @@ import { Background } from '../components/Background';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Icono } from '../components/icono/Icono';
 import { Button } from '../components/Button';
+import { EstadoError } from '../components/EstadoError';
 import { GuitarNeck } from '../components/leccion/GuitarNeck';
 import { PracticaConDeteccion } from '../components/leccion/PracticaConDeteccion';
 import { RiffStep } from '../components/leccion/RiffStep';
 import { Rasgueo } from '../components/canciones/Rasgueo';
 import { AuthContext } from '../context/AuthContext';
-import { useFavoritasCanciones } from '../hooks/useConsultas';
+import { useCancion, useFavoritasCanciones } from '../hooks/useConsultas';
 import { useAlternarFavorita } from '../hooks/useAlternarFavorita';
 import {
   acordesDeCancion, aprendizajeDeCancion, cuentaDeRasgueo, formaDeAcorde, nivelDeCancion, rasgueosDeCancion,
@@ -25,11 +26,13 @@ import {
 } from '../utils/canciones';
 import { FUENTE_TITULO } from '../theme/fuentes';
 import { usePedirMicrofono } from '../hooks/usePedirMicrofono';
+import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { useServicioCanciones } from '../hooks/useServicios';
+import { COLORES } from '../theme/colores';
 
 // Los pasos de "Aprenderla"
 const PASOS_APRENDER = ['acordes', 'cambios', 'tocar'];
-const COLORES_DIVISOR = ['rgba(178,140,255,0)', '#b28cff', '#4c52d9', '#b28cff', 'rgba(178,140,255,0)'];
+const COLORES_DIVISOR = ['rgba(178,140,255,0)', COLORES.lila, COLORES.violeta, COLORES.lila, 'rgba(178,140,255,0)'];
 const TITULO_PASO = { acordes: 'Los acordes', cambios: 'Los cambios', tocar: 'Tocala' };
 // Los botones de acordes van siempre en un renglón: si no entran a su tamaño, se achican todos por igual
 const ANCHO_ACORDE = 68;
@@ -72,7 +75,6 @@ function DiagramaAcorde({ cancion, nombre, onCerrar }) {
       {...PROPS_CORTINA}
       animationType="fade"
       onRequestClose={onCerrar}
-      supportedOrientations={['landscape', 'landscape-left', 'landscape-right', 'portrait']}
     >
       <Pressable style={styles.fondoModal} onPress={onCerrar} accessibilityLabel="Cerrar">
         {!!nombre && (
@@ -112,14 +114,18 @@ function Opciones({ opciones, valor, onCambiar }) {
 
 export function CancionScreen({ route, navigation }) {
   const cancionesService = useServicioCanciones();
-  const insets = useSafeAreaInsets();
+  const margenes = useMargenesSeguros();
+  const insets = useSafeAreaInsets(); // Solo para el margen de abajo mientras se practica
   const { perfil } = useContext(AuthContext);
   const id = route.params?.id;
-  // Se muestra la que trae la lista mientras se pide la versión actual al backend
-  // (si alguien cambió el tempo o el rasgueo, se usa lo último)
-  const [original, setOriginal] = useState(route.params?.cancion?.id === id ? route.params.cancion : null);
-  const [cargando, setCargando] = useState(!original);
-  const [error, setError] = useState(null);
+  // Se muestra la que trae la lista (o la guardada en la caché) mientras se pide la versión actual
+  // al backend (si alguien cambió el tempo o el rasgueo, se usa lo último)
+  const consulta = useCancion(id);
+  const deLaLista = route.params?.cancion?.id === id ? route.params.cancion : null;
+  const actual = consulta.data ?? deLaLista;
+  // Al aprenderla o tocarla queda fija: una respuesta que llega tarde no cambia el ejercicio a mitad
+  const [fijada, setFijada] = useState(null);
+  const original = fijada ?? actual;
   const [acordeAbierto, setAcordeAbierto] = useState(null);
   // modo: null (la ficha de la canción) | 'aprender' | 'tocar'
   const [modo, setModo] = useState(null);
@@ -139,39 +145,21 @@ export function CancionScreen({ route, navigation }) {
   const riff = useMemo(() => (cancion ? riffDeCancion(cancion, velocidad) : null), [cancion, velocidad]);
   const rasgueos = useMemo(() => (cancion ? rasgueosDeCancion(cancion) : []), [cancion]);
 
-  useEffect(() => {
-    let cancelado = false;
-    (async () => {
-      setError(null);
-      try {
-        const datos = await cancionesService.obtener(id);
-        if (!cancelado && datos) setOriginal(datos);
-      } catch (e) {
-        // Si ya se tiene la de la lista, se sigue con esa
-        if (!cancelado) setError(e.message);
-      } finally {
-        if (!cancelado) setCargando(false);
-      }
-    })();
-    return () => { cancelado = true; };
-  }, [id]);
-
   const volver = (
     <TouchableOpacity style={styles.volver} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Volver a Canciones">
       <Icono nombre="volver" tamano={18} />
       <Text style={styles.volverTexto}>Canciones</Text>
     </TouchableOpacity>
   );
-  const relleno = { paddingLeft: Math.max(insets.left, 20), paddingRight: Math.max(insets.right, 20) };
 
   if (!original) {
     return (
       <Background>
-        <View style={[styles.container, relleno]}>
+        <View style={[styles.container, margenes]}>
           <ScreenHeader title="Canción" right={volver} />
-          {cargando
+          {consulta.isLoading
             ? <ActivityIndicator color="#fff" size="large" />
-            : <Text style={styles.texto}>{error || 'No encontramos esta canción.'}</Text>}
+            : <EstadoError mensaje={consulta.error?.message || 'No encontramos esta canción.'} onReintentar={() => consulta.refetch()} />}
         </View>
       </Background>
     );
@@ -184,7 +172,13 @@ export function CancionScreen({ route, navigation }) {
     cancionesService.guardarEstrellas(perfil.id, id, estrellasDeResultado(aciertos, total)).catch(() => {});
   };
 
+  const entrar = (nuevoModo) => {
+    setFijada(original);
+    setModo(nuevoModo);
+  };
+
   const salir = () => {
+    setFijada(null);
     setModo(null);
     setPaso(0);
     setVelocidad(VELOCIDADES.original);
@@ -203,7 +197,7 @@ export function CancionScreen({ route, navigation }) {
       : `Aprender ${cancion.titulo} · ${paso + 1}/${pasos.length} ${TITULO_PASO[pasoActual]}`;
     return (
       <Background>
-        <View style={[styles.container, relleno, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <View style={[styles.container, margenes, { paddingBottom: Math.max(insets.bottom, 12) }]}>
           <ScreenHeader title={titulo} />
           {pasoActual === 'acordes' && (
             <PracticaConDeteccion
@@ -252,7 +246,7 @@ export function CancionScreen({ route, navigation }) {
 
   return (
     <Background>
-      <View style={[styles.container, relleno]}>
+      <View style={[styles.container, margenes]}>
         <ScreenHeader title={cancion.titulo} right={volver} />
 
         {/* Sin scroll: dos columnas con lo justo. Si en una pantalla muy baja no entra, la columna se puede deslizar. */}
@@ -292,11 +286,11 @@ export function CancionScreen({ route, navigation }) {
           <LinearGradient colors={COLORES_DIVISOR} style={styles.divisor} />
 
           <View style={[styles.columna, styles.acciones]}>
-            <TouchableOpacity style={styles.eleccion} onPress={() => setModo('aprender')} activeOpacity={0.85} accessibilityRole="button">
+            <TouchableOpacity style={styles.eleccion} onPress={() => entrar('aprender')} activeOpacity={0.85} accessibilityRole="button">
               <Text style={styles.eleccionTitulo}>📘 Aprenderla</Text>
               <Text style={styles.eleccionTexto}>Paso a paso, hasta tocarla entera.</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.eleccion} onPress={() => setModo('tocar')} activeOpacity={0.85} accessibilityRole="button">
+            <TouchableOpacity style={styles.eleccion} onPress={() => entrar('tocar')} activeOpacity={0.85} accessibilityRole="button">
               <Text style={styles.eleccionTitulo}>🎸 Tocarla</Text>
               <Text style={styles.eleccionTexto}>Directo a tempo, con los acordes en el mástil.</Text>
             </TouchableOpacity>
@@ -335,22 +329,21 @@ const styles = StyleSheet.create({
   datoValor: { color: '#fff', fontSize: 17, fontWeight: 'bold' },
   datoFavorita: { alignItems: 'center' },
   corazon: { color: 'rgba(255,255,255,0.85)', fontSize: 22, lineHeight: 22 },
-  corazonActivo: { color: '#ffb3bd' },
-  texto: { color: '#fff', fontSize: 16, lineHeight: 22 },
+  corazonActivo: { color: COLORES.rosa },
   subtitulo: { color: '#fff', fontSize: 21, fontWeight: 'bold', fontFamily: FUENTE_TITULO, marginTop: 8 },
   ayuda: { color: 'rgba(255,255,255,0.8)', fontSize: 15, lineHeight: 21 },
   acordes: { flexDirection: 'row', overflow: 'hidden' },
-  acorde: { paddingHorizontal: 4, justifyContent: 'center', alignItems: 'center', borderRadius: 12, backgroundColor: 'rgba(30,26,92,0.88)', borderWidth: 1.5, borderColor: '#b28cff' },
+  acorde: { paddingHorizontal: 4, justifyContent: 'center', alignItems: 'center', borderRadius: 12, backgroundColor: 'rgba(30,26,92,0.88)', borderWidth: 1.5, borderColor: COLORES.lila },
   acordeTexto: { color: '#fff', fontWeight: 'bold' },
   rasgueo: { gap: 4 },
   rasgueoCompases: { color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: 'bold' },
   acciones: { gap: 12 },
-  eleccion: { flex: 1, justifyContent: 'center', padding: 18, borderRadius: 16, backgroundColor: 'rgba(30,26,92,0.88)', borderWidth: 1.5, borderColor: '#b28cff', gap: 6 },
+  eleccion: { flex: 1, justifyContent: 'center', padding: 18, borderRadius: 16, backgroundColor: 'rgba(30,26,92,0.88)', borderWidth: 1.5, borderColor: COLORES.lila, gap: 6 },
   eleccionTitulo: { color: '#fff', fontSize: 22, fontWeight: 'bold' },
   eleccionTexto: { color: 'rgba(255,255,255,0.9)', fontSize: 16, lineHeight: 22 },
   opciones: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   opcion: { minHeight: 48, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.3)' },
-  opcionActiva: { backgroundColor: '#4c52d9' },
+  opcionActiva: { backgroundColor: COLORES.violeta },
   opcionTexto: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   capo: { padding: 14, borderRadius: 14, backgroundColor: 'rgba(255,211,92,0.12)', borderWidth: 1, borderColor: 'rgba(255,211,92,0.4)', gap: 6 },
   fondoModal: { flex: 1, backgroundColor: colorCortina('rgba(0,0,0,0.6)'), justifyContent: 'center', alignItems: 'center', padding: 20 },

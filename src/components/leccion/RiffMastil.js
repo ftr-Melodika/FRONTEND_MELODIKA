@@ -6,6 +6,7 @@
 import { memo, useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { CUERDAS_RIFF } from '../../utils/medidasRiff';
+import { COLORES } from '../../theme/colores';
 
 const GROSOR = { 1: 1.5, 2: 1.8, 3: 2.2, 4: 2.6, 5: 3.1, 6: 3.6 };
 const RADIO_NOTA = 0.3; // Del tamaño de la nota: esquinas bien redondeadas
@@ -144,14 +145,14 @@ const styles = StyleSheet.create({
   mastil: { flex: 1, overflow: 'hidden', borderRadius: 6, backgroundColor: '#3a2416', borderTopWidth: 1, borderBottomWidth: 1, borderColor: 'rgba(240,226,196,0.55)' },
   cuerda: { position: 'absolute', left: 0, right: 0, backgroundColor: '#d9dce0' },
   cuerdaEntorchada: { backgroundColor: '#c99b55' },
-  linea: { position: 'absolute', top: 0, bottom: 0, width: 4, backgroundColor: '#ffd35c', opacity: 0.9 },
+  linea: { position: 'absolute', top: 0, bottom: 0, width: 4, backgroundColor: COLORES.amarillo, opacity: 0.9 },
   tira: { position: 'absolute', top: 0, bottom: 0, left: 0, width: 1 },
   nota: {
-    position: 'absolute', backgroundColor: '#4c52d9', borderWidth: 2.5, borderColor: '#d9dcff', justifyContent: 'center', alignItems: 'center',
+    position: 'absolute', backgroundColor: COLORES.violeta, borderWidth: 2.5, borderColor: '#d9dcff', justifyContent: 'center', alignItems: 'center',
     shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.5, shadowRadius: 3, elevation: 4,
   },
   // La próxima en tocarse: borde dorado para encontrarla de un vistazo
-  notaProxima: { borderColor: '#ffd35c', backgroundColor: '#5a60f0' },
+  notaProxima: { borderColor: COLORES.amarillo, backgroundColor: '#5a60f0' },
   notaBien: { backgroundColor: '#2fbf5b', borderColor: '#eafff0' },
   notaMal: { backgroundColor: 'rgba(220,70,90,0.55)', borderColor: 'rgba(255,255,255,0.4)' },
   // Franja clara arriba: le da volumen, como un botón con brillo

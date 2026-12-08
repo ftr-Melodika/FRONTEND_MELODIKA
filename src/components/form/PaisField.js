@@ -14,7 +14,7 @@ import { filtrarPaises } from '../../utils/paises';
 const ALTO_OPCION = 44;
 
 // value: el nombre del país ('' si no eligió). Un país viejo escrito a mano se muestra igual.
-export function PaisField({ value, onSelect, label = 'País (opcional)' }) {
+export function PaisField({ value, onSelect }) {
   const insets = useSafeAreaInsets();
   const alturaTeclado = useAlturaTeclado();
   const [abierto, setAbierto] = useState(false);
@@ -33,14 +33,13 @@ export function PaisField({ value, onSelect, label = 'País (opcional)' }) {
 
   return (
     <View style={styles.contenedor}>
-      <SelectField label={label} value={value} onPress={abrir} isOpen={abierto} />
+      <SelectField label="País (opcional)" value={value} onPress={abrir} isOpen={abierto} />
 
       <Modal
         visible={abierto}
         {...PROPS_CORTINA}
         animationType="fade"
         onRequestClose={cerrar}
-        supportedOrientations={['landscape', 'landscape-left', 'landscape-right', 'portrait']}
       >
         <View
           style={[styles.fondo, { paddingTop: Math.max(insets.top, 12), paddingBottom: Math.max(insets.bottom, 12) + alturaTeclado }]}

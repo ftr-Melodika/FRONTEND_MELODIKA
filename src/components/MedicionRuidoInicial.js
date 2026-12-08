@@ -7,6 +7,7 @@ import { Animated, View, Text, StyleSheet } from 'react-native';
 import { useRuidoAmbiente } from '../hooks/useRuidoAmbiente';
 import { ruidoMedido } from '../utils/ruidoAmbiente';
 import { FUENTE_TITULO } from '../theme/fuentes';
+import { COLORES } from '../theme/colores';
 
 // Lo que tarda en llenarse la barra: alcanza para abrir el micrófono y medir (~2,5 s)
 const MS_MEDICION = 3000;
@@ -50,5 +51,5 @@ const styles = StyleSheet.create({
   titulo: { color: '#fff', fontSize: 20, fontFamily: FUENTE_TITULO, fontWeight: 'bold', textAlign: 'center', marginBottom: 10 },
   texto: { color: '#fff', fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: 12 },
   barra: { height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
-  relleno: { height: '100%', borderRadius: 5, backgroundColor: '#a3fba3' },
+  relleno: { height: '100%', borderRadius: 5, backgroundColor: COLORES.verde },
 });

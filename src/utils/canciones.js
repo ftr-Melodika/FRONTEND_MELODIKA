@@ -15,19 +15,18 @@ import { secuenciaDePractica } from './riff.js';
 import { FORMAS } from '../data/canciones.js';
 
 // Los 8 acordes del curso "Acordes": una canción solo con estos es fácil
-export const ACORDES_INICIALES = ['Em', 'Am', 'D', 'A', 'E', 'C', 'G', 'B7'];
+const ACORDES_INICIALES = ['Em', 'Am', 'D', 'A', 'E', 'C', 'G', 'B7'];
 
 // Los acordes de cada compás: { acordes: 'Em C' } -> ['Em', 'C']
-export const acordesDeCompas = (compas) => (typeof compas === 'string' ? compas : compas.acordes).split(' ').filter(Boolean);
+const acordesDeCompas = (compas) => (typeof compas === 'string' ? compas : compas.acordes).split(' ').filter(Boolean);
 
 // ───────────────────────── Rasgueo ─────────────────────────
 
-export const CORCHEAS_POR_COMPAS = 8;
+const CORCHEAS_POR_COMPAS = 8;
 const FLECHAS = { D: '↓', U: '↑', X: 'X' };
-export const CUENTA_RASGUEO = cuentaDelCompas(4, 2); // 1 y 2 y 3 y 4 y
 
 // Cuántas partes tiene el compás: 8 (corcheas) o 16 (semicorcheas), sin contar los "|"
-export const partesDelRasgueo = (patron) => (patron || '').replace(/\|/g, '').length || CORCHEAS_POR_COMPAS;
+const partesDelRasgueo = (patron) => (patron || '').replace(/\|/g, '').length || CORCHEAS_POR_COMPAS;
 // La cuenta de cada parte: "1 y 2 y…" en corcheas, "1 e y a 2 e y a…" en semicorcheas
 // Con un largo que no es de 8 ni de 16 partes se usa la cuenta de corcheas (el rasgueo no se dibuja igual: ver esRasgueo)
 export const cuentaDeRasgueo = (patron) => cuentaDelCompas(4, esRasgueo(patron) ? partesDelRasgueo(patron) / 4 : 2);
@@ -60,6 +59,10 @@ export function partesDeCompas(compas) {
   });
 }
 
+// Cómo se nombra en voz alta cada golpe ('X' es el golpe apagado: suena seco, no es un silencio)
+const NOMBRES_GOLPE = { '↓': 'abajo', '↑': 'arriba', X: 'golpe apagado' };
+export const nombreDeGolpe = (golpe) => NOMBRES_GOLPE[golpe] ?? 'sin tocar';
+
 // '↓ · ↓ ↑ · ↑ ↓ ↑', para mostrarlo como texto
 export const textoDeRasgueo = (patron) => golpesDeRasgueo(patron).map((g) => g ?? '·').join(' ');
 
@@ -89,7 +92,7 @@ export function acordesDeCancion(cancion) {
 }
 
 // ¿Algún acorde se toca más de una vez? (si no, es un golpe por acorde, sin rasgueo)
-export const tieneRasgueo = (cancion) => cancion.progresion.some((compas) =>
+const tieneRasgueo = (cancion) => cancion.progresion.some((compas) =>
   partesDeCompas(compas).some((parte) => (parte.patron.match(/[DUX]/g) || []).length > 1));
 
 const NIVEL_DEL_BACKEND = { facil: 'Fácil', intermedia: 'Intermedia', dificil: 'Difícil' };
@@ -115,10 +118,6 @@ export function objetivoDeAcorde(cancion, nombre) {
   if (!posiciones) return null;
   return { tipo: 'acorde', nombre, posiciones, midis: posiciones.map((pos) => midiConCapo(pos, cancion.capo || 0)) };
 }
-
-// Los acordes de la canción de los que no se conoce la forma (ni la canción la trae ni está entre las comunes).
-// Esos acordes no se pueden dibujar ni detectar: se saltean al aprender y al tocar, en vez de romper la pantalla.
-export const acordesSinForma = (cancion) => acordesDeCancion(cancion).filter((nombre) => !formaDeAcorde(cancion, nombre));
 
 // Aprender la canción, en dos partes que usan la práctica de siempre (consignas una por una):
 // - acordes: cada acorde cuerda por cuerda (de la más grave a la más aguda) y después rasgueado.
@@ -147,8 +146,8 @@ export function aprendizajeDeCancion(cancion) {
 }
 
 // Velocidades para tocarla: siempre arranca en la original y se puede bajar a la mitad desde la
-// pantalla de tocar (x2 no se ofrece; VELOCIDADES.doble queda para usarla desde el código)
-export const VELOCIDADES = { mitad: 0.5, original: 1, doble: 2 };
+// pantalla de tocar (x2 no se ofrece)
+export const VELOCIDADES = { mitad: 0.5, original: 1 };
 export const OPCIONES_VELOCIDAD = [
   { valor: VELOCIDADES.mitad, titulo: 'x0.5' },
   { valor: VELOCIDADES.original, titulo: 'x1' },
@@ -268,8 +267,8 @@ export function seccionesDeCanciones(canciones, favoritas = []) {
 // Estrellas de una vez que se tocó la canción hasta el final: 1 por intentarla, 2 desde el 75 % de aciertos
 // y 3 desde el 95 %. 0 si no hay nada que medir.
 export const ESTRELLAS_MAXIMAS = 3;
-export const ACIERTOS_PARA_DOS_ESTRELLAS = 0.75;
-export const ACIERTOS_PARA_TRES_ESTRELLAS = 0.95;
+const ACIERTOS_PARA_DOS_ESTRELLAS = 0.75;
+const ACIERTOS_PARA_TRES_ESTRELLAS = 0.95;
 export function estrellasDeResultado(aciertos, total) {
   if (!(total > 0)) return 0;
   const proporcion = aciertos / total;

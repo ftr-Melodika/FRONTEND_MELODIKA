@@ -1,12 +1,12 @@
 // Archivo: src/hooks/useAfinador.js
 // Escucha el micrófono y devuelve la frecuencia que está sonando (null si no suena nada claro).
 // `objetivo` es la frecuencia de la cuerda que se está afinando, si se sabe: el afinador la busca
-// aunque todavía suenen otras cuerdas.
+// aunque todavía suenen otras cuerdas. Con `activo` en false no escucha.
 import { useEffect, useRef, useState } from 'react';
 import { useMicrofono } from './useMicrofono';
-import { crearAfinador } from '../utils/afinador';
+import { crearAfinador, redondearFrecuencia } from '../utils/afinador';
 
-export function useAfinador(objetivo = null) {
+export function useAfinador(objetivo = null, activo = true) {
   const [frecuencia, setFrecuencia] = useState(null);
 
   // Cambia decenas de veces por segundo: no debe provocar renders
@@ -16,8 +16,8 @@ export function useAfinador(objetivo = null) {
 
   const estado = useMicrofono(({ data, sampleRate, channels }) => {
     const lectura = afinador.current.agregarBuffer(new Float32Array(data), channels || 1, sampleRate, Date.now());
-    if (lectura) setFrecuencia(lectura.frecuencia);
-  });
+    if (lectura) setFrecuencia(redondearFrecuencia(lectura.frecuencia));
+  }, activo);
 
   // Al volver de segundo plano no debe quedar audio ni lecturas de antes
   useEffect(() => {

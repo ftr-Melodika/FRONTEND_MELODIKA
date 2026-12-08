@@ -1,7 +1,8 @@
 // Archivo: src/hooks/useRuidoAmbiente.js
-// Mide el ruido del lugar mientras el alumno no está tocando (navegando por los menús, leyendo la
-// teoría, antes de empezar una práctica, con la pausa abierta) y lo guarda en memoria (ver
+// Mide el ruido del lugar mientras el alumno no está tocando (en una lección: leyendo la teoría,
+// antes de empezar una práctica, con la pausa abierta) y lo guarda en memoria (ver
 // utils/ruidoAmbiente.js). Así, cuando empieza a tocar, el detector ya sabe cuánto ruido hay.
+// En los menús no se mide: si falta una medición, se hace antes del ejercicio (ver useMicrofonoConRuido).
 // Nunca pide el permiso: solo mide si ya está dado.
 // No muestra nada: es una medición silenciosa. El audio se procesa en el celular, no se guarda ni se envía.
 import { useEffect, useRef, useState } from 'react';
@@ -21,6 +22,7 @@ export function useRuidoAmbiente(medir, { medicionInicial = false } = {}) {
   const [abierto, setAbierto] = useState(false);
   const medidor = useRef(null);
   const ultimoGuardado = useRef(0);
+  const ultimaLectura = useRef(0); // Cuándo llegó el último audio: es la hora de la medición
 
   useEffect(() => {
     if (!medir) {
@@ -45,13 +47,19 @@ export function useRuidoAmbiente(medir, { medicionInicial = false } = {}) {
   // Con `medir` en false se suelta el micrófono en el acto, antes de que otro lo abra
   const escuchando = medir && abierto;
 
-  // Cada vez que se abre arranca desde lo último medido, para no perder lo ya aprendido
+  // Solo se guarda lo escuchado de verdad, con la hora en que se escuchó: volver a guardar lo
+  // precargado le renovaría el vencimiento sin haber medido nada
+  const guardarMedido = () => {
+    const ruido = medidor.current?.ruidoRenovado();
+    if (ruido) guardarRuido(ruido, ultimaLectura.current);
+  };
+
+  // Cada vez que se abre arranca desde lo que siga vigente, para no perder lo ya aprendido
   useEffect(() => {
     if (!escuchando) return undefined;
     medidor.current = crearMedidorRuido({ ruido: ruidoMedido() });
     return () => {
-      const ruido = medidor.current?.ruido();
-      if (ruido) guardarRuido(ruido);
+      guardarMedido();
       medidor.current = null;
     };
   }, [escuchando]);
@@ -60,12 +68,19 @@ export function useRuidoAmbiente(medir, { medicionInicial = false } = {}) {
     if (!medidor.current) return;
     const ahora = Date.now();
     medidor.current.agregarBuffer(new Float32Array(data), channels || 1, sampleRate, ahora);
+    ultimaLectura.current = ahora;
     if (ahora - ultimoGuardado.current < MS_ENTRE_GUARDADOS) return;
-    const ruido = medidor.current.ruido();
-    if (!ruido) return;
+    if (!medidor.current.ruidoRenovado()) return;
     ultimoGuardado.current = ahora;
-    guardarRuido(ruido);
+    guardarMedido();
   };
 
-  useMicrofono(procesarBuffer, escuchando, { medicionInicial });
+  const estado = useMicrofono(procesarBuffer, escuchando, { medicionInicial });
+
+  // Al reabrirse (volvió de segundo plano o de otra pantalla) lo anterior pudo haber vencido
+  useEffect(() => {
+    if (estado !== 'iniciando' || !medidor.current) return;
+    guardarMedido();
+    medidor.current = crearMedidorRuido({ ruido: ruidoMedido() });
+  }, [estado]);
 }

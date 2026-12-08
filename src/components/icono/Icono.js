@@ -21,9 +21,6 @@ export function Icono({ nombre, tamano = 20, color = '#fff', acento = COLORES_IC
       {formas.filter((f) => f.t === 'L' || f.t === 'LA').map((f, i) => (
         <Path key={i} d={f.d} fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
       ))}
-      {formas.filter((f) => f.t === 'S').map((f, i) => (
-        <Path key={i} d={f.d} fill={color} />
-      ))}
     </Svg>
   );
 }

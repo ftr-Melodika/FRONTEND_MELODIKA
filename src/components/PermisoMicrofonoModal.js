@@ -5,6 +5,7 @@ import { PROPS_CORTINA, colorCortina } from '../theme/cortina';
 import { Button } from './Button';
 import { MedicionRuidoInicial } from './MedicionRuidoInicial';
 import { FUENTE_TITULO } from '../theme/fuentes';
+import { COLORES } from '../theme/colores';
 
 // irAAjustes: el celular ya no deja preguntar, así que el botón lleva a los Ajustes
 // midiendo: recién dado el permiso, en vez de la explicación se mide el ruido del lugar
@@ -19,7 +20,6 @@ export function PermisoMicrofonoModal({ visible, onPermitir, onOmitir, irAAjuste
       // En Android, sin esto la cortina oscura no tapa los bordes donde van las barras del sistema
       statusBarTranslucent
       navigationBarTranslucent
-      supportedOrientations={['landscape', 'landscape-left', 'landscape-right', 'portrait']}
     >
       <View style={styles.fondo}>
         <View style={styles.tarjeta}>
@@ -35,7 +35,7 @@ function Explicacion({ irAAjustes, onPermitir, onOmitir }) {
     <>
       <Text style={styles.titulo}>Melodika quiere escucharte 🎤</Text>
       <Text style={styles.texto}>
-        Usamos el micrófono para reconocer lo que tocás y, mientras no estás tocando, para medir el ruido del lugar.
+        Usamos el micrófono para reconocer lo que tocás y, antes de que toques, para medir el ruido del lugar.
       </Text>
       <Text style={styles.texto}>El audio se procesa en tu celular: no se guarda ni se envía.</Text>
       {irAAjustes && (
@@ -51,8 +51,8 @@ function Explicacion({ irAAjustes, onPermitir, onOmitir }) {
 }
 
 const styles = StyleSheet.create({
-  fondo: { ...StyleSheet.absoluteFillObject, backgroundColor: colorCortina('rgba(0,0,0,0.65)'), justifyContent: 'center', alignItems: 'center', padding: 20 },
-  tarjeta: { width: '100%', maxWidth: 480, backgroundColor: '#4c52d9', borderRadius: 24, paddingVertical: 18, paddingHorizontal: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
+  fondo: { ...StyleSheet.absoluteFill, backgroundColor: colorCortina('rgba(0,0,0,0.65)'), justifyContent: 'center', alignItems: 'center', padding: 20 },
+  tarjeta: { width: '100%', maxWidth: 480, backgroundColor: COLORES.violeta, borderRadius: 24, paddingVertical: 18, paddingHorizontal: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
   titulo: { color: '#fff', fontSize: 20, fontFamily: FUENTE_TITULO, fontWeight: 'bold', textAlign: 'center', marginBottom: 10 },
   texto: { color: '#fff', fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: 6 },
   ayuda: { color: 'rgba(255,255,255,0.75)', fontSize: 12, textAlign: 'center' },

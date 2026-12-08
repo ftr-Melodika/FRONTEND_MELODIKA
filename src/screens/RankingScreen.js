@@ -5,11 +5,11 @@ import { useContext } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { Background } from '../components/Background';
-import { Button } from '../components/Button';
-import { ListaSkeleton } from '../components/Skeleton';
+import { EstadoLista } from '../components/EstadoLista';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { AuthContext } from '../context/AuthContext';
 import { useMisRankings, useActualizarAlEnfocar, mensajeError } from '../hooks/useConsultas';
+import { COLORES } from '../theme/colores';
 
 const textoParticipantes = (n) => `${n ?? 0} ${n === 1 ? 'participante' : 'participantes'}`;
 
@@ -30,17 +30,17 @@ export function RankingScreen({ navigation }) {
       <View style={[styles.container, margenes]}>
         <ScreenHeader title="Mis rankings" />
 
-        {!!error && <Text style={styles.mensaje}>{error}</Text>}
-        {!loading && !error && rankings.length === 0 && (
-          <View style={styles.vacioCaja}>
-            <Text style={styles.mensaje}>
-              Todavía no estás en ningún ranking. Invitá a tus amigos desde el chat de un grupo, o aceptá una invitación.
-            </Text>
-            <Button title="Ir a mis grupos" variant="secondary" onPress={() => navigation.navigate('Grupos')} style={styles.vacioBoton} />
-          </View>
-        )}
-
-        {loading && <ListaSkeleton cantidad={4} alto={62} />}
+        <EstadoLista
+          cargando={loading}
+          error={error}
+          onReintentar={() => consulta.refetch()}
+          esqueleto={{ cantidad: 4, alto: 62 }}
+          vacia={rankings.length === 0}
+          vacio={{
+            texto: 'Todavía no estás en ningún ranking. Invitá a tus amigos desde el chat de un grupo, o aceptá una invitación.',
+            accion: { titulo: 'Ir a mis grupos', onPress: () => navigation.navigate('Grupos') },
+          }}
+        />
         <FlatList
           data={rankings}
           keyExtractor={(item) => String(item.grupoId)}
@@ -64,12 +64,9 @@ export function RankingScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, width: '100%' },
-  mensaje: { color: 'rgba(255,255,255,0.8)', fontSize: 15, textAlign: 'center', marginTop: 20 },
-  vacioCaja: { alignItems: 'center' },
-  vacioBoton: { width: 220, marginTop: 12 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   textos: { flex: 1, minWidth: 0 },
   nombre: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   detalle: { color: 'rgba(255,255,255,0.6)', fontSize: 12, marginTop: 2 },
-  posicion: { color: '#a3fba3', fontSize: 18, fontWeight: 'bold' },
+  posicion: { color: COLORES.verde, fontSize: 18, fontWeight: 'bold' },
 });

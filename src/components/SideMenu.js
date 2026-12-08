@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useContext } from 'react';
 import { View, StyleSheet, Animated, Pressable, ScrollView, Modal, Linking } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../theme/cortina';
+import { estadoDesdeMenu } from '../utils/navegacion';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,7 +10,6 @@ import { SideMenuFooter } from './menu/SideMenuFooter';
 import { SideMenuHeader } from './menu/SideMenuHeader';
 import { MenuItem } from './menu/MenuItem';
 import { AccordotionItem } from './menu/AccordotionItem';
-import { SubMenuItem } from './menu/SubMenuItem';
 
 const DRAWER_WIDTH = 300;
 const URL_SITIO_WEB = 'https://melodika.netlify.app';
@@ -39,7 +39,10 @@ export function SideMenu({ visible, onClose }) {
       Animated.parallel([
         Animated.timing(slideAnim, { toValue: -anchoTotal, duration: 220, useNativeDriver: true }),
         Animated.timing(fondoAnim, { toValue: 0, duration: 220, useNativeDriver: true }),
-      ]).start(() => setIsRendering(false));
+      ]).start(({ finished }) => {
+        // Si se volvió a abrir mientras se cerraba, la animación quedó cortada: no se desmonta
+        if (finished) setIsRendering(false);
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
@@ -62,8 +65,8 @@ export function SideMenu({ visible, onClose }) {
   // Navega y cierra el menú. Si ya estamos en esa pantalla, solo cierra.
   const irA = (pantalla, params) => {
     onClose();
-    // popTo vuelve a la pantalla si ya está abierta (no apila otra copia) o la abre si no
-    if (pantalla !== pantallaActual) navigation.popTo(pantalla, params);
+    // Desde el menú, "atrás" siempre lleva a Inicio (ver utils/navegacion.js)
+    if (pantalla !== pantallaActual) navigation.reset(estadoDesdeMenu(navigation.getState().routes, pantalla, params));
   };
 
   const abrirSitioWeb = () => {
@@ -89,7 +92,6 @@ export function SideMenu({ visible, onClose }) {
       onRequestClose={onClose}
       statusBarTranslucent
       navigationBarTranslucent
-      supportedOrientations={['landscape', 'landscape-left', 'landscape-right', 'portrait']}
     >
       <View style={StyleSheet.absoluteFill}>
         {/* Fondo oscuro: tocarlo cierra el menú */}
@@ -119,16 +121,17 @@ export function SideMenu({ visible, onClose }) {
               icon="usuario"
               {...acordeon('Perfil')}
             >
-              <SubMenuItem
+              <MenuItem
+                secundario
                 title="Configuración"
                 icon="ajustes"
                 isActive={pantallaActual === 'EditUser'}
                 onPress={() => irA('EditUser', { perfilAEditar: perfil })}
               />
-              <SubMenuItem title="Ajustes de cuenta" icon="candado" isActive={pantallaActual === 'AjustesCuenta'} onPress={() => irA('AjustesCuenta')} />
-              <SubMenuItem title="Logros y recompensas" icon="trofeo" isActive={pantallaActual === 'Logros'} onPress={() => irA('Logros')} />
-              <SubMenuItem title="Progreso" icon="barras" isActive={pantallaActual === 'Progreso'} onPress={() => irA('Progreso')} />
-              <SubMenuItem title="Ranking" icon="medalla1" isActive={pantallaActual === 'Ranking'} onPress={() => irA('Ranking')} />
+              <MenuItem secundario title="Ajustes de cuenta" icon="candado" isActive={pantallaActual === 'AjustesCuenta'} onPress={() => irA('AjustesCuenta')} />
+              <MenuItem secundario title="Logros y recompensas" icon="trofeo" isActive={pantallaActual === 'Logros'} onPress={() => irA('Logros')} />
+              <MenuItem secundario title="Progreso" icon="barras" isActive={pantallaActual === 'Progreso'} onPress={() => irA('Progreso')} />
+              <MenuItem secundario title="Ranking" icon="medalla1" isActive={pantallaActual === 'Ranking'} onPress={() => irA('Ranking')} />
             </AccordotionItem>
 
             <MenuItem
@@ -141,22 +144,23 @@ export function SideMenu({ visible, onClose }) {
             <MenuItem title="Afinador" icon="notas" isActive={pantallaActual === 'Afinador'} onPress={() => irA('Afinador')} />
 
             <AccordotionItem title="Comunidad" icon="amigos" {...acordeon('Comunidad')}>
-              <SubMenuItem title="Solicitudes y amigos" icon="saludo" isActive={pantallaActual === 'Solicitudes'} onPress={() => irA('Solicitudes')} />
-              <SubMenuItem title="Dar feedback" icon="chat" isActive={pantallaActual === 'Feedback'} onPress={() => irA('Feedback')} />
-              <SubMenuItem title="Grupos" icon="union" isActive={pantallaActual === 'Grupos' || pantallaActual === 'GrupoChat'} onPress={() => irA('Grupos')} />
+              <MenuItem secundario title="Solicitudes y amigos" icon="saludo" isActive={pantallaActual === 'Solicitudes'} onPress={() => irA('Solicitudes')} />
+              <MenuItem secundario title="Dar feedback" icon="chat" isActive={pantallaActual === 'Feedback'} onPress={() => irA('Feedback')} />
+              <MenuItem secundario title="Grupos" icon="union" isActive={pantallaActual === 'Grupos' || pantallaActual === 'GrupoChat'} onPress={() => irA('Grupos')} />
             </AccordotionItem>
 
             <AccordotionItem title="Soporte" icon="soporte" {...acordeon('Soporte')}>
-              <SubMenuItem
+              <MenuItem
+                secundario
                 title="Preguntas frecuentes"
                 icon="pregunta"
                 isActive={pantallaActual === 'PreguntasFrecuentes'}
                 onPress={() => irA('PreguntasFrecuentes')}
               />
-              <SubMenuItem title="Uso del micrófono" icon="microfono" isActive={pantallaActual === 'UsoMicrofono'} onPress={() => irA('UsoMicrofono')} />
-              <SubMenuItem title="Reportar errores" icon="insecto" isActive={pantallaActual === 'ReportarError'} onPress={() => irA('ReportarError')} />
-              <SubMenuItem title="Contacto" icon="sobre" isActive={pantallaActual === 'Contacto'} onPress={() => irA('Contacto')} />
-              <SubMenuItem title="Sitio web" icon="globo" onPress={abrirSitioWeb} />
+              <MenuItem secundario title="Uso del micrófono" icon="microfono" isActive={pantallaActual === 'UsoMicrofono'} onPress={() => irA('UsoMicrofono')} />
+              <MenuItem secundario title="Reportar errores" icon="insecto" isActive={pantallaActual === 'ReportarError'} onPress={() => irA('ReportarError')} />
+              <MenuItem secundario title="Contacto" icon="sobre" isActive={pantallaActual === 'Contacto'} onPress={() => irA('Contacto')} />
+              <MenuItem secundario title="Sitio web" icon="globo" onPress={abrirSitioWeb} />
             </AccordotionItem>
 
             <View style={{ height: 10 }} />

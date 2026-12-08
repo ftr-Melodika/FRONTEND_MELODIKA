@@ -5,6 +5,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-nati
 import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { Background } from '../components/Background';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { COLORES } from '../theme/colores';
 
 const PREGUNTAS = [
   {
@@ -68,7 +69,7 @@ export function PreguntasFrecuentesScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, width: '100%' },
   item: { backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, padding: 15, marginBottom: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  itemAbierto: { borderColor: '#b28cff' },
+  itemAbierto: { borderColor: COLORES.lila },
   preguntaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   pregunta: { color: '#fff', fontSize: 16, fontWeight: 'bold', flex: 1 },
   flecha: { marginLeft: 10 },

@@ -9,6 +9,7 @@ import { amistadesService } from '../services/amistadesService';
 import { gruposService } from '../services/gruposService';
 import { rankingsService } from '../services/rankingsService';
 import { cancionesService } from '../services/cancionesService';
+import { queryClient } from '../api/queryClient';
 
 // Al volver a una pantalla (el navigator no la desmonta) se actualiza solo si los datos ya vencieron
 export function useActualizarAlEnfocar({ refetch, isStale }) {
@@ -41,10 +42,17 @@ export const useResumen = (perfilId) =>
   });
 
 // La campanita: se actualiza cada 30 s mientras la pantalla está visible
-export const useSolicitudes = (perfilId, { intervalo = false } = {}) =>
+export const useSolicitudes = (perfilId) =>
   useQuery({
     queryKey: ['solicitudes', perfilId],
     queryFn: () => amistadesService.obtenerSolicitudes(perfilId),
+    enabled: !!perfilId,
+  });
+
+export const useCantidadSolicitudes = (perfilId, { intervalo = false } = {}) =>
+  useQuery({
+    queryKey: ['solicitudesConteo', perfilId],
+    queryFn: () => amistadesService.contarSolicitudes(perfilId),
     enabled: !!perfilId,
     refetchInterval: intervalo || false,
   });
@@ -55,6 +63,41 @@ export const useAmigos = (perfilId) =>
     queryFn: () => amistadesService.obtenerAmigos(perfilId),
     enabled: !!perfilId,
   });
+
+// Estas tres muestran cosas que puede cambiar otra persona: vencen enseguida, así se piden de nuevo cada
+// vez que se entra (mientras tanto se ve lo último). Traen fotos: quedan solo en memoria.
+export const usePerfilSocial = (perfilId, otroId) =>
+  useQuery({
+    queryKey: ['perfilSocial', perfilId, otroId],
+    queryFn: () => amistadesService.obtenerPerfil(perfilId, otroId),
+    enabled: !!perfilId && !!otroId,
+    staleTime: 0,
+  });
+
+// Quién invita con ese link: { perfil, relacion }
+export const useInvitacionRecibida = (perfilId, token) =>
+  useQuery({
+    queryKey: ['invitacionRecibida', perfilId, token],
+    queryFn: () => amistadesService.resolverInvitacion(perfilId, token),
+    enabled: !!perfilId && !!token,
+    staleTime: 0,
+  });
+
+// Mi link de invitación: { token, url }
+export const useMiInvitacion = (perfilId) =>
+  useQuery({
+    queryKey: ['miInvitacion', perfilId],
+    queryFn: () => amistadesService.obtenerInvitacion(perfilId),
+    enabled: !!perfilId,
+    staleTime: 0,
+  });
+
+// Al generar un link nuevo: reemplaza al guardado sin que una lectura en curso lo pise
+export async function guardarMiInvitacion(perfilId, invitacion) {
+  const queryKey = ['miInvitacion', perfilId];
+  await queryClient.cancelQueries({ queryKey });
+  queryClient.setQueryData(queryKey, invitacion);
+}
 
 export const useMisGrupos = (perfilId, texto = '') =>
   useQuery({

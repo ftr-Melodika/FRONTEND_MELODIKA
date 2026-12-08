@@ -15,11 +15,12 @@ import { CourseMap } from '../components/home/CourseMap';
 import { CourseList } from '../components/home/CourseList';
 import { TarjetasSkeleton } from '../components/Skeleton';
 import { PrimeraCuerdaModal } from '../components/PrimeraCuerdaModal';
-import { PermisoMicrofonoModal } from '../components/PermisoMicrofonoModal';
-import { usePermisoMicrofono } from '../hooks/usePermisoMicrofono';
+import { useMicrofonoEnInicio } from '../hooks/useMicrofonoEnInicio';
 
-import { useMapa, useSolicitudes, useActualizarAlEnfocar } from '../hooks/useConsultas';
+import { useMapa, useCantidadSolicitudes, useActualizarAlEnfocar, mensajeError } from '../hooks/useConsultas';
 import { useServicioLecciones } from '../hooks/useServicios';
+import { EstadoError } from '../components/EstadoError';
+import { cursoDestacado } from '../utils/cursos';
 
 const INTERVALO_NOTIFICACIONES_MS = 30000;
 const MAPA_VACIO = { cursos: [], curso: null, lecciones: [], esMock: false };
@@ -40,19 +41,27 @@ export function HomeScreen({ navigation, route }) {
 
   const perfilId = perfil?.id;
 
+  // El curso de muestra (cuando el backend no tiene cursos cargados) no existe en el servidor
+  const muestra = leccionesService.mapaSinConexion();
+  const esCursoDeMuestra = cursoElegido === muestra.curso.id;
+
   // Datos con caché: si ya se vieron, aparecen al instante y se actualizan en segundo plano
-  const consultaMapa = useMapa(perfilId, cursoElegido);
-  const mapa = consultaMapa.data ?? (consultaMapa.isError ? leccionesService.mapaSinConexion() : MAPA_VACIO);
-  const cargando = consultaMapa.isPending && !consultaMapa.isError;
+  const consultaMapa = useMapa(perfilId, esCursoDeMuestra ? null : cursoElegido);
+  const mapa = esCursoDeMuestra ? muestra : consultaMapa.data ?? MAPA_VACIO;
+  const cargando = !esCursoDeMuestra && consultaMapa.isPending;
+  // Solo cuando no hay nada para mostrar: con datos guardados se sigue viendo lo último
+  const errorMapa = esCursoDeMuestra ? null : mensajeError(consultaMapa);
 
   // La campanita: se actualiza al volver a esta pantalla y cada 30 s mientras está visible.
   // Si la consulta falla se mantiene el último número.
-  const { data: solicitudes } = useSolicitudes(perfilId, { intervalo: enfocada ? INTERVALO_NOTIFICACIONES_MS : false });
-  const solicitudesPendientes = solicitudes?.recibidas?.length ?? 0;
+  const consultaSolicitudes = useCantidadSolicitudes(perfilId, { intervalo: enfocada ? INTERVALO_NOTIFICACIONES_MS : false });
+  const solicitudesPendientes = consultaSolicitudes.data ?? 0;
 
   useActualizarAlEnfocar(consultaMapa);
+  useActualizarAlEnfocar(consultaSolicitudes);
 
-  const permisoMicrofono = usePermisoMicrofono();
+  // El permiso del micrófono: la primera vez y, para la bienvenida (que escucha una cuerda), antes de mostrarla
+  const bienvenidaLista = useMicrofonoEnInicio({ activo: enfocada && !cargando, bienvenida });
 
   useEffect(() => {
     if (!perfilId) navigation.replace('SelectUser');
@@ -68,15 +77,22 @@ export function HomeScreen({ navigation, route }) {
 
   // Con la lista de cursos a la vista, se pide de antemano el curso actual: al tocarlo ya está
   const cursos = consultaMapa.data?.cursos;
+  const cursosDeMuestra = !!consultaMapa.data?.esMock;
+  const actualizando = consultaMapa.isFetching;
   useEffect(() => {
-    if (!perfilId || cursoElegido !== null || !cursos?.length) return;
-    const actual = cursos.find((c) => c.desbloqueado && !c.completado) || cursos.find((c) => c.desbloqueado);
+    // Mientras la lista se está actualizando se espera, para no armar el curso con datos viejos
+    if (!perfilId || cursoElegido !== null || !cursos?.length || cursosDeMuestra || actualizando) return;
+    const actual = cursoDestacado(cursos);
     if (!actual) return;
     queryClient.prefetchQuery({
       queryKey: ['mapa', perfilId, actual.id],
-      queryFn: () => leccionesService.obtenerMapa(perfilId, actual.id),
+      // La lista de cursos ya está: solo se pide el detalle (mismo formato que obtenerMapa)
+      queryFn: async () => {
+        const detalle = await leccionesService.obtenerDetalleCurso(perfilId, actual.id);
+        return { cursos, curso: { ...actual, ...detalle }, lecciones: detalle.lecciones, esMock: false };
+      },
     });
-  }, [cursos, cursoElegido, perfilId, queryClient]);
+  }, [cursos, cursosDeMuestra, actualizando, cursoElegido, perfilId, queryClient, leccionesService]);
 
   const cerrarBienvenida = useCallback(() => {
     setBienvenida(false);
@@ -104,15 +120,18 @@ export function HomeScreen({ navigation, route }) {
     navigation.setParams({ cursoId: undefined });
   }, [cursoPedido, navigation]);
 
-  // En Android, el botón "atrás" desde los ejercicios vuelve a la lista de cursos
-  useEffect(() => {
-    if (!cursoElegido) return undefined;
-    const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
-      volverACursos();
-      return true;
-    });
-    return () => suscripcion.remove();
-  }, [cursoElegido, volverACursos]);
+  // En Android, el botón "atrás" desde los ejercicios vuelve a la lista de cursos. Solo con Inicio a la
+  // vista: con otra pantalla encima (una lección, Solicitudes), "atrás" es de esa pantalla.
+  useFocusEffect(
+    useCallback(() => {
+      if (!cursoElegido) return undefined;
+      const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
+        volverACursos();
+        return true;
+      });
+      return () => suscripcion.remove();
+    }, [cursoElegido, volverACursos])
+  );
 
   const handleSelectCurso = (curso) => {
     if (!curso.desbloqueado) {
@@ -144,6 +163,8 @@ export function HomeScreen({ navigation, route }) {
   let contenido = null;
   if (cargando) {
     contenido = <View style={styles.centro}><TarjetasSkeleton /></View>;
+  } else if (errorMapa) {
+    contenido = <View style={styles.centro}><EstadoError mensaje={errorMapa} onReintentar={() => consultaMapa.refetch()} /></View>;
   } else if (cursoElegido === null) {
     contenido = <CourseList cursos={mapa.cursos} onSelect={handleSelectCurso} />;
   } else if (!cursoListo) {
@@ -184,13 +205,8 @@ export function HomeScreen({ navigation, route }) {
         visible={isMenuOpen}
         onClose={() => setIsMenuOpen(false)}
       />
-      {/* Después de la carga y de a uno (primero el permiso): dos modales a la vez no se ven bien */}
-      <PermisoMicrofonoModal
-        visible={enfocada && !cargando && permisoMicrofono.preguntando}
-        onPermitir={permisoMicrofono.permitir}
-        onOmitir={permisoMicrofono.omitir}
-      />
-      <PrimeraCuerdaModal visible={bienvenida && !cargando && permisoMicrofono.resuelto} onCerrar={cerrarBienvenida} />
+      {/* Solo con Inicio a la vista: usa el micrófono y puede haber una invitación encima */}
+      <PrimeraCuerdaModal visible={bienvenidaLista} onCerrar={cerrarBienvenida} />
     </Background>
   );
 }

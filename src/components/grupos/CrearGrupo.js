@@ -1,50 +1,39 @@
 // Archivo: src/components/grupos/CrearGrupo.js
 // Formulario de nuevo grupo: nombre, descripción e integrantes elegidos entre tus amigos.
 // En horizontal (la app es landscape) el formulario va a la izquierda y los amigos a la derecha.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
 import { Button } from '../Button';
 import { InputField } from '../InputField';
 import { FormScroll, avisarFoco } from '../FormScroll';
 import { SelectorAmigos } from './SelectorAmigos';
+import { EstadoError } from '../EstadoError';
 import { alternarSeleccion } from '../../utils/amigos';
-import { useServicioAmistades, useServicioGrupos } from '../../hooks/useServicios';
+import { MAXIMO_DESCRIPCION_GRUPO, MAXIMO_NOMBRE_GRUPO, MINIMO_NOMBRE_GRUPO } from '../../utils/grupos';
+import { useServicioGrupos } from '../../hooks/useServicios';
+import { useAccion } from '../../hooks/useAccion';
+import { useAmigos, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
+import { COLORES } from '../../theme/colores';
 
 export function CrearGrupo({ miId, onCreado }) {
-  const amistadesService = useServicioAmistades();
   const gruposService = useServicioGrupos();
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
-  const [amigos, setAmigos] = useState([]);
   const [seleccionados, setSeleccionados] = useState(() => new Set());
-  const [cargandoAmigos, setCargandoAmigos] = useState(true);
-  const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState(null);
+  const { ocupado: enviando, error, setError, ejecutar } = useAccion();
 
-  useEffect(() => {
-    let cancelado = false;
-    (async () => {
-      try {
-        const lista = await amistadesService.obtenerAmigos(miId);
-        if (!cancelado) setAmigos(lista);
-      } catch (e) {
-        if (!cancelado) setError(e.message);
-      } finally {
-        if (!cancelado) setCargandoAmigos(false);
-      }
-    })();
-    return () => { cancelado = true; };
-  }, [miId]);
+  // Con la misma caché que la lista de amigos
+  const consultaAmigos = useAmigos(miId);
+  useActualizarAlEnfocar(consultaAmigos);
+  const errorAmigos = mensajeError(consultaAmigos);
 
   const crear = async () => {
     const nombreLimpio = nombre.trim();
-    if (nombreLimpio.length < 3) {
-      setError('El nombre debe tener al menos 3 caracteres.');
+    if (nombreLimpio.length < MINIMO_NOMBRE_GRUPO) {
+      setError(`El nombre debe tener al menos ${MINIMO_NOMBRE_GRUPO} caracteres.`);
       return;
     }
-    setEnviando(true);
-    setError(null);
-    try {
+    await ejecutar(async () => {
       const grupo = await gruposService.crear(miId, {
         nombre: nombreLimpio,
         descripcion: descripcion.trim(),
@@ -54,17 +43,26 @@ export function CrearGrupo({ miId, onCreado }) {
       setDescripcion('');
       setSeleccionados(new Set());
       onCreado(grupo);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setEnviando(false);
-    }
+    });
   };
+
+  let listaAmigos;
+  if (errorAmigos) listaAmigos = <EstadoError mensaje={errorAmigos} onReintentar={() => consultaAmigos.refetch()} />;
+  else if (consultaAmigos.isPending) listaAmigos = <Text style={styles.cargando}>Cargando tus amigos...</Text>;
+  else {
+    listaAmigos = (
+      <SelectorAmigos
+        amigos={consultaAmigos.data}
+        seleccionados={seleccionados}
+        onAlternar={(id) => setSeleccionados((actual) => alternarSeleccion(actual, id))}
+      />
+    );
+  }
 
   return (
     <View style={styles.fila}>
       <FormScroll style={styles.columnaForm} contentContainerStyle={styles.formContenido}>
-        <InputField placeholder="Nombre del grupo" value={nombre} onChangeText={setNombre} maxLength={50} autoCapitalize="sentences" />
+        <InputField placeholder="Nombre del grupo" value={nombre} onChangeText={setNombre} maxLength={MAXIMO_NOMBRE_GRUPO} autoCapitalize="sentences" />
         <TextInput
           onFocus={avisarFoco}
           style={styles.descripcion}
@@ -72,11 +70,11 @@ export function CrearGrupo({ miId, onCreado }) {
           placeholderTextColor="rgba(255, 255, 255, 0.7)"
           value={descripcion}
           onChangeText={setDescripcion}
-          maxLength={200}
+          maxLength={MAXIMO_DESCRIPCION_GRUPO}
           multiline
           textAlignVertical="top"
         />
-        <Text style={styles.contadorTexto}>{descripcion.length} / 200</Text>
+        <Text style={styles.contadorTexto}>{descripcion.length} / {MAXIMO_DESCRIPCION_GRUPO}</Text>
 
         {!!error && <Text style={styles.error}>{error}</Text>}
         <Button
@@ -88,15 +86,7 @@ export function CrearGrupo({ miId, onCreado }) {
 
       <View style={styles.columnaAmigos}>
         <Text style={styles.titulo}>Elegí integrantes</Text>
-        {cargandoAmigos ? (
-          <Text style={styles.cargando}>Cargando tus amigos...</Text>
-        ) : (
-          <SelectorAmigos
-            amigos={amigos}
-            seleccionados={seleccionados}
-            onAlternar={(id) => setSeleccionados((actual) => alternarSeleccion(actual, id))}
-          />
-        )}
+        {listaAmigos}
       </View>
     </View>
   );
@@ -111,5 +101,5 @@ const styles = StyleSheet.create({
   cargando: { color: 'rgba(255,255,255,0.8)', fontSize: 14, textAlign: 'center', marginTop: 16 },
   descripcion: { minHeight: 90, backgroundColor: 'rgba(255, 255, 255, 0.15)', borderColor: 'rgba(255, 255, 255, 0.3)', borderWidth: 1, borderRadius: 10, padding: 12, color: '#fff', fontSize: 15 },
   contadorTexto: { color: 'rgba(255,255,255,0.6)', fontSize: 11, textAlign: 'right', marginTop: 4 },
-  error: { color: '#ffb3bd', fontSize: 14, textAlign: 'center', marginVertical: 8 },
+  error: { color: COLORES.rosa, fontSize: 14, textAlign: 'center', marginVertical: 8 },
 });

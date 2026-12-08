@@ -1,7 +1,9 @@
 // Archivo: src/components/leccion/EstadoDeteccion.js
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Linking } from 'react-native';
-import { Button } from '../Button';
+import { View, Text, StyleSheet } from 'react-native';
+import { BotonPermisoMicrofono } from './BotonPermisoMicrofono';
+import { AVISO_MIDIENDO } from '../../utils/medicionPrevia';
+import { COLORES } from '../../theme/colores';
 
 // La detección se actualiza cada 150 ms: cada mensaje debe quedar lo suficiente para poder leerlo
 const MS_MINIMO_MENSAJE = 1500;
@@ -9,16 +11,14 @@ const MS_MINIMO_MENSAJE = 1500;
 const AVISOS = {
   pausado: 'Micrófono en pausa',
   iniciando: 'Preparando el micrófono…',
+  midiendo: AVISO_MIDIENDO,
   'sin-permiso': 'Melodika necesita el micrófono para escucharte.',
   'no-disponible': 'La detección de sonido solo funciona en la app del celular.',
   error: 'No se pudo usar el micrófono. Puede estar ocupado por otra app.',
 };
 
-// El micrófono no se puede usar (sin permiso, sin soporte o con falla): sin él no hay forma de aprobar
-export const microfonoCaido = (estado) => estado === 'sin-permiso' || estado === 'no-disponible' || estado === 'error';
-
 // Lo que dice el detector de un acorde que todavía no suena bien
-export function pistaDeAcorde(lectura) {
+function pistaDeAcorde(lectura) {
   const partes = [];
   if (lectura.faltantes?.length) partes.push(`Falta ${lectura.faltantes.join(', ')}`);
   if (lectura.desafinadas?.length) partes.push(`Desafinada: ${lectura.desafinadas.join(', ')}`);
@@ -102,16 +102,14 @@ export function AvisoMicrofono({ estado, compacto = false }) {
   return (
     <View style={[styles.caja, styles.fila, compacto && styles.cajaCompacta]} accessibilityLiveRegion="polite">
       <Text style={styles.textoSuave} numberOfLines={2}>{AVISOS[estado]}</Text>
-      {estado === 'sin-permiso' && (
-        <Button title="Abrir ajustes" variant="secondary" onPress={() => Linking.openSettings()} style={styles.boton} />
-      )}
+      {estado === 'sin-permiso' && <BotonPermisoMicrofono style={styles.boton} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   caja: { width: '100%', minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6, marginBottom: 6, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.3)' },
-  cajaBien: { backgroundColor: '#a3fba3' },
+  cajaBien: { backgroundColor: COLORES.verde },
   cajaCompacta: { width: 'auto', maxWidth: '90%', minHeight: 32, alignSelf: 'center', marginBottom: 0, borderRadius: 18, paddingVertical: 4 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   texto: { color: '#fff', fontSize: 15, fontWeight: 'bold', textAlign: 'center' },

@@ -4,21 +4,24 @@
 // así se ve enseguida si la app está tomando los golpes.
 // Los rasgueos seguidos con guitarra (`ritmo.sinPuntaje`) son solo una guía: sin micrófono ni puntaje,
 // y al terminar los compases se puede repetir o seguir.
+// Si la app pasa a segundo plano o se tapa la pantalla, queda en pausa; al seguir vuelve a empezar la cuenta.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Button } from '../Button';
+import { PasoContenido, PasoLayout } from './PasoLayout';
+import { BotonAtras, BotonesPaso, BotonPrincipal, BotonSaltear, BotonSecundario, TEXTO_TERMINAR } from './BotonesPaso';
 import { Rasgueo } from '../canciones/Rasgueo';
 import { useRitmo } from '../../hooks/useRitmo';
+import { useTrasDemora } from '../../hooks/useTrasDemora';
+import { useAutoTerminar } from '../../hooks/useAutoTerminar';
 import { cuentaDelCompas, tramosDeLuces, OPACIDAD_LUZ_APAGADA } from '../../utils/ritmo';
+import { AVISO_ABRIENDO_MICROFONO, mensajesDeEjercicio, microfonoCaido } from '../../utils/microfono';
+import { BotonPermisoMicrofono } from './BotonPermisoMicrofono';
+import { usePermisoMicrofonoGlobal } from '../../context/permisoMicrofonoBase';
+import { COLORES } from '../../theme/colores';
 
 const SEGUNDOS_PARA_SALTEAR = 20;
 const MS_DESTELLO = 250;
 
-const MENSAJE_MICROFONO = {
-  'sin-permiso': 'Necesitamos el micrófono para escuchar tus golpes. Activalo en los ajustes del celular.',
-  'no-disponible': 'En este dispositivo no podemos usar el micrófono.',
-  error: 'No pudimos abrir el micrófono. Probá salir y volver a entrar.',
-};
 
 const TENDENCIA = {
   apura: 'Tendés a apurarte: esperá el pulso, no lo persigas.',
@@ -155,20 +158,13 @@ function Resultado({ resultado, aprobar, golpesDetectados, conGuitarra }) {
   );
 }
 
-const MS_AUTO_TERMINAR = 1200;
-
 // `hayMas`: quedan consignas después de esta
 export function RitmoStep({ ritmo, onBack, onFinish, finishing, autoTerminar = false, hayMas = false }) {
   const [quiereSonido, setQuiereSonido] = useState(true);
-  const [puedeSaltear, setPuedeSaltear] = useState(false);
+  const puedeSaltear = useTrasDemora(SEGUNDOS_PARA_SALTEAR * 1000);
   const {
     fase, estado, empezar, detener, linea, clicActual, parteActual, parcial, resultado, nivel, golpesDetectados, conSonido, clicDisponible, inicio,
   } = useRitmo(ritmo, { conSonido: quiereSonido });
-
-  useEffect(() => {
-    const espera = setTimeout(() => setPuedeSaltear(true), SEGUNDOS_PARA_SALTEAR * 1000);
-    return () => clearTimeout(espera);
-  }, []);
 
   const conPatron = ritmo.subdivision > 1 || ritmo.patron.includes(0);
   const rasgueo = useMemo(() => rasgueoDelPatron(ritmo), [ritmo]);
@@ -176,31 +172,29 @@ export function RitmoStep({ ritmo, onBack, onFinish, finishing, autoTerminar = f
   const parte = parteActual !== null ? linea.partes[parteActual].parte : null;
   const enCuenta = fase === 'tocando' && (!clic || clic.cuenta);
   const escuchando = fase === 'preparando' || fase === 'tocando';
-  const sinMicrofono = !!MENSAJE_MICROFONO[estado];
+  const sinMicrofono = microfonoCaido(estado);
+  const { puedePreguntar } = usePermisoMicrofonoGlobal();
   const { sinPuntaje, conGuitarra } = ritmo;
   const accion = conGuitarra ? 'tocá' : 'aplaudí';
   const aprobado = fase === 'terminado' && (sinPuntaje || resultado?.aprobado);
 
-  // En una lección, al lograrlo se termina sola (un instante después, para que se vea el acierto)
-  useEffect(() => {
-    if (!autoTerminar || sinPuntaje || !aprobado) return undefined;
-    const espera = setTimeout(() => onFinish(), MS_AUTO_TERMINAR);
-    return () => clearTimeout(espera);
-  }, [autoTerminar, aprobado]);
+  // Un rasgueo sin puntaje no se termina solo: se elige entre repetir y seguir
+  useAutoTerminar(autoTerminar && !sinPuntaje && aprobado, onFinish);
 
   const bpms = ritmo.etapas.map((e) => e.bpm);
   const tempo = bpms.every((b) => b === bpms[0]) ? `${bpms[0]} BPM` : bpms.join(' → ') + ' BPM';
   const marca = conSonido ? 'clic' : 'luz';
 
   let estadoTexto;
-  if (sinMicrofono) estadoTexto = MENSAJE_MICROFONO[estado];
+  if (sinMicrofono) estadoTexto = mensajesDeEjercicio('tus golpes', { puedePreguntar })[estado];
   else if (fase === 'listo') {
     estadoTexto = sinPuntaje
       ? `Tocá "Empezar". Después de ${ritmo.compas} ${marca}s de cuenta, rasgueá siguiendo las flechas.`
       : conPatron
       ? `Tocá "Empezar". Después de ${ritmo.compas} ${marca}s de cuenta, ${accion} en cada parte del patrón que tiene flecha.`
       : `Tocá "Empezar". Después de ${ritmo.compas} ${marca}s de cuenta, ${accion} con cada ${marca}.`;
-  } else if (fase === 'preparando') estadoTexto = 'Abriendo el micrófono…';
+  } else if (fase === 'preparando') estadoTexto = AVISO_ABRIENDO_MICROFONO;
+  else if (fase === 'pausado') estadoTexto = 'En pausa. Tocá "Seguir" y arrancamos de nuevo desde la cuenta.';
   else if (enCuenta) estadoTexto = 'Cuenta: escuchá el pulso, todavía no toques';
   else if (fase === 'tocando') {
     const silencio = clic && !clic.audible ? '  •  🤫 Seguí sin el clic' : '';
@@ -208,21 +202,20 @@ export function RitmoStep({ ritmo, onBack, onFinish, finishing, autoTerminar = f
   } else if (fase === 'terminado' && sinPuntaje) estadoTexto = '¡Listo! Si te salió parejo, seguí. Si no, repetilo.';
 
   const principal = (() => {
-    if (escuchando) return <Button title="Parar" variant="secondary" onPress={detener} style={styles.btnHalf} />;
-    if (aprobado) return <Button title={hayMas ? 'Siguiente →' : 'Terminar Lección'} onPress={() => onFinish()} loading={finishing} style={[styles.btnHalf, styles.btnTerminar]} />;
-    return <Button title={fase === 'terminado' ? 'Reintentar' : 'Empezar'} onPress={empezar} style={[styles.btnHalf, styles.btnTerminar]} />;
+    if (escuchando) return <BotonSecundario title="Parar" onPress={detener} />;
+    if (aprobado) return <BotonPrincipal title={hayMas ? 'Siguiente →' : TEXTO_TERMINAR} onPress={() => onFinish()} loading={finishing} />;
+    const titulo = fase === 'terminado' ? 'Reintentar' : fase === 'pausado' ? 'Seguir' : 'Empezar';
+    return <BotonPrincipal title={titulo} onPress={empezar} />;
   })();
   const secundario = (() => {
-    if (sinPuntaje && aprobado) return <Button title="Repetir" variant="secondary" onPress={empezar} style={styles.btnHalf} />;
-    if (!aprobado && (puedeSaltear || sinMicrofono)) {
-      return <Button title="Saltear (sin XP)" variant="secondary" onPress={() => onFinish({ omitida: true })} loading={finishing} style={styles.btnHalf} />;
-    }
-    return onBack ? <Button title="Atrás" icono="volver" variant="secondary" onPress={onBack} style={styles.btnHalf} /> : null;
+    if (sinPuntaje && aprobado) return <BotonSecundario title="Repetir" onPress={empezar} />;
+    if (!aprobado && (puedeSaltear || sinMicrofono)) return <BotonSaltear onFinish={onFinish} finishing={finishing} />;
+    return <BotonAtras onPress={onBack} />;
   })();
 
   return (
-    <View style={styles.container}>
-      <View style={styles.content}>
+    <PasoLayout>
+      <PasoContenido style={styles.contenido}>
         <View style={styles.encabezado}>
           <Text style={styles.titulo} numberOfLines={1}>{ritmo.nombre}  •  {tempo}{ritmo.compas !== 4 ? `  •  ${ritmo.compas}/${ritmo.compas === 6 ? 8 : 4}` : ''}</Text>
           {clicDisponible ? (
@@ -254,6 +247,7 @@ export function RitmoStep({ ritmo, onBack, onFinish, finishing, autoTerminar = f
         ) : (
           <Text style={[styles.estado, sinMicrofono && styles.estadoError]}>{estadoTexto}</Text>
         )}
+        {estado === 'sin-permiso' ? <BotonPermisoMicrofono style={styles.btnPermiso} /> : null}
         {escuchando && !sinMicrofono && !sinPuntaje ? <Escucha nivel={nivel} golpesDetectados={golpesDetectados} /> : null}
         {fase === 'listo' ? (
           <Text style={styles.aviso}>
@@ -263,19 +257,18 @@ export function RitmoStep({ ritmo, onBack, onFinish, finishing, autoTerminar = f
             {!clicDisponible ? ' En iPhone el metrónomo es visual: seguí las luces (el 1 se prende en amarillo).' : ''}
           </Text>
         ) : null}
-      </View>
+      </PasoContenido>
 
-      <View style={styles.btnRow}>
+      <BotonesPaso>
         {secundario}
         {principal}
-      </View>
-    </View>
+      </BotonesPaso>
+    </PasoLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, width: '100%', justifyContent: 'space-between' },
-  content: { flex: 1, justifyContent: 'center', alignItems: 'center', width: '100%', gap: 8 },
+  contenido: { gap: 8 },
   encabezado: { flexDirection: 'row', alignItems: 'center', gap: 10, width: '100%', justifyContent: 'center' },
   titulo: { color: '#fff', fontSize: 15, fontWeight: 'bold', flexShrink: 1 },
   sonido: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.3)' },
@@ -283,11 +276,12 @@ const styles = StyleSheet.create({
   luces: { flexDirection: 'row', gap: 12, height: 48, alignItems: 'center' },
   luz: {},
   luzActiva: { backgroundColor: '#fff' },
-  luzFuerte: { backgroundColor: '#ffd35c' },
+  luzFuerte: { backgroundColor: COLORES.amarillo },
   patron: { width: '100%', maxWidth: 420, alignItems: 'center' },
   aviso: { color: 'rgba(255,255,255,0.8)', fontSize: 12, textAlign: 'center' },
   estado: { color: 'rgba(255,255,255,0.9)', fontSize: 14, textAlign: 'center', paddingHorizontal: 12 },
   estadoError: { color: '#ff9aa5' },
+  btnPermiso: { width: 'auto', alignSelf: 'center', minHeight: 40, paddingVertical: 6, marginVertical: 0 },
   escucha: { flexDirection: 'row', alignItems: 'center', gap: 8, width: '100%', maxWidth: 320 },
   escuchaTexto: { fontSize: 14 },
   medidor: { flex: 1, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
@@ -297,14 +291,11 @@ const styles = StyleSheet.create({
   resultado: { alignItems: 'center', gap: 2, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 16 },
   resultadoTitulo: { fontSize: 16, fontWeight: 'bold' },
   ok: { color: '#4be07a' },
-  casi: { color: '#ffd35c' },
+  casi: { color: COLORES.amarillo },
   resultadoTexto: { color: '#fff', fontSize: 13, textAlign: 'center' },
   puntosGolpes: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 4, marginBottom: 4, maxWidth: 360 },
   puntoGolpe: { width: 10, height: 10, borderRadius: 5 },
   puntoATiempo: { backgroundColor: '#4be07a' },
-  puntoFuera: { backgroundColor: '#ffd35c' },
+  puntoFuera: { backgroundColor: COLORES.amarillo },
   puntoPerdido: { backgroundColor: 'rgba(255,255,255,0.25)' },
-  btnRow: { flexDirection: 'row', width: '100%', justifyContent: 'space-between', gap: 15, paddingTop: 4 },
-  btnHalf: { flex: 1 },
-  btnTerminar: { backgroundColor: '#4c52d9' },
 });

@@ -4,9 +4,10 @@
 // flotante con todas sus opciones. La lista se desliza de lado, en tres filas. Sin filtros, se agrupa con un
 // subtítulo por grupo: favoritas, fáciles, intermedias y difíciles. Cada canción muestra sus estrellas.
 // Las canciones vienen del backend.
-import { useContext, useMemo, useState } from 'react';
+import { useCallback, useContext, useMemo, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { Background } from '../components/Background';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Button } from '../components/Button';
@@ -16,6 +17,7 @@ import { AuthContext } from '../context/AuthContext';
 import { useCanciones, useActualizarAlEnfocar, useEstrellasCanciones, useFavoritasCanciones, mensajeError } from '../hooks/useConsultas';
 import { useAlternarFavorita } from '../hooks/useAlternarFavorita';
 import { columnasDeCanciones, filtrarCanciones, generosDeCanciones, seccionesDeCanciones, TITULO_FAVORITAS } from '../utils/canciones';
+import { COLORES } from '../theme/colores';
 
 const FILAS = 3;
 const SEPARACION = 10;
@@ -26,6 +28,11 @@ const ALTO_TARJETA_MAXIMO = 100;
 const ANCHO_TARJETA_MINIMO = 260;
 const ANCHO_TARJETA_MAXIMO = 340;
 const PROPORCION_ANCHO = 0.5; // Del ancho de la pantalla: así se asoma la columna siguiente y se nota que hay más
+
+// Fijos: un [] nuevo en cada render haría recalcular los useMemo y redibujar las tarjetas
+const SIN_CANCIONES = [];
+const SIN_FAVORITAS = [];
+const SIN_ESTRELLAS = {};
 
 const FILTROS = [
   { id: null, titulo: 'Todas' },
@@ -52,6 +59,7 @@ function Filtro({ titulo, activo, onPress, desplegable = false, abierto = false,
 
 export function CancionesScreen({ navigation }) {
   const insets = useSafeAreaInsets();
+  const margenes = useMargenesSeguros();
   const { width } = useWindowDimensions();
   const { perfil } = useContext(AuthContext);
   const [busqueda, setBusqueda] = useState('');
@@ -65,17 +73,17 @@ export function CancionesScreen({ navigation }) {
   // Con caché: las canciones aparecen al instante y se actualizan en segundo plano (cambios de tempo, rasgueo…)
   const consulta = useCanciones();
   useActualizarAlEnfocar(consulta);
-  const todas = consulta.data ?? [];
+  const todas = consulta.data ?? SIN_CANCIONES;
   const cargando = consulta.isPending;
   const error = mensajeError(consulta);
 
   // El corazón y el filtro siempre se ven; si el servidor todavía no tiene los favoritos, al tocarlo avisa el error
   const consultaFavoritas = useFavoritasCanciones(perfil?.id);
   const favoritasDisponibles = !!perfil?.id;
-  const favoritas = consultaFavoritas.data ?? [];
+  const favoritas = consultaFavoritas.data ?? SIN_FAVORITAS;
   const alternarFavorita = useAlternarFavorita(perfil?.id);
   // Las estrellas son del perfil; si el pedido falla, las canciones se ven sin estrellas
-  const estrellas = useEstrellasCanciones(perfil?.id).data ?? {};
+  const estrellas = useEstrellasCanciones(perfil?.id).data ?? SIN_ESTRELLAS;
 
   const generos = useMemo(() => generosDeCanciones(todas), [todas]);
   const canciones = useMemo(
@@ -101,7 +109,8 @@ export function CancionesScreen({ navigation }) {
   const elegirNivel = (id) => { setNivel(id); setDesplegado(null); };
   const elegirGenero = (g) => { setGenero(g); setDesplegado(null); };
   const borrarFiltros = () => { setBusqueda(''); setNivel(null); setGenero(null); setSoloFavoritas(false); setDesplegado(null); };
-  const abrir = (cancion) => navigation.navigate('Cancion', { id: cancion.id, cancion });
+  // Estable: así el memo de TarjetaCancion sirve
+  const abrir = useCallback((cancion) => navigation.navigate('Cancion', { id: cancion.id, cancion }), [navigation]);
 
   let vacio = null;
   if (cargando) vacio = <ListaSkeleton cantidad={2} alto={alto} style={styles.cargando} />;
@@ -124,7 +133,7 @@ export function CancionesScreen({ navigation }) {
 
   return (
     <Background>
-      <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20), paddingRight: Math.max(insets.right, 20) }]}>
+      <View style={[styles.container, margenes]}>
         <ScreenHeader title="Canciones" />
 
         {/* La fila de opciones flota debajo de la barra: así no corre la lista de canciones */}
@@ -190,7 +199,7 @@ export function CancionesScreen({ navigation }) {
         </View>
 
         {desplegado ? (
-          <View style={[styles.opcionesCaja, { top: bajoFiltros + 6, left: Math.max(insets.left, 20), right: Math.max(insets.right, 20) }]}>
+          <View style={[styles.opcionesCaja, { top: bajoFiltros + 6, left: margenes.paddingLeft, right: margenes.paddingRight }]}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.opciones} contentContainerStyle={styles.filtros} keyboardShouldPersistTaps="handled">
                 {desplegado === 'nivel'
                   ? FILTROS.map((f) => <Filtro key={f.titulo} titulo={f.titulo} activo={f.id === nivel} onPress={() => elegirNivel(f.id)} />)
@@ -220,13 +229,13 @@ const styles = StyleSheet.create({
   sinGeneros: { alignSelf: 'center', color: 'rgba(255,255,255,0.75)', fontSize: 13, paddingHorizontal: 8 },
   filtro: { minHeight: 40, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.3)' },
   filtroAncho: { flex: 1, paddingHorizontal: 8, alignItems: 'center' },
-  filtroActivo: { backgroundColor: '#4c52d9' },
+  filtroActivo: { backgroundColor: COLORES.violeta },
   filtroDeshabilitado: { opacity: 0.45 },
   filtroTexto: { color: '#fff', fontWeight: 'bold', fontSize: 14 },
   zonaLista: { flex: 1, paddingBottom: MARGEN_INFERIOR_LISTA },
   lista: { gap: SEPARACION, alignItems: 'flex-start' },
   columna: { gap: SEPARACION },
-  titulo: { width: ANCHO_TITULO_GRUPO, justifyContent: 'center', alignItems: 'center', gap: 2, paddingHorizontal: 8, borderLeftWidth: 3, borderLeftColor: '#b28cff' },
+  titulo: { width: ANCHO_TITULO_GRUPO, justifyContent: 'center', alignItems: 'center', gap: 2, paddingHorizontal: 8, borderLeftWidth: 3, borderLeftColor: COLORES.lila },
   tituloTexto: { color: '#fff', fontSize: 17, fontWeight: 'bold', textAlign: 'center' },
   tituloCantidad: { color: 'rgba(255,255,255,0.7)', fontSize: 13 },
   cargando: { marginTop: 10 },

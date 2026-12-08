@@ -2,6 +2,7 @@
 import axiosClient from '../api/axiosClient';
 import { ENDPOINTS } from '../config/api';
 import { getErrorMessage } from '../utils/errorUtils';
+import { pedir } from '../api/pedir';
 
 export const authService = {
   login: async (email, password) => {
@@ -30,11 +31,7 @@ export const authService = {
   },
 
   cambiarPassword: async (passwordActual, passwordNueva) => {
-    try {
-      await axiosClient.put(ENDPOINTS.cambiarPassword, { passwordActual, passwordNueva });
-    } catch (error) {
-      throw new Error(getErrorMessage(error));
-    }
+    await pedir(() => axiosClient.put(ENDPOINTS.cambiarPassword, { passwordActual, passwordNueva }));
   },
 
   // Pide el mail de recuperación. El backend responde lo mismo exista o no la cuenta:
@@ -50,11 +47,7 @@ export const authService = {
 
   // Borra la cuenta con todos sus perfiles y datos. Con email hace falta la contraseña; con Google no.
   eliminarCuenta: async (password) => {
-    try {
-      await axiosClient.delete(ENDPOINTS.eliminarCuenta, { data: password ? { password } : {} });
-    } catch (error) {
-      throw new Error(getErrorMessage(error));
-    }
+    await pedir(() => axiosClient.delete(ENDPOINTS.eliminarCuenta, { data: password ? { password } : {} }));
   },
 
   registrar: async (nombre, apellido, telefono, email, password) => {

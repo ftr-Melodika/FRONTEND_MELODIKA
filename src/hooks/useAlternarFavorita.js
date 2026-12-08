@@ -14,6 +14,20 @@ export function useAlternarFavorita(perfilId) {
     if (guardando.current.has(cancion.id)) return;
     guardando.current.add(cancion.id);
     const clave = ['cancionesFavoritas', perfilId];
+    // Si las favoritas todavía no cargaron, el corazón se veía vacío: se quiso marcar, nunca quitar
+    if (queryClient.getQueryData(clave) === undefined) {
+      try {
+        const favoritas = await queryClient.fetchQuery({ queryKey: clave, queryFn: () => cancionesService.favoritas(perfilId) });
+        if (favoritas.includes(cancion.id)) {
+          guardando.current.delete(cancion.id);
+          return;
+        }
+      } catch (error) {
+        guardando.current.delete(cancion.id);
+        Alert.alert('No se pudo guardar tu favorita', error.message);
+        return;
+      }
+    }
     await queryClient.cancelQueries({ queryKey: clave }); // Que una lectura vieja no pise el cambio
     const actuales = () => queryClient.getQueryData(clave) ?? [];
     const eraFavorita = actuales().includes(cancion.id);
@@ -31,5 +45,5 @@ export function useAlternarFavorita(perfilId) {
     } finally {
       guardando.current.delete(cancion.id);
     }
-  }, [perfilId]);
+  }, [perfilId, cancionesService]);
 }

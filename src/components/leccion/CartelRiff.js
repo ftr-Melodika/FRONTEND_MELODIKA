@@ -3,6 +3,7 @@
 // un cartel con el resultado (y sus botones, si hacen falta) y un aviso corto que no se toca.
 import { StyleSheet, Text, View } from 'react-native';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { COLORES } from '../../theme/colores';
 
 // tono: 'normal' (violeta), 'bien' (verde) o 'error' (rojo)
 export function CartelRiff({ titulo, texto, tono = 'normal', children }) {
@@ -27,10 +28,10 @@ export function AvisoRiff({ texto, tono = 'normal' }) {
 const styles = StyleSheet.create({
   cartel: {
     minWidth: 280, maxWidth: 460, paddingHorizontal: 22, paddingVertical: 16, borderRadius: 22, alignItems: 'center', gap: 8,
-    backgroundColor: 'rgba(43,38,96,0.96)', borderWidth: 2, borderColor: '#b28cff',
+    backgroundColor: 'rgba(43,38,96,0.96)', borderWidth: 2, borderColor: COLORES.lila,
   },
-  cartelBien: { backgroundColor: 'rgba(22,84,46,0.96)', borderColor: '#a3fba3' },
-  cartelError: { backgroundColor: 'rgba(96,30,44,0.96)', borderColor: '#ffb3bd' },
+  cartelBien: { backgroundColor: 'rgba(22,84,46,0.96)', borderColor: COLORES.verde },
+  cartelError: { backgroundColor: 'rgba(96,30,44,0.96)', borderColor: COLORES.rosa },
   titulo: { color: '#fff', fontSize: 24, fontFamily: FUENTE_TITULO, fontWeight: 'bold', textAlign: 'center' },
   texto: { color: 'rgba(255,255,255,0.92)', fontSize: 15, textAlign: 'center' },
   acciones: { alignSelf: 'stretch', alignItems: 'center', gap: 6, marginTop: 4 },

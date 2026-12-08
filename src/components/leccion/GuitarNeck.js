@@ -1,9 +1,10 @@
 // Archivo: src/components/leccion/GuitarNeck.js
 import { memo } from 'react';
-import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { detectarCejillas, enCejilla } from '../../utils/cejilla';
 import { estilosZurdo, useZurdo } from '../../hooks/useZurdo';
+import { COLORES } from '../../theme/colores';
 
 // El alto del mástil se adapta a la pantalla (en un celular horizontal no entran 220px + botones)
 const ALTO_MAXIMO = 220;
@@ -130,11 +131,10 @@ function Marcador({ traste, primerTraste, separacion, tamano }) {
 }
 
 // Con `posiciones` dibuja un acorde: un punto por cuerda y una ✕ en las cuerdas que no se tocan.
-// Con `onElegir(cuerda, traste)` cada posición del mástil se puede tocar para elegirla.
 // `correcto` pinta el punto de dorado, para festejar un acierto.
 // dotLeft y dotBottom ubican el punto a mano: solo sirven para una lección que no indica su cuerda.
 // Con memo no se vuelve a dibujar si no cambió nada: la detección y el reloj de la práctica
-// actualizan la pantalla varias veces por segundo. `posiciones` y `onElegir` deben ser estables.
+// actualizan la pantalla varias veces por segundo. `posiciones` debe ser estable.
 // `cejillas` (de cejillasDeSecuencia) muestra la cejilla de la lección en un paso de nota suelta,
 // cuando esa nota la aprieta la cejilla. Debe ser estable, como `posiciones`.
 // Con el modo zurdo (ver useZurdo) todo el mástil se ve como en un espejo: las cuerdas al aire a la
@@ -142,7 +142,7 @@ function Marcador({ traste, primerTraste, separacion, tamano }) {
 // `resaltar` (número de cuerda), junto con `posiciones`: muestra el acorde entero, transparente, y remarca solo
 // esa cuerda y atenúa el resto. Es para tocar un acorde cuerda por cuerda.
 // `grande` agranda el mástil para la vista inmersiva de las clases (ver VistaLeccionContext).
-export const GuitarNeck = memo(function GuitarNeck({ targetNumber, cuerda, dotLeft, dotBottom, posiciones, onElegir, correcto, cejillas: cejillasLeccion, resaltar, grande = false }) {
+export const GuitarNeck = memo(function GuitarNeck({ targetNumber, cuerda, dotLeft, dotBottom, posiciones, correcto, cejillas: cejillasLeccion, resaltar, grande = false }) {
   const { height } = useWindowDimensions();
   const zurdo = useZurdo();
   const espejo = zurdo ? estilosZurdo.espejo : null;
@@ -243,25 +243,6 @@ export const GuitarNeck = memo(function GuitarNeck({ targetNumber, cuerda, dotLe
               </View>
             </>
           )}
-
-          {/* Zonas táctiles: una por cuerda y traste, incluida la columna al aire */}
-          {onElegir ? (
-            <View style={styles.capaTactil}>
-              {[0, ...trastes].map((traste) => (
-                <View key={traste} style={traste === 0 ? { width: ANCHO_AL_AIRE + ANCHO_CEJUELA } : styles.traste}>
-                  {CUERDAS.map((num) => (
-                    <Pressable
-                      key={num}
-                      onPress={() => onElegir(num, traste)}
-                      accessibilityRole="button"
-                      accessibilityLabel={traste === 0 ? `Cuerda ${num} al aire` : `Cuerda ${num}, traste ${traste}`}
-                      style={({ pressed }) => [{ height: separacion }, pressed && styles.zonaPresionada]}
-                    />
-                  ))}
-                </View>
-              ))}
-            </View>
-          ) : null}
         </View>
       </View>
 
@@ -310,10 +291,8 @@ const styles = StyleSheet.create({
   puntoAlAireCorrecto: { borderColor: '#f5b82e' },
   puntoTexto: { color: '#fff', fontWeight: 'bold', textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 1 },
 
-  capaTactil: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, flexDirection: 'row', zIndex: 20 },
-  zonaPresionada: { backgroundColor: 'rgba(255,255,255,0.15)' },
   // Un acorde tocado cuerda por cuerda se ve entero: la cuerda de ahora destaca con borde dorado y el resto va transparente
-  destacado: { borderColor: '#ffd35c', borderWidth: 3.5 },
+  destacado: { borderColor: COLORES.amarillo, borderWidth: 3.5 },
   atenuado: { opacity: 0.3 },
 
   pie: { flexDirection: 'row', height: ALTO_PIE, alignItems: 'center', marginLeft: ANCHO_ETIQUETA_CUERDA },

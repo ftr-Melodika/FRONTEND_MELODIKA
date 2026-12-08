@@ -4,7 +4,7 @@
 import { useEffect, useRef } from 'react';
 import { View, Animated, Easing, StyleSheet } from 'react-native';
 
-export function Skeleton({ style }) {
+function Skeleton({ style }) {
   const opacidad = useRef(new Animated.Value(0.35)).current;
 
   useEffect(() => {
@@ -33,11 +33,12 @@ export function ListaSkeleton({ cantidad = 5, alto = 64, style }) {
 }
 
 // Una fila de tarjetas (lista de cursos del Home)
-export function TarjetasSkeleton({ cantidad = 3, ancho = 200, alto = 190 }) {
+const TARJETAS = 3;
+export function TarjetasSkeleton() {
   return (
     <View style={styles.fila} accessibilityLabel="Cargando">
-      {Array.from({ length: cantidad }, (_, i) => (
-        <Skeleton key={i} style={{ width: ancho, height: alto, borderRadius: 20 }} />
+      {Array.from({ length: TARJETAS }, (_, i) => (
+        <Skeleton key={i} style={styles.tarjeta} />
       ))}
     </View>
   );
@@ -46,4 +47,5 @@ export function TarjetasSkeleton({ cantidad = 3, ancho = 200, alto = 190 }) {
 const styles = StyleSheet.create({
   bloque: { backgroundColor: 'rgba(255,255,255,0.35)', borderRadius: 14 },
   fila: { flexDirection: 'row', gap: 14, paddingVertical: 10 },
+  tarjeta: { width: 200, height: 190, borderRadius: 20 },
 });

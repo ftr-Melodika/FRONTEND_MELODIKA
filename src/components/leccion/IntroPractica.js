@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../Button';
 import { Icono, COLORES_ICONO, TextoConIcono } from '../icono/Icono';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { COLORES } from '../../theme/colores';
 
 export function IntroPractica({ titulo, xp, instruccion, onEmpezar, onVolver }) {
   return (
@@ -33,6 +34,6 @@ const styles = StyleSheet.create({
   instruccion: { color: 'rgba(255,255,255,0.9)', fontSize: 15, lineHeight: 21, textAlign: 'center', maxWidth: 560 },
   botones: { flexDirection: 'row', gap: 15, width: '100%', maxWidth: 520, marginTop: 8 },
   boton: { flex: 1 },
-  botonEmpezar: { backgroundColor: '#4c52d9' },
+  botonEmpezar: { backgroundColor: COLORES.violeta },
   pista: { color: 'rgba(255,255,255,0.55)', fontSize: 12, textAlign: 'center' },
 });

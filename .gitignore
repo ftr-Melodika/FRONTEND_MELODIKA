@@ -30,9 +30,6 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
-
 # typescript
 *.tsbuildinfo
 
@@ -46,4 +43,3 @@ yarn-error.*
 
 # Claude Code: configuración local de cada persona
 .claude/settings.local.json
-.claude/settings.json

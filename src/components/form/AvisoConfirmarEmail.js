@@ -3,6 +3,7 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { Button } from '../Button';
 import { useReenvioConfirmacion } from '../../hooks/useReenvioConfirmacion';
+import { COLORES } from '../../theme/colores';
 
 export function AvisoConfirmarEmail({ email }) {
   const { reenviar, enviando, segundos, resultado } = useReenvioConfirmacion(email);
@@ -24,8 +25,8 @@ export function AvisoConfirmarEmail({ email }) {
 }
 
 const styles = StyleSheet.create({
-  aviso: { borderColor: '#ffd35c', borderWidth: 1, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 12, marginVertical: 6 },
-  titulo: { color: '#ffd35c', fontWeight: 'bold', textAlign: 'center' },
+  aviso: { borderColor: COLORES.amarillo, borderWidth: 1, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 12, marginVertical: 6 },
+  titulo: { color: COLORES.amarillo, fontWeight: 'bold', textAlign: 'center' },
   texto: { color: 'rgba(255,255,255,0.7)', textAlign: 'center', marginTop: 2 },
   boton: { marginVertical: 4 },
 });

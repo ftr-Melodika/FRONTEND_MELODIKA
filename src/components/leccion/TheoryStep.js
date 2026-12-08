@@ -1,11 +1,13 @@
 // Archivo: src/components/leccion/TheoryStep.js
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { Button } from '../Button';
+import { PasoLayout } from './PasoLayout';
+import { BotonAtras, BotonesPaso, BotonPrincipal, TEXTO_TERMINAR } from './BotonesPaso';
+import { COLORES } from '../../theme/colores';
 
 // Si es el último paso de la lección, en vez de "Siguiente" mostramos "Terminar Lección"
 export const TheoryStep = ({ textoPrincipal, textoDestacado, onBack, onNext, esUltimo, finishing }) => {
   return (
-    <View style={styles.container}>
+    <PasoLayout>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
         <Text style={styles.textoPrincipal}>{textoPrincipal}</Text>
         {!!textoDestacado && (
@@ -15,26 +17,24 @@ export const TheoryStep = ({ textoPrincipal, textoDestacado, onBack, onNext, esU
         )}
       </ScrollView>
 
-      <View style={styles.btnRow}>
-        {onBack ? <Button title="Atrás" icono="volver" variant="secondary" onPress={onBack} style={styles.btnHalf} /> : null}
-        <Button
-          title={esUltimo ? 'Terminar Lección' : 'Siguiente'}
+      <BotonesPaso style={styles.filaBotones}>
+        <BotonAtras onPress={onBack} />
+        <BotonPrincipal
+          title={esUltimo ? TEXTO_TERMINAR : 'Siguiente'}
           iconoDerecha={esUltimo ? undefined : 'adelante'}
           onPress={onNext}
           loading={finishing}
-          style={[styles.btnHalf, esUltimo && { backgroundColor: '#4c52d9' }]}
+          destacado={esUltimo}
         />
-      </View>
-    </View>
+      </BotonesPaso>
+    </PasoLayout>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, width: '100%', justifyContent: 'space-between' },
   content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 10 },
   textoPrincipal: { color: '#fff', fontSize: 18, textAlign: 'center', marginBottom: 20, lineHeight: 26 },
-  destacadoBox: { backgroundColor: 'rgba(178, 140, 255, 0.1)', padding: 15, borderRadius: 10, borderWidth: 1, borderColor: '#b28cff' },
-  textoDestacado: { color: '#a3fba3', fontSize: 16, fontWeight: 'bold', textAlign: 'center' },
-  btnRow: { flexDirection: 'row', width: '100%', justifyContent: 'space-between', gap: 15, paddingTop: 6 },
-  btnHalf: { flex: 1 } // Permite que ambos botones ocupen el mismo espacio exacto
+  destacadoBox: { backgroundColor: 'rgba(178, 140, 255, 0.1)', padding: 15, borderRadius: 10, borderWidth: 1, borderColor: COLORES.lila },
+  textoDestacado: { color: COLORES.verde, fontSize: 16, fontWeight: 'bold', textAlign: 'center' },
+  filaBotones: { paddingTop: 6 },
 });

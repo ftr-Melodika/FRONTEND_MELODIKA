@@ -47,6 +47,9 @@ Este repo trabaja junto con BACKEND_MELODIKA, que puede tener su propio chat de 
 - Datos del servidor: TanStack Query 5 con caché persistida + axios.
 - La app es horizontal (`"orientation": "landscape"` en `app.json`). Diseñar cada pantalla para pantalla apaisada.
 - Corre en iOS, Android y web (`react-native-web`). Lo que dependa de la plataforma va con `Platform.select`.
+- **La web no es prioridad** (decisión de 2026-12): no invertir en arreglar cosas que solo fallan en el navegador.
+- **"Atrás" desde las pantallas del menú lateral lleva a Inicio**: al abrir una desde el menú, el historial queda `Home` + esa pantalla. Dentro de un flujo (Grupos → chat) "atrás" vuelve a la anterior.
+- **Links de invitación**: primero se elige qué perfil está usando el celular y después se muestra la invitación (no se usa el último perfil sin preguntar).
 
 ## 5. Dónde va cada cosa
 | Carpeta | Qué contiene |
@@ -59,10 +62,9 @@ Este repo trabaja junto con BACKEND_MELODIKA, que puede tener su propio chat de 
 | `src/config/api.js` | URL del backend y todos los `ENDPOINTS`. |
 | `src/context/` | Estado global: sesión (`AuthContext`), racha (`StreakContext`), permiso de micrófono (`PermisoMicrofonoContext`) y vista de la lección (`VistaLeccionContext`). |
 | `src/utils/` | Lógica pura sin React (audio, acordes, ritmo, validaciones), con sus tests. |
-| `src/data/`, `src/theme/` | Datos fijos y fuentes. |
+| `src/data/`, `src/theme/` | Datos fijos, fuentes, colores (`colores.js`) y cortina de los carteles (`cortina.js`). |
 | `plugins/` | Plugins de configuración de Expo que modifican el proyecto nativo al compilar (`withModalEnRecorte`). |
 | `scripts/` | Scripts de apoyo (`generarClics.mjs`). |
-| `prototipos/` | Prototipo antiguo del detector de sonido: hoy nadie lo usa. No es parte de la app. |
 
 No crear carpetas nuevas si ya existe una para eso.
 
@@ -87,14 +89,19 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 - El audio se procesa solo en el celular: **nunca guardarlo ni enviarlo al backend**. Es una promesa al usuario (está en el permiso de micrófono de `app.json`).
 - El detector de golpes (`src/utils/ritmo.js`) escucha graves y medios; el clic del metrónomo es agudo (3–4 kHz) para no contarse como golpe. Si se cambian los sonidos, regenerarlos con `node scripts/generarClics.mjs`.
 - Todo lo que dibuje la guitarra o el mástil tiene que respetar el modo zurdo (`useZurdo`).
-- **El micrófono se pide solo cuando se necesita**: nunca al abrir pantallas de teoría, video, quiz o listados; solo cuando arranca algo que escucha (práctica, riff, ritmo, afinador, tocar canción).
+- **El permiso del micrófono se pide la primera vez que se llega a Inicio** (nunca sobre el inicio de sesión). Si no se aceptó, se pide de nuevo justo antes de algo que escucha (práctica, riff, ritmo, afinador, tocar canción, bienvenida del perfil nuevo).
+- **El micrófono se usa solo cuando se necesita**: fuera de ese primer pedido, nunca se pide ni se abre en pantallas de teoría, video, quiz o listados.
 - **Un solo dueño del micrófono a la vez**: dos partes de la app no deben abrirlo simultáneamente.
+- **Si otra pantalla tapa a la que escucha, el micrófono se apaga** y se retoma al volver.
+- **No se mide el ruido mientras se navega por los menús**: se mide cuando hace falta, antes de algo que escucha.
+- **Si la app pasa a segundo plano (llamada, cambio de app) durante un riff o un ritmo, queda en pausa** y la persona toca para seguir.
 - **Ruido ambiente**: se mide siempre en silencio (nunca mientras se toca) y la medición vence: a los ~5 minutos sin renovarse, o tras más de ~60 s en segundo plano. Si no hay una medición vigente, se mide de nuevo antes de empezar el ejercicio. No se descarta el análisis que ya existe (cada 150 ms, y cada 75 ms en riff y canciones; el perfil de ruido se adapta solo en cada lectura).
 - Todo cambio de sonido o micrófono se prueba en un celular con una guitarra: los tests de `utils` no lo cubren.
 
 ## 9. Estilos y textos
 - Estilos con `StyleSheet.create` al final del archivo, como en el resto de las pantallas.
-- Reusar los colores que ya usa la app (`#4c52d9` violeta principal, `#b28cff`, `#a3fba3`, `#ffb3bd`, `#ffd35c`) en vez de inventar nuevos.
+- Usar `COLORES` de `src/theme/colores.js` (violeta, lila, verde, rosa, amarillo) en vez de escribir el código a mano o inventar nuevos.
+- Antes de armar algo, reusar las piezas compartidas: `EstadoError` y `EstadoLista` (cargando, error y vacío), `BotonConfirmar` (dos toques), `Pestanas`/`Chips`, `ModalTarjeta`, `TarjetaVidrio`/`PantallaTarjeta`, `Button` con `tamano="chico"`, `useAccion` (ocupado y error), `useMargenesSeguros`; en lecciones, `PasoLayout` y `BotonesPaso`.
 - Fuente de títulos: siempre `FUENTE_TITULO` de `src/theme/fuentes.js`. Nunca `'serif'` directo: en iOS la app se cae.
 - Los textos de la app van en español rioplatense con voseo ("Revisá tu conexión", "Tocá el acorde").
 

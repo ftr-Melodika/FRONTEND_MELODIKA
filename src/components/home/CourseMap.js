@@ -1,11 +1,15 @@
 // Archivo: src/components/home/CourseMap.js
 import { Icono } from '../icono/Icono';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
+import { COLORES } from '../../theme/colores';
 
 const ANCHO_NODO = 200;
 const TAMANO_CIRCULO = 80;
 const PADDING_MAPA = 40;
+// Cómo lo dice el lector de pantalla
+const NOMBRE_ESTADO = { completada: 'completado', disponible: 'disponible', bloqueada: 'bloqueado' };
 
 export function CourseMap({ lecciones, onLeccionPress }) {
   const scrollRef = useRef(null);
@@ -16,13 +20,27 @@ export function CourseMap({ lecciones, onLeccionPress }) {
   // La lección "actual" es la primera disponible: la resaltamos y hacemos scroll hasta ella
   const indiceActual = lecciones.findIndex((l) => l.estado === 'disponible');
 
-  const handleLayout = (ancho) => {
-    setAnchoVisible(ancho);
-    if (indiceActual <= 0 || !scrollRef.current) return;
+  const enfocada = useIsFocused();
+  // La lección que se centró la última vez: mientras no cambie, no se mueve lo que se haya deslizado
+  const centrada = useRef(null);
+
+  const centrarActual = (ancho, animated) => {
+    if (indiceActual <= 0 || !ancho || !scrollRef.current) return;
     const nodo = calcularAnchoNodo(ancho);
     const x = PADDING_MAPA + indiceActual * nodo + nodo / 2 - ancho / 2;
-    scrollRef.current.scrollTo({ x: Math.max(0, x), animated: false });
+    scrollRef.current.scrollTo({ x: Math.max(0, x), animated });
+    centrada.current = indiceActual;
   };
+
+  const handleLayout = (ancho) => {
+    setAnchoVisible(ancho);
+    centrarActual(ancho, false);
+  };
+
+  // Al volver de una lección la actual es otra: se centra la nueva
+  useEffect(() => {
+    if (enfocada && centrada.current !== indiceActual) centrarActual(anchoVisible, true);
+  }, [enfocada, indiceActual, anchoVisible]);
 
   return (
     <View style={styles.mapSection} onLayout={(e) => handleLayout(e.nativeEvent.layout.width)}>
@@ -52,6 +70,8 @@ export function CourseMap({ lecciones, onLeccionPress }) {
                 ]}
                 onPress={() => onLeccionPress(leccion)}
                 activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={`${leccion.titulo}, ${leccion.omitida ? 'salteado' : NOMBRE_ESTADO[leccion.estado]}`}
               >
                 <Icono nombre={leccion.omitida ? 'adelante' : leccion.estado === 'completada' ? 'check' : leccion.estado === 'disponible' ? 'guitarra' : 'candado'} tamano={36} />
               </TouchableOpacity>
@@ -83,11 +103,11 @@ const styles = StyleSheet.create({
   connectorHecho: { backgroundColor: '#a884ff' },
   circleNode: { width: TAMANO_CIRCULO, height: TAMANO_CIRCULO, borderRadius: TAMANO_CIRCULO / 2, justifyContent: 'center', alignItems: 'center', borderWidth: 3 },
   nodeCompletado: { backgroundColor: '#a884ff', borderColor: '#fff' },
-  nodeDisponible: { backgroundColor: '#4c52d9', borderColor: '#b28cff' },
+  nodeDisponible: { backgroundColor: COLORES.violeta, borderColor: COLORES.lila },
   nodeBloqueado: { backgroundColor: '#5b5294', borderColor: 'rgba(255, 255, 255, 0.3)' },
-  nodeActual: { borderColor: '#fff', borderWidth: 4, shadowColor: '#b28cff', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.9, shadowRadius: 12, elevation: 10 },
+  nodeActual: { borderColor: '#fff', borderWidth: 4, shadowColor: COLORES.lila, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.9, shadowRadius: 12, elevation: 10 },
   nodeCard: { marginTop: 12, width: 160, minHeight: 58, backgroundColor: 'rgba(255, 255, 255, 0.1)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.2)' },
-  nodeCardActual: { borderColor: '#b28cff', backgroundColor: 'rgba(178, 140, 255, 0.18)' },
+  nodeCardActual: { borderColor: COLORES.lila, backgroundColor: 'rgba(178, 140, 255, 0.18)' },
   nodeTitle: { color: '#fff', fontSize: 13, fontWeight: 'bold', textAlign: 'center' },
   nodeSubtitle: { color: 'rgba(255, 255, 255, 0.65)', fontSize: 11, marginTop: 4 },
 });

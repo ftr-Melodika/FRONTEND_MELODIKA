@@ -1,22 +1,21 @@
 // Archivo: src/screens/AjustesCuentaScreen.js
 // Ajustes de la cuenta (no del perfil): el correo con el que se entró y la zona para eliminarla.
 import { useState, useContext } from 'react';
-import { View, Text, StyleSheet, Alert, Dimensions, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Alert, TouchableOpacity } from 'react-native';
 import { Icono } from '../components/icono/Icono';
-import { Background } from '../components/Background';
+import { PantallaTarjeta } from '../components/PantallaTarjeta';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { InputField } from '../components/InputField';
 import { Button } from '../components/Button';
 import { AuthContext } from '../context/AuthContext';
-import { FormScroll } from '../components/FormScroll';
 import { REQUISITOS_PASSWORD, passwordValida } from '../utils/password';
 import { FUENTE_TITULO } from '../theme/fuentes';
 import { useServicioAuth } from '../hooks/useServicios';
+import { COLORES } from '../theme/colores';
 
 export function AjustesCuentaScreen() {
   const authService = useServicioAuth();
   const { userData: cuenta, logout } = useContext(AuthContext);
-  const cardWidth = Math.round(Dimensions.get('window').width * 0.94);
 
   const [confirmando, setConfirmando] = useState(false);
   const [password, setPassword] = useState('');
@@ -75,75 +74,65 @@ export function AjustesCuentaScreen() {
   };
 
   return (
-    <Background>
-      <FormScroll
-        style={{ flex: 1 }}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={[styles.glassCard, { width: cardWidth }]}>
-          <ScreenHeader title="Ajustes de cuenta" />
+    <PantallaTarjeta>
+      <ScreenHeader title="Ajustes de cuenta" />
 
-          <Text style={styles.seccion}>Tu cuenta</Text>
-          <View style={styles.dato}>
-            <Text style={styles.etiqueta}>Correo electrónico</Text>
-            <Text style={styles.valor} selectable numberOfLines={1}>{cuenta?.email ?? '—'}</Text>
-          </View>
+      <Text style={styles.seccion}>Tu cuenta</Text>
+      <View style={styles.dato}>
+        <Text style={styles.etiqueta}>Correo electrónico</Text>
+        <Text style={styles.valor} selectable numberOfLines={1}>{cuenta?.email ?? '—'}</Text>
+      </View>
 
+      {!sinPassword && (
+        <>
+          <TouchableOpacity
+            style={styles.desplegable}
+            onPress={() => setAbiertoPassword((v) => !v)}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: abiertoPassword }}
+          >
+            <Text style={styles.desplegableTitulo}>Cambiar contraseña</Text>
+            <Icono nombre={abiertoPassword ? 'arriba' : 'abajo'} tamano={20} />
+          </TouchableOpacity>
+          {abiertoPassword && (
+            <View style={styles.desplegableContenido}>
+              <InputField placeholder="Contraseña actual" secureTextEntry value={passActual} onChangeText={setPassActual} />
+              <InputField placeholder="Contraseña nueva" secureTextEntry value={passNueva} onChangeText={setPassNueva} />
+              <InputField placeholder="Repetir contraseña nueva" secureTextEntry value={passRepetida} onChangeText={setPassRepetida} />
+              <Text style={styles.ayuda}>{REQUISITOS_PASSWORD}</Text>
+              <Button title="Guardar contraseña" onPress={cambiarPassword} loading={cambiando} />
+            </View>
+          )}
+        </>
+      )}
+
+      <Text style={[styles.seccion, styles.seccionPeligro]}>Zona de peligro</Text>
+      <Text style={styles.ayuda}>
+        Eliminar la cuenta borra también todos sus perfiles, el progreso, las amistades y los mensajes.
+      </Text>
+
+      {confirmando ? (
+        <>
           {!sinPassword && (
-            <>
-              <TouchableOpacity
-                style={styles.desplegable}
-                onPress={() => setAbiertoPassword((v) => !v)}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: abiertoPassword }}
-              >
-                <Text style={styles.desplegableTitulo}>Cambiar contraseña</Text>
-                <Icono nombre={abiertoPassword ? 'arriba' : 'abajo'} tamano={20} />
-              </TouchableOpacity>
-              {abiertoPassword && (
-                <View style={styles.desplegableContenido}>
-                  <InputField placeholder="Contraseña actual" secureTextEntry value={passActual} onChangeText={setPassActual} />
-                  <InputField placeholder="Contraseña nueva" secureTextEntry value={passNueva} onChangeText={setPassNueva} />
-                  <InputField placeholder="Repetir contraseña nueva" secureTextEntry value={passRepetida} onChangeText={setPassRepetida} />
-                  <Text style={styles.ayuda}>{REQUISITOS_PASSWORD}</Text>
-                  <Button title="Guardar contraseña" onPress={cambiarPassword} loading={cambiando} />
-                </View>
-              )}
-            </>
+            <InputField placeholder="Tu contraseña" secureTextEntry value={password} onChangeText={setPassword} />
           )}
-
-          <Text style={[styles.seccion, styles.seccionPeligro]}>Zona de peligro</Text>
-          <Text style={styles.ayuda}>
-            Eliminar la cuenta borra también todos sus perfiles, el progreso, las amistades y los mensajes.
-          </Text>
-
-          {confirmando ? (
-            <>
-              {!sinPassword && (
-                <InputField placeholder="Tu contraseña" secureTextEntry value={password} onChangeText={setPassword} />
-              )}
-              <Button title="Eliminar mi cuenta para siempre" variant="danger" onPress={pedirConfirmacion} loading={eliminando} />
-              <Button title="Cancelar" variant="secondary" onPress={() => { setConfirmando(false); setPassword(''); }} disabled={eliminando} />
-            </>
-          ) : (
-            <Button title="Eliminar cuenta" variant="danger" onPress={() => setConfirmando(true)} />
-          )}
-        </View>
-      </FormScroll>
-    </Background>
+          <Button title="Eliminar mi cuenta para siempre" variant="danger" onPress={pedirConfirmacion} loading={eliminando} />
+          <Button title="Cancelar" variant="secondary" onPress={() => { setConfirmando(false); setPassword(''); }} disabled={eliminando} />
+        </>
+      ) : (
+        <Button title="Eliminar cuenta" variant="danger" onPress={() => setConfirmando(true)} />
+      )}
+    </PantallaTarjeta>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollContent: { flexGrow: 1, justifyContent: 'flex-start', alignItems: 'center', paddingVertical: 20 },
-  glassCard: { alignSelf: 'center', backgroundColor: 'rgba(255, 255, 255, 0.1)', borderRadius: 25, paddingVertical: 18, paddingHorizontal: 28, marginVertical: 18, borderColor: 'rgba(255, 255, 255, 0.2)', borderWidth: 1 },
   seccion: { color: '#fff', fontSize: 18, fontFamily: FUENTE_TITULO, fontWeight: 'bold', marginBottom: 8 },
   desplegable: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 20, backgroundColor: 'rgba(255, 255, 255, 0.15)', borderColor: 'rgba(255, 255, 255, 0.3)', borderWidth: 1, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 12 },
   desplegableTitulo: { color: '#fff', fontSize: 15, fontWeight: 'bold' },
   desplegableContenido: { marginTop: 10 },
-  seccionPeligro: { marginTop: 20, color: '#ffb3bd' },
+  seccionPeligro: { marginTop: 20, color: COLORES.rosa },
   dato: { backgroundColor: 'rgba(255, 255, 255, 0.15)', borderColor: 'rgba(255, 255, 255, 0.3)', borderWidth: 1, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12 },
   etiqueta: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
   valor: { color: '#fff', fontSize: 15, fontWeight: '600', marginTop: 2 },

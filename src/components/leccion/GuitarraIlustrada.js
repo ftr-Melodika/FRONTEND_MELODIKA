@@ -5,6 +5,7 @@
 import { Image, View, StyleSheet } from 'react-native';
 import { estilosZurdo, useZurdo } from '../../hooks/useZurdo';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { COLORES } from '../../theme/colores';
 
 const ANCHO = 1000;
 const ALTO = 400;
@@ -94,7 +95,7 @@ function GuitarraAcustica() {
   );
 }
 
-export const IMAGENES = {
+const IMAGENES = {
   'guitarra-acustica': GuitarraAcustica,
 };
 
@@ -133,7 +134,7 @@ export function proporcionImagen({ imagen, recorte } = {}) {
 // con x e y en el centro) muestra solo esa parte del dibujo, como si se acercara la cámara.
 // En modo zurdo (ver useZurdo) el dibujo, con su marcador, se ve espejado: el mástil a la derecha.
 // Las fotos se muestran tal cual.
-export function GuitarraIlustrada({ imagen = 'guitarra-acustica', marcador, recorte, colorMarcador = '#ffd35c', style }) {
+export function GuitarraIlustrada({ imagen = 'guitarra-acustica', marcador, recorte, colorMarcador = COLORES.amarillo, style }) {
   const proporcion = { aspectRatio: proporcionImagen({ imagen, recorte }) };
   const zurdo = useZurdo();
 

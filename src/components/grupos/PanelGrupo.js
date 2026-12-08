@@ -4,8 +4,11 @@
 import { useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { Button } from '../Button';
-import { SOLICITUD_ENVIADA } from '../../utils/mensajesChat';
+import { BotonConfirmar } from '../BotonConfirmar';
+import { Pestanas } from '../Pestanas';
+import { PanelRanking } from './PanelRanking';
 import { esAdmin, permisosEnGrupo } from '../../utils/grupos';
+import { COLORES } from '../../theme/colores';
 
 const PESTANAS = [
   { id: 'miembros', titulo: 'Miembros' },
@@ -13,27 +16,15 @@ const PESTANAS = [
 ];
 
 export function PanelGrupo({
-  grupo, miId, ranking, accionRanking, confirmandoSalida, saliendo,
-  onAbrirPerfil, onAdministrar, onVerRanking, onAceptarRanking, onInvitarRanking, onPedirSalir, onConfirmarSalir,
+  grupo, miId, ranking, errorRanking, accionRanking, confirmandoSalida, saliendo,
+  onAbrirPerfil, onAdministrar, onReintentarRanking, onVerRanking, onAceptarRanking, onInvitarRanking,
+  onPedirSalir, onCancelarSalir, onConfirmarSalir,
 }) {
   const [pestana, setPestana] = useState('miembros');
 
   return (
     <View style={styles.columnaMiembros}>
-      <View style={styles.pestanas}>
-        {PESTANAS.map(({ id, titulo }) => (
-          <TouchableOpacity
-            key={id}
-            style={[styles.pestana, pestana === id && styles.pestanaActiva]}
-            onPress={() => setPestana(id)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: pestana === id }}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.pestanaTexto}>{titulo}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <Pestanas tamano="chico" opciones={PESTANAS} activa={pestana} onElegir={setPestana} />
 
       {pestana === 'miembros' && (
         <>
@@ -43,7 +34,13 @@ export function PanelGrupo({
             data={grupo.miembros || []}
             keyExtractor={(m) => String(m.id)}
             renderItem={({ item }) => (
-              <TouchableOpacity style={styles.miembro} onPress={() => onAbrirPerfil(item.id)} activeOpacity={0.7}>
+              <TouchableOpacity
+                style={styles.miembro}
+                onPress={() => onAbrirPerfil(item.id)}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={`Ver el perfil de ${item.nombre}${item.id === miId ? ' (vos)' : ''}${esAdmin(item) ? ', admin' : ''}`}
+              >
                 <Text style={styles.miembroNombre} numberOfLines={1}>
                   {item.nombre}{item.id === miId ? ' (vos)' : ''}{esAdmin(item) ? <Text style={styles.admin}>  Admin</Text> : null}
                 </Text>
@@ -55,6 +52,7 @@ export function PanelGrupo({
             <Button
               title={grupo.esAdmin ? 'Administrar grupo' : 'Editar grupo'}
               onPress={onAdministrar}
+              tamano="chico"
               style={styles.botonSalir}
             />
           ) : null}
@@ -62,68 +60,42 @@ export function PanelGrupo({
       )}
 
       {pestana === 'ranking' && (
-        <>
-          {!ranking.activo && (
-            <Text style={styles.rankingAyuda}>Todavía no hay ranking. Invitá al grupo: cada uno entra al aceptar.</Text>
-          )}
-          {ranking.activo && !ranking.unido && (
-            <Text style={styles.rankingAyuda}>
-              {ranking.solicitudPendiente ? SOLICITUD_ENVIADA : 'El grupo tiene un ranking. Aceptá para competir por XP.'}
-            </Text>
-          )}
-          {ranking.activo && (
-            <FlatList
-              style={styles.flex}
-              data={ranking.participantes}
-              keyExtractor={(p) => String(p.id)}
-              ListEmptyComponent={<Text style={styles.rankingAyuda}>Nadie aceptó todavía.</Text>}
-              renderItem={({ item }) => (
-                <View style={[styles.puesto, item.id === miId && styles.puestoMio]}>
-                  <Text style={styles.puestoNumero}>#{item.posicion}</Text>
-                  <Text style={styles.puestoNombre} numberOfLines={1}>@{item.username}{item.id === miId ? ' (vos)' : ''}</Text>
-                  <Text style={styles.puestoXp}>{item.xp ?? 0} XP</Text>
-                </View>
-              )}
-            />
-          )}
-          {ranking.unido ? (
-            <Button title="Ver ranking completo" variant="secondary" onPress={onVerRanking} style={styles.botonSalir} />
-          ) : ranking.activo ? (
-            !ranking.solicitudPendiente && (
-              <Button title="Aceptar y entrar" onPress={onAceptarRanking} loading={accionRanking} style={styles.botonSalir} />
-            )
-          ) : (
-            <Button title="Invitar a ranking" onPress={onInvitarRanking} loading={accionRanking} style={styles.botonSalir} />
-          )}
-        </>
+        <PanelRanking
+          ranking={ranking}
+          error={errorRanking}
+          onReintentar={onReintentarRanking}
+          miId={miId}
+          puedeInvitar={permisosEnGrupo(grupo).enviar}
+          accionRanking={accionRanking}
+          onVerRanking={onVerRanking}
+          onAceptarRanking={onAceptarRanking}
+          onInvitarRanking={onInvitarRanking}
+        />
       )}
 
-      {confirmandoSalida ? (
-        <Button title="Confirmar salida" variant="danger" onPress={onConfirmarSalir} loading={saliendo} style={styles.botonSalir} />
-      ) : (
-        <Button title="Salir del grupo" variant="secondary" onPress={onPedirSalir} style={styles.botonSalir} />
-      )}
+      <BotonConfirmar
+        titulo="Salir del grupo"
+        tituloConfirmar="Confirmar salida"
+        variant="secondary"
+        confirmando={confirmandoSalida}
+        onPedir={onPedirSalir}
+        onConfirmar={onConfirmarSalir}
+        onCancelar={onCancelarSalir}
+        loading={saliendo}
+        tamano="chico"
+        style={styles.botonSalir}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  pestanas: { flexDirection: 'row', gap: 6, marginBottom: 8 },
-  pestana: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  pestanaActiva: { backgroundColor: 'rgba(178,140,255,0.3)', borderColor: '#b28cff' },
-  pestanaTexto: { color: '#fff', fontSize: 12, fontWeight: 'bold' },
-  rankingAyuda: { color: 'rgba(255,255,255,0.75)', fontSize: 12, textAlign: 'center', marginVertical: 6 },
-  puesto: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
-  puestoMio: { backgroundColor: 'rgba(178,140,255,0.15)', borderRadius: 6 },
-  puestoNumero: { color: '#fff', fontSize: 12, fontWeight: 'bold', width: 26 },
-  puestoNombre: { color: '#fff', fontSize: 12, flex: 1 },
-  puestoXp: { color: '#a3fba3', fontSize: 12, fontWeight: 'bold' },
   columnaMiembros: { width: '30%', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, padding: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   miembrosTitulo: { color: '#fff', fontSize: 14, fontWeight: 'bold', marginBottom: 8 },
   miembro: { paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
   miembroNombre: { color: '#fff', fontSize: 13, fontWeight: '600' },
-  admin: { color: '#ffd35c', fontSize: 11, fontWeight: 'bold' },
+  admin: { color: COLORES.amarillo, fontSize: 11, fontWeight: 'bold' },
   miembroUsuario: { color: 'rgba(255,255,255,0.6)', fontSize: 12 },
-  botonSalir: { minHeight: 40, paddingVertical: 6, marginVertical: 0, marginTop: 8 },
+  botonSalir: { marginTop: 8 },
 });

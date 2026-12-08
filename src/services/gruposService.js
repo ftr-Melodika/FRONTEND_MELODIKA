@@ -3,6 +3,7 @@
 import axiosClient from '../api/axiosClient';
 import { ENDPOINTS } from '../config/api';
 import { pedir, modificar } from '../api/pedir';
+import { marcarViejo } from '../api/queryClient';
 
 export const gruposService = {
   // texto (opcional): filtra por nombre del grupo o de otro integrante
@@ -43,12 +44,17 @@ export const gruposService = {
   cambiarAjustes: (miPerfilId, grupoId, ajustes) =>
     modificar(() => axiosClient.patch(ENDPOINTS.grupoAjustes(miPerfilId, grupoId), ajustes), 'misGrupos'),
 
-  // params: { despues } para los nuevos, { antes } para la página anterior, o nada para los últimos
+  // params: { despues, limit } para los nuevos, { antes } para la página anterior, o nada para los últimos
   mensajes: async (miPerfilId, grupoId, params) => {
     const data = await pedir(() => axiosClient.get(ENDPOINTS.grupoMensajes(miPerfilId, grupoId), { params }));
     return { mensajes: data?.mensajes || [], hayMasAnteriores: !!data?.hayMasAnteriores };
   },
 
-  enviarMensaje: (miPerfilId, grupoId, contenido) =>
-    modificar(() => axiosClient.post(ENDPOINTS.grupoMensajes(miPerfilId, grupoId), { contenido }), 'misGrupos'),
+  // La lista de grupos (pesada por las fotos) no se vuelve a bajar con cada mensaje: queda vencida
+  // y se pide al volver a verla
+  enviarMensaje: async (miPerfilId, grupoId, contenido) => {
+    const mensaje = await pedir(() => axiosClient.post(ENDPOINTS.grupoMensajes(miPerfilId, grupoId), { contenido }));
+    marcarViejo('misGrupos');
+    return mensaje;
+  },
 };

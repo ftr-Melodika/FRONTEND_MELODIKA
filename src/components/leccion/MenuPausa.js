@@ -1,9 +1,10 @@
 // Archivo: src/components/leccion/MenuPausa.js
 // El menú de pausa de la vista inmersiva: se abre al tocar cualquier parte de la pantalla.
 // Reanudar, reiniciar la práctica, volver atrás o saltear la clase sin XP. Tocar afuera de la tarjeta también reanuda.
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { Button } from '../Button';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { COLORES } from '../../theme/colores';
 
 export function MenuPausa({ onReanudar, onReiniciar, onVolver, onSaltear, saltando }) {
   return (
@@ -25,5 +26,5 @@ const styles = StyleSheet.create({
   tarjeta: { width: 320, maxWidth: '90%', padding: 16, borderRadius: 24, gap: 2, backgroundColor: '#2b2660', borderWidth: 1.5, borderColor: 'rgba(178,140,255,0.6)' },
   titulo: { color: '#fff', fontSize: 24, fontFamily: FUENTE_TITULO, fontWeight: 'bold', textAlign: 'center', marginBottom: 4 },
   boton: { marginVertical: 3 },
-  botonReanudar: { backgroundColor: '#4c52d9' },
+  botonReanudar: { backgroundColor: COLORES.violeta },
 });

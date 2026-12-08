@@ -92,30 +92,38 @@ export const AuthProvider = ({ children }) => {
     // Sin sesión no hay nada que avisar: un pedido que falle después de salir no muestra el alert
     sesionYaCerrada.current = true;
     setIsLoading(true);
-    try {
-      // Sin esperar: el aviso al servidor sale con los tokens actuales y no demora el cierre local
-      cerrarSesionEnServidor();
-      await borrarSesion();
-      await limpiarCache(); // Nada de la cuenta anterior puede quedar en la caché de datos
-      await AsyncStorage.removeItem('userCuenta');
-      await AsyncStorage.removeItem('userPerfil'); // Limpiamos el perfil al salir
-    } catch (error) {
-      console.log('Error borrando sesión:', error);
-    } finally {
-      setUserToken(null);
-      setUserData(null);
-      setPerfil(null);
-      setIsLoading(false);
+    // Sin esperar: el aviso al servidor sale con los tokens actuales y no demora el cierre local
+    cerrarSesionEnServidor();
+    // Cada limpieza va por separado: si una falla, las demás se hacen igual
+    const limpiezas = [
+      borrarSesion,
+      limpiarCache, // Nada de la cuenta anterior puede quedar en la caché de datos
+      () => AsyncStorage.removeItem('userCuenta'),
+      () => AsyncStorage.removeItem('userPerfil'), // Limpiamos el perfil al salir
+    ];
+    for (const limpiar of limpiezas) {
+      try {
+        await limpiar();
+      } catch (error) {
+        console.log('Error borrando sesión:', error);
+      }
     }
+    setUserToken(null);
+    setUserData(null);
+    setPerfil(null);
+    setIsLoading(false);
   };
 
   // NUEVO: Función para actualizar el perfil globalmente (ej: al crearlo o seleccionarlo)
+  // Devuelve false si no se pudo guardar en el celular (el perfil activo queda como estaba)
   const actualizarPerfil = async (nuevoPerfil) => {
     try {
       await AsyncStorage.setItem('userPerfil', JSON.stringify(nuevoPerfil));
       setPerfil(nuevoPerfil);
+      return true;
     } catch (error) {
       console.log('Error guardando perfil:', error);
+      return false;
     }
   };
 

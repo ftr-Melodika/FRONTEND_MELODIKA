@@ -1,9 +1,10 @@
 // Pruebas con audio sintético que imita un micrófono de celular. Ejecutar con: npm test
 import test from 'node:test';
 import assert from 'node:assert';
-import { AFINACIONES, CUERDAS_AFINADOR, compararConCuerda, crearAfinador, cuerdasDeAfinacion, detectarFrecuencia } from './afinador.js';
+import { AFINACIONES, crearAfinador, cuerdasDeAfinacion, detectarFrecuencia, redondearFrecuencia } from './afinador.js';
 
 const AMPLITUDES = [1, 0.7, 0.45, 0.3, 0.2, 0.12];
+const CUERDAS_ESTANDAR = cuerdasDeAfinacion('estandar');
 const TASA_ANALISIS = 24000;
 const MUESTRAS_ANALISIS = 4800;
 
@@ -43,7 +44,7 @@ function escuchar(afinador, audio, sr, inicio = 0) {
   return { ultima, ahora };
 }
 
-for (const { cuerda, frecuencia } of CUERDAS_AFINADOR) {
+for (const { cuerda, frecuencia } of CUERDAS_ESTANDAR) {
   for (const cents of [-30, -8, 0, 8, 30]) {
     test(`mide la cuerda ${cuerda} desafinada ${cents} cents con 2 cents de error`, () => {
       const real = conDesafinacion(frecuencia, cents);
@@ -69,23 +70,6 @@ test('el ruido no se toma como una nota', () => {
   assert.strictEqual(detectarFrecuencia(ruido, TASA_ANALISIS), null);
 });
 
-test('elige la cuerda más cercana e indica hacia dónde corregir', () => {
-  const la = 110;
-  const { cuerda, nota, estado } = compararConCuerda(la);
-  assert.deepStrictEqual({ cuerda, nota, estado }, { cuerda: 5, nota: 'La', estado: 'afinada' });
-  assert.strictEqual(compararConCuerda(conDesafinacion(la, -20)).estado, 'baja');
-  assert.strictEqual(compararConCuerda(conDesafinacion(la, 20)).estado, 'alta');
-  assert.strictEqual(compararConCuerda(conDesafinacion(la, 4)).estado, 'afinada');
-});
-
-test('con una cuerda elegida compara contra esa, sin importar la octava', () => {
-  const r = compararConCuerda(110, 6);
-  assert.strictEqual(r.cuerda, 6);
-  assert.strictEqual(r.estado, 'alta');
-  assert.strictEqual(compararConCuerda(82.41 * 2, 6).estado, 'afinada');
-  assert.strictEqual(compararConCuerda(82.41 / 2, 6).estado, 'afinada');
-});
-
 for (const sr of [48000, 44100]) {
   test(`sigue una cuerda y la suelta al apagarse (${sr} Hz)`, () => {
     const afinador = crearAfinador();
@@ -93,7 +77,6 @@ for (const sr of [48000, 44100]) {
     const { ultima, ahora } = escuchar(afinador, sintetizar(real, sr, sr), sr);
     assert.ok(ultima.frecuencia, 'no detectó la nota');
     assert.ok(Math.abs(centsEntre(ultima.frecuencia, real)) <= 2);
-    assert.strictEqual(compararConCuerda(ultima.frecuencia).cuerda, 4);
 
     const silencio = new Float32Array(sr * 2);
     assert.strictEqual(escuchar(afinador, silencio, sr, ahora).ultima.frecuencia, null);
@@ -117,7 +100,7 @@ test('afina con el celular lejos, con la cuerda muy baja', () => {
 
 // Con ruido de ambiente casi tan fuerte como la cuerda: el filtro deja afuera el ruido agudo
 test('afina aunque haya mucho ruido de ambiente', () => {
-  for (const { cuerda, frecuencia } of CUERDAS_AFINADOR) {
+  for (const { cuerda, frecuencia } of CUERDAS_ESTANDAR) {
     const afinador = crearAfinador();
     const real = conDesafinacion(frecuencia, -11);
     const audio = sintetizar(real, 48000, 48000, { ruido: 0.12 });
@@ -128,7 +111,7 @@ test('afina aunque haya mucho ruido de ambiente', () => {
 });
 
 test('con ruido moderado la lectura no se mueve más de medio cent', () => {
-  for (const { cuerda, frecuencia } of CUERDAS_AFINADOR) {
+  for (const { cuerda, frecuencia } of CUERDAS_ESTANDAR) {
     const afinador = crearAfinador();
     const { ultima } = escuchar(afinador, sintetizar(frecuencia, 48000, 48000, { ruido: 0.01 }), 48000);
     assert.ok(Math.abs(centsEntre(ultima.frecuencia, frecuencia)) <= 0.5, `cuerda ${cuerda}: midió ${ultima.frecuencia.toFixed(3)} Hz`);
@@ -158,7 +141,7 @@ test('el ruido de ambiente, aunque sea fuerte, no se lee como una nota', () => {
 
 // ---- Con la cuerda a afinar avisada (apuntar) ----
 
-const frecuenciaDeCuerda = (cuerda) => CUERDAS_AFINADOR.find((c) => c.cuerda === cuerda).frecuencia;
+const frecuenciaDeCuerda = (cuerda) => CUERDAS_ESTANDAR.find((c) => c.cuerda === cuerda).frecuencia;
 
 // Varias cuerdas sonando a la vez: [[frecuencia, volumen], ...]
 function mezclar(partes, sr, n) {
@@ -186,7 +169,7 @@ for (const [cuerda, otras] of [[1, [2, 3]], [1, [4, 3, 2]], [2, [3]], [2, [4, 3]
 }
 
 test('con la cuerda avisada mide cada cuerda sola con medio cent de error', () => {
-  for (const { cuerda, frecuencia } of CUERDAS_AFINADOR) {
+  for (const { cuerda, frecuencia } of CUERDAS_ESTANDAR) {
     for (const cents of [-40, -6, 0, 9, 35]) {
       const real = conDesafinacion(frecuencia, cents);
       const afinador = crearAfinador();
@@ -217,7 +200,7 @@ test('con la cuerda avisada igual lee una cuerda muy desafinada, en la octava de
 });
 
 test('con la cuerda avisada, el ruido de ambiente tampoco se lee como una nota', () => {
-  for (const { cuerda, frecuencia } of CUERDAS_AFINADOR) {
+  for (const { cuerda, frecuencia } of CUERDAS_ESTANDAR) {
     let semilla = 11 + cuerda;
     let grave = 0;
     const ruido = new Float32Array(48000 * 4).map(() => {
@@ -256,7 +239,7 @@ test('las afinaciones dan las notas esperadas de la 6ta a la 1ra', () => {
   // La 6ta en Drop D suena un tono más grave que en la estándar
   assert.ok(Math.abs(cuerdasDeAfinacion('drop-d')[0].frecuencia - 73.42) < 0.01);
   // Un id desconocido cae en la estándar
-  assert.deepStrictEqual(cuerdasDeAfinacion('no-existe'), CUERDAS_AFINADOR);
+  assert.deepStrictEqual(cuerdasDeAfinacion('no-existe'), CUERDAS_ESTANDAR);
 });
 
 test('ninguna afinación pone seguidas dos cuerdas con la misma nota', () => {
@@ -265,4 +248,10 @@ test('ninguna afinación pone seguidas dos cuerdas con la misma nota', () => {
     const cuerdas = cuerdasDeAfinacion(id);
     for (let i = 1; i < cuerdas.length; i++) assert.notStrictEqual(cuerdas[i].nota, cuerdas[i - 1].nota, id);
   }
+});
+
+test('la lectura se redondea a 0,1 Hz para no redibujar por diferencias que no se ven', () => {
+  assert.strictEqual(redondearFrecuencia(110.04), 110);
+  assert.strictEqual(redondearFrecuencia(82.4069), 82.4);
+  assert.strictEqual(redondearFrecuencia(null), null);
 });

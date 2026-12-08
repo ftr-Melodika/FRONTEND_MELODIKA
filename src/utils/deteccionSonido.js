@@ -266,7 +266,7 @@ export function calcularPotencias(muestras) {
 function crearPerfilRuido() {
   let perfil = null;
   let lecturas = 0;
-  let suavizado = null; // Se reusa: lo lee encontrarFundamentales enseguida y no lo guarda
+  let suavizado = null; // Se reusa: lo lee analizarPicos enseguida y no lo guarda
   return {
     // Con `largo` también pide que el perfil sea del mismo tamaño que el audio que llega (otra frecuencia de muestreo lo invalida)
     listo: (largo) => lecturas >= LECTURAS_CALIBRACION && (largo === undefined || perfil?.length === largo),
@@ -318,7 +318,7 @@ function crearPerfilRuido() {
 // La mediana no se mueve con unas pocas notas fuertes: sigue marcando el fondo.
 let pisoReusado = null;
 let tramoReusado = null;
-export function pisoDelEspectro(potencias, binMin, binMax) {
+function pisoDelEspectro(potencias, binMin, binMax) {
   if (!pisoReusado || pisoReusado.length !== potencias.length) pisoReusado = new Float64Array(potencias.length);
   if (!tramoReusado) tramoReusado = new Float64Array(BINS_POR_TRAMO_PISO);
   const desde = Math.max(0, binMin - 1);
@@ -343,19 +343,15 @@ function esArmonicoDe(pico, grave) {
   return Math.abs(cents) <= TOLERANCIA_ARMONICO_CENTS;
 }
 
-// Notas que suenan por encima del ruido, cada una como { frecuencia, midi, potencia, fuerza },
+// Notas que suenan por encima del ruido (`fundamentales`), cada una como { frecuencia, midi, potencia, fuerza },
 // con la potencia relativa a la más fuerte. Resta el ruido medido y descarta los armónicos,
 // porque el armónico de una cuerda no prueba que suene otra: el Do grave también
 // produce un Sol aunque la cuerda de Sol esté apagada.
 // `potencia` es la del pico de la nota; `fuerza` le suma sus armónicos. Para saber cuál de dos
 // notas suena más fuerte sirve la fuerza: el micrófono del celular capta poco la base de las
 // cuerdas graves, y por su pico solo parecerían más débiles de lo que son.
-export function encontrarFundamentales(potencias, hzPorBin, ruido = null) {
-  return analizarPicos(potencias, hzPorBin, ruido).fundamentales;
-}
-
-// Lo mismo que encontrarFundamentales, más los picos que se descartaron por ser armónicos
-// ({ frecuencia, midi, potencia }, con la potencia en la misma escala). En un acorde, una cuerda
+// `armonicos` son los picos que se descartaron por serlo ({ frecuencia, midi, potencia },
+// con la potencia en la misma escala). En un acorde, una cuerda
 // puede sonar justo donde cae el armónico de otra (en el B7, el Fa#4 de la 1ra es el 3er armónico
 // del Si2 de la 5ta): compararAcorde la busca ahí.
 export function analizarPicos(potencias, hzPorBin, ruido = null) {
@@ -420,7 +416,7 @@ const fuerzaDe = (nota) => nota.fuerza ?? nota.potencia;
 // Ej.: un Do3 sin su base deja Do4 (2º armónico) y Sol4 (3º). Como 392/261 = 1,5, el Sol no se
 // descarta como armónico del Do4, y sin esto un Do aprobaba un Sol pedido.
 // Solo se usa con notas sueltas: en un acorde, dos notas reales pueden tener esa relación.
-export function agruparArmonicos(fundamentales) {
+function agruparArmonicos(fundamentales) {
   const restantes = [...fundamentales].sort((a, b) => b.potencia - a.potencia);
   const resultado = [];
   while (restantes.length > 0) {
@@ -639,12 +635,18 @@ function crearRuidoDelLugar(ruido) {
 export function crearMedidorRuido({ ruido = null } = {}) {
   const lugar = crearRuidoDelLugar(ruido);
   const ventana = crearVentana();
+  let analizadas = 0;
   return {
     ruido: () => lugar.estado(),
+    // Lo mismo, pero null hasta haber escuchado bastante por su cuenta: lo precargado en `ruido`
+    // no cuenta como una medición nueva (ver el vencimiento en utils/ruidoAmbiente.js)
+    ruidoRenovado: () => (analizadas >= LECTURAS_CALIBRACION ? lugar.estado() : null),
     agregarBuffer(entrada, canales, sampleRate, ahora) {
       lugar.usarSampleRate(sampleRate);
       const analisis = ventana.agregar(entrada, canales, sampleRate, ahora);
-      if (analisis) lugar.perfil.agregar(analisis.potencias);
+      if (!analisis) return;
+      lugar.perfil.agregar(analisis.potencias);
+      analizadas += 1;
     },
   };
 }

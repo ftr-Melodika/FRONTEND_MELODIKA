@@ -18,6 +18,7 @@ export function avisarFoco() {
 
 export const FormScroll = ({ contentContainerStyle, children, ...rest }) => {
   const estilo = StyleSheet.flatten(contentContainerStyle) || {};
+  const espacioAbajo = estilo.paddingBottom ?? estilo.paddingVertical ?? estilo.padding ?? 0;
   const ref = useRef(null);
   const posicion = useRef(0);
   const alturaTeclado = useAlturaTeclado();
@@ -27,11 +28,18 @@ export const FormScroll = ({ contentContainerStyle, children, ...rest }) => {
   const asegurarVisible = useCallback(() => {
     const campo = TextInput.State.currentlyFocusedInput?.();
     if (!campo || !ref.current || alturaRef.current === 0) return;
-    campo.measureInWindow((x, y, ancho, alto) => {
-      const limite = Dimensions.get('window').height - alturaRef.current - MARGEN;
-      const sobra = y + alto - limite;
-      if (sobra > 0) ref.current?.scrollTo({ y: posicion.current + sobra, animated: true });
-    });
+    const subirSiHaceFalta = () => {
+      campo.measureInWindow((x, y, ancho, alto) => {
+        const limite = Dimensions.get('window').height - alturaRef.current - MARGEN;
+        const sobra = y + alto - limite;
+        if (sobra > 0) ref.current?.scrollTo({ y: posicion.current + sobra, animated: true });
+      });
+    };
+    // El aviso llega a todos los FormScroll abiertos (también a los de pantallas tapadas): solo se
+    // mueve el que tiene adentro el campo. measureLayout falla si el campo no es descendiente.
+    const contenido = ref.current.getInnerViewRef?.();
+    if (contenido && campo.measureLayout) campo.measureLayout(contenido, subirSiHaceFalta, () => {});
+    else subirSiHaceFalta();
   }, []);
 
   // Un solo temporizador: teclado recién abierto y campo nuevo suelen llegar juntos
@@ -62,7 +70,8 @@ export const FormScroll = ({ contentContainerStyle, children, ...rest }) => {
       scrollEventThrottle={16}
       onScroll={(e) => { posicion.current = e.nativeEvent.contentOffset.y; }}
       {...rest}
-      contentContainerStyle={[estilo, { paddingBottom: (estilo.paddingBottom ?? 0) + alturaTeclado }]}
+      // Sin teclado manda el estilo del que lo usa; con teclado se le suma su altura al espacio de abajo
+      contentContainerStyle={[estilo, alturaTeclado > 0 && { paddingBottom: espacioAbajo + alturaTeclado }]}
     >
       {children}
     </ScrollView>

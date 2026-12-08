@@ -3,6 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { cierreDeLeccion, estadoAlTerminar, AVISO_RACHA_FALLIDA } from './cierreLeccion.js';
 
+test('cierre: una lección de muestra no promete XP', () => {
+  const c = cierreDeLeccion({ deMuestra: true, xpLeccion: 150 });
+  assert.doesNotMatch(c.mensaje, /150|Ganaste/);
+});
+
 test('cierre: lección completada con XP del backend', () => {
   const c = cierreDeLeccion({ xpGanada: 30, xpLeccion: 10 });
   assert.strictEqual(c.titulo, '¡Lección completada!');

@@ -2,19 +2,23 @@
 // Bienvenida al crear un perfil: "Tocá cualquier cuerda para comenzar". Cuando el micrófono oye
 // una nota que se mantiene (una cuerda que suena, no un ruido suelto), aparece un tic, se tira
 // confeti desde los costados y se cierra sola. Se puede saltear con "Ahora no".
+// Si no hay una medición del ruido vigente, antes pide un momento de silencio y mide.
 // El audio se procesa en el celular: no se guarda ni se envía a ningún lado.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../theme/cortina';
+import { COLORES } from '../theme/colores';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Button } from './Button';
-import { useMicrofono } from '../hooks/useMicrofono';
+import { useMicrofonoConRuido } from '../hooks/useMicrofonoConRuido';
 import { crearDetector } from '../utils/deteccionSonido';
 import { ruidoMedido } from '../utils/ruidoAmbiente';
+import { AVISO_MIDIENDO } from '../utils/medicionPrevia';
+import { MENSAJE_NO_DISPONIBLE, MENSAJE_NO_SE_PUDO_ABRIR } from '../utils/microfono';
 import { FUENTE_TITULO } from '../theme/fuentes';
 
 const MS_VISIBLE_DESPUES = 2500; // Desde el tic hasta que se cierra sola
-const COLORES = ['#ffd35c', '#2fbf5b', '#4c52d9', '#ff6f91', '#5cd6ff', '#b28cff'];
+const COLORES_CONFETI = [COLORES.amarillo, '#2fbf5b', COLORES.violeta, '#ff6f91', '#5cd6ff', COLORES.lila];
 const PAPELITOS_POR_LADO = 16;
 const LARGO_TIC = 60; // Largo aproximado del trazo del tic (para dibujarlo de a poco)
 
@@ -22,8 +26,8 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 const MENSAJE_MICROFONO = {
   'sin-permiso': 'Necesitamos el micrófono para escucharte. Podés activarlo en los ajustes del celular y probar después.',
-  'no-disponible': 'En este dispositivo no podemos usar el micrófono.',
-  error: 'No pudimos abrir el micrófono.',
+  'no-disponible': MENSAJE_NO_DISPONIBLE,
+  error: MENSAJE_NO_SE_PUDO_ABRIR,
 };
 
 // Papelitos con recorridos al azar, armados una sola vez: salen desde un costado hacia el centro y caen
@@ -33,7 +37,7 @@ function armarPapelitos() {
     for (let i = 0; i < PAPELITOS_POR_LADO; i++) {
       lista.push({
         lado,
-        color: COLORES[(i + (lado > 0 ? 3 : 0)) % COLORES.length],
+        color: COLORES_CONFETI[(i + (lado > 0 ? 3 : 0)) % COLORES_CONFETI.length],
         alto: 0.15 + Math.random() * 0.6, // Desde qué altura de la pantalla sale (proporción)
         avance: 0.18 + Math.random() * 0.3, // Cuánto entra hacia el centro (proporción del ancho)
         subida: 0.12 + Math.random() * 0.25, // Cuánto sube antes de caer (proporción del alto)
@@ -132,6 +136,9 @@ function Tic() {
   );
 }
 
+// El objetivo no importa: alcanza con que se oiga una nota que se mantiene
+const nuevoDetector = () => crearDetector({ tipo: 'nota', nombre: 'Mi', posiciones: [], midis: [40] }, { ruido: ruidoMedido() });
+
 export function PrimeraCuerdaModal({ visible, onCerrar }) {
   const [sono, setSono] = useState(false);
   const detector = useRef(null);
@@ -139,8 +146,7 @@ export function PrimeraCuerdaModal({ visible, onCerrar }) {
 
   useEffect(() => {
     if (!visible) return;
-    // El objetivo no importa: alcanza con que se oiga una nota que se mantiene
-    detector.current = crearDetector({ tipo: 'nota', nombre: 'Mi', posiciones: [], midis: [40] }, { ruido: ruidoMedido() });
+    detector.current = nuevoDetector();
     yaSono.current = false;
     setSono(false);
   }, [visible]);
@@ -156,7 +162,12 @@ export function PrimeraCuerdaModal({ visible, onCerrar }) {
   };
 
   // El micrófono solo está abierto hasta que suena la primera cuerda
-  const estado = useMicrofono(procesarBuffer, visible && !sono);
+  const estado = useMicrofonoConRuido(procesarBuffer, visible && !sono);
+
+  // Al empezar a escuchar se toma el ruido que se haya medido recién
+  useEffect(() => {
+    if (estado === 'escuchando' && !yaSono.current) detector.current = nuevoDetector();
+  }, [estado]);
 
   useEffect(() => {
     if (!sono) return undefined;
@@ -168,6 +179,7 @@ export function PrimeraCuerdaModal({ visible, onCerrar }) {
   let ayuda;
   if (sono) ayuda = '¡Sonó! Ya estás listo para empezar.';
   else if (sinMicrofono) ayuda = sinMicrofono;
+  else if (estado === 'midiendo') ayuda = AVISO_MIDIENDO;
   else if (estado !== 'escuchando') ayuda = 'Preparando el micrófono…';
   else ayuda = 'Te estamos escuchando 🎸';
 
@@ -177,11 +189,10 @@ export function PrimeraCuerdaModal({ visible, onCerrar }) {
       {...PROPS_CORTINA}
       animationType="fade"
       onRequestClose={onCerrar}
-      supportedOrientations={['landscape', 'landscape-left', 'landscape-right', 'portrait']}
     >
       <View style={styles.fondo}>
         <View style={styles.tarjeta}>
-          <Text style={styles.titulo}>{sono ? '¡Muy bien!' : 'Tocá cualquier cuerda para comenzar'}</Text>
+          <Text style={styles.titulo}>{sono ? '¡Muy bien!' : estado === 'midiendo' ? 'Todavía no toques' : 'Tocá cualquier cuerda para comenzar'}</Text>
           <View style={styles.centro}>
             {sono ? <Tic /> : <Text style={styles.guitarra}>🎸</Text>}
           </View>

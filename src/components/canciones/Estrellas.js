@@ -2,6 +2,7 @@
 // Las tres estrellas de una canción: grises si nunca se tocó y doradas según el mejor resultado (1, 2 o 3).
 import { StyleSheet, Text, View } from 'react-native';
 import { ESTRELLAS_MAXIMAS } from '../../utils/canciones';
+import { COLORES } from '../../theme/colores';
 
 export function Estrellas({ cantidad = 0, tamano = 16 }) {
   return (
@@ -16,5 +17,5 @@ export function Estrellas({ cantidad = 0, tamano = 16 }) {
 const styles = StyleSheet.create({
   fila: { flexDirection: 'row', gap: 1 },
   estrella: { color: 'rgba(255,255,255,0.28)' },
-  estrellaGanada: { color: '#ffd35c' },
+  estrellaGanada: { color: COLORES.amarillo },
 });

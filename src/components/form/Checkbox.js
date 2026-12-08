@@ -1,5 +1,6 @@
 import { Icono } from '../icono/Icono';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { COLORES } from '../../theme/colores';
 
 export function Checkbox({ label, checked, onChange, style }) {
   return (
@@ -15,6 +16,6 @@ export function Checkbox({ label, checked, onChange, style }) {
 const styles = StyleSheet.create({
   checkboxContainer: { flexDirection: 'row', alignItems: 'center', marginBottom: 15, paddingHorizontal: 2 },
   checkbox: { width: 18, height: 18, borderRadius: 4, borderWidth: 1.5, borderColor: 'rgba(255, 255, 255, 0.6)', justifyContent: 'center', alignItems: 'center', marginRight: 10, backgroundColor: 'rgba(255, 255, 255, 0.05)' },
-  checkboxChecked: { backgroundColor: '#b28cff', borderColor: '#b28cff' },
+  checkboxChecked: { backgroundColor: COLORES.lila, borderColor: COLORES.lila },
   checkboxLabel: { color: 'rgba(255, 255, 255, 0.85)', fontSize: 13, flex: 1 },
 });

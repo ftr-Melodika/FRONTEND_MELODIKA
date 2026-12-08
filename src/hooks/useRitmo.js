@@ -2,10 +2,14 @@
 // Un ejercicio de tempo: hace sonar el metrónomo, escucha los golpes por el micrófono y los evalúa.
 // El audio se procesa en el celular: no se guarda ni se envía a ningún lado.
 // Con `config.sinPuntaje` es solo una guía: no abre el micrófono ni evalúa.
+// Si la app pasa a segundo plano o se tapa la pantalla, queda en pausa; al seguir, el intento
+// arranca de nuevo desde la cuenta.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { useMicrofono } from './useMicrofono';
+import { useAlOcultarse } from './usePantallaEnfocada';
+import { crearRelojDeMuestras } from '../utils/relojMuestras';
 import { armarLineaDeTiempo, crearDetectorGolpes, evaluarGolpes, LATENCIA_MAX } from '../utils/ritmo';
 
 const MS_ANTES_DE_LA_CUENTA = 400; // Desde que el micrófono está listo hasta el primer clic
@@ -18,7 +22,7 @@ const MS_MEDIDOR = 100; // Cada cuánto se actualiza el medidor de volumen en pa
 // (AVAudioSession .record): no suena nada. Ahí el metrónomo es solo visual mientras se escucha.
 const CLIC_CON_MICROFONO = Platform.OS !== 'ios';
 
-// fase: 'listo' | 'preparando' (abriendo el micrófono) | 'tocando' | 'terminado'
+// fase: 'listo' | 'preparando' (abriendo el micrófono) | 'tocando' | 'pausado' | 'terminado'
 // estado: el del micrófono (ver useMicrofono)
 // nivel: volumen del micrófono (0 a 1). golpesDetectados: cuántos golpes escuchó en este intento.
 export function useRitmo(config, { conSonido: pedidoConSonido = true } = {}) {
@@ -40,9 +44,10 @@ export function useRitmo(config, { conSonido: pedidoConSonido = true } = {}) {
   // Cambian decenas de veces por segundo: no deben provocar renders
   const detector = useRef(null);
   const golpesDelMicrofono = useRef([]); // En el reloj del micrófono (ms)
-  const desfaseReloj = useRef(null); // Reloj del micrófono -> Date.now()
-  const muestrasRecibidas = useRef(0); // El reloj del micrófono: cuántas muestras llegaron
+  const relojMicrofono = useRef(crearRelojDeMuestras());
   const t0 = useRef(0);
+  const corriendo = useRef(false); // false apenas se interrumpe, sin esperar al próximo render
+  const rebobinado = useRef(null); // El temporizador que rebobina el clic
   const sonido = useRef(conSonido);
   sonido.current = conSonido;
 
@@ -51,17 +56,8 @@ export function useRitmo(config, { conSonido: pedidoConSonido = true } = {}) {
     const crudo = new Float32Array(data);
     const canales = channels || 1;
     const mono = canales === 1 ? crudo : crudo.filter((_, i) => i % canales === 0);
-    const ahora = Date.now();
-    // El tiempo de cada muestra sale de contar las muestras recibidas: es el reloj exacto del
-    // micrófono, sin los saltos de cuándo llega cada buffer a JavaScript. No se usa el `timestamp`
-    // de expo-audio: en iOS lo calcula mal (trata el reloj de la máquina como si fueran
-    // nanosegundos y en un iPhone da tiempos ~40 veces más chicos) y en Android es la hora de llegada.
-    // Para pasarlo a Date.now() se usa el buffer que llegó más rápido (el que menos esperó).
-    const inicio = (muestrasRecibidas.current / sampleRate) * 1000;
-    muestrasRecibidas.current += mono.length;
-    const fin = (muestrasRecibidas.current / sampleRate) * 1000;
-    const desfase = ahora - fin;
-    if (desfaseReloj.current === null || desfase < desfaseReloj.current) desfaseReloj.current = desfase;
+    // El tiempo de cada muestra sale del reloj del micrófono (ver utils/relojMuestras.js)
+    const { inicio } = relojMicrofono.current.agregar(mono.length, sampleRate, Date.now());
     golpesDelMicrofono.current.push(...detector.current.agregar(mono, inicio, sampleRate));
   };
 
@@ -79,7 +75,7 @@ export function useRitmo(config, { conSonido: pedidoConSonido = true } = {}) {
   const estado = useMicrofono(procesarBuffer, !config.sinPuntaje && (fase === 'preparando' || fase === 'tocando'));
 
   // Golpes detectados, en ms desde el comienzo de la cuenta (la escala de la línea de tiempo)
-  const golpesRelativos = () => golpesDelMicrofono.current.map((t) => t + (desfaseReloj.current ?? 0) - t0.current);
+  const golpesRelativos = () => golpesDelMicrofono.current.map((t) => relojMicrofono.current.aHoraReal(t) - t0.current);
 
   const empezar = () => {
     // Se cuenta por volumen, no por notas (ver crearDetectorGolpes). Con el clic sonando se mide
@@ -94,8 +90,7 @@ export function useRitmo(config, { conSonido: pedidoConSonido = true } = {}) {
     golpesDelMicrofono.current = [];
     setGolpesDetectados(0);
     setNivel(0);
-    desfaseReloj.current = null;
-    muestrasRecibidas.current = 0;
+    relojMicrofono.current.reiniciar();
     setResultado(null);
     setParcial(null);
     setClicActual(null);
@@ -103,18 +98,30 @@ export function useRitmo(config, { conSonido: pedidoConSonido = true } = {}) {
     setFase('preparando');
   };
 
-  const detener = () => {
+  const frenar = (nuevaFase) => {
+    corriendo.current = false;
     detector.current = null;
     setClicActual(null);
     setParteActual(null);
-    setFase('listo');
+    setFase(nuevaFase);
   };
+  const detener = () => frenar('listo');
+
+  useAlOcultarse(() => {
+    if (fase !== 'preparando' && fase !== 'tocando') return;
+    // Sin micrófono no hay nada corriendo (por ejemplo, mientras el celular muestra el cartel del permiso)
+    if (fase === 'preparando' && !config.sinPuntaje && estado !== 'iniciando' && estado !== 'escuchando') return;
+    frenar('pausado');
+  });
+
+  useEffect(() => () => clearTimeout(rebobinado.current), []);
 
   // Cuando el micrófono ya escucha (o enseguida, si no se usa), arranca la cuenta
   useEffect(() => {
     if (fase !== 'preparando' || (!config.sinPuntaje && estado !== 'escuchando')) return;
     t0.current = Date.now() + MS_ANTES_DE_LA_CUENTA;
     setInicio(t0.current);
+    corriendo.current = true;
     setFase('tocando');
   }, [fase, estado]);
 
@@ -128,7 +135,7 @@ export function useRitmo(config, { conSonido: pedidoConSonido = true } = {}) {
       try {
         player.play();
         // Se rebobina después de sonar (dura 35 ms), así el próximo play arranca sin esperar
-        setTimeout(() => player.seekTo(0).catch(() => {}), 80);
+        rebobinado.current = setTimeout(() => player.seekTo(0).catch(() => {}), 80);
       } catch {
         // Sin sonido el ejercicio sigue con las luces
       }
@@ -136,7 +143,7 @@ export function useRitmo(config, { conSonido: pedidoConSonido = true } = {}) {
 
     const reloj = setInterval(() => {
       const t = Date.now() - t0.current;
-      if (t < 0) return;
+      if (t < 0 || !corriendo.current) return;
 
       let ultimoClic = null;
       while (siguienteClic < linea.clics.length && linea.clics[siguienteClic].t <= t) {

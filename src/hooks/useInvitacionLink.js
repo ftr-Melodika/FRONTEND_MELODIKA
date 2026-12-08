@@ -1,32 +1,53 @@
 // Archivo: src/hooks/useInvitacionLink.js
-// Captura los links melodika://invitar/<token> y abre la pantalla de invitación.
-// Si todavía no hay sesión o perfil activo, guarda el token y lo usa apenas haya uno
-// (también si la app se cierra en el medio). Si se cierra la sesión, la invitación pendiente se descarta
-// para que no la abra la cuenta que entre después.
+// Captura los links melodika://invitar/<token>. Al llegar uno, primero se elige qué perfil está usando
+// el celular y recién después se muestra la invitación (nunca se usa el último perfil sin preguntar).
+// La invitación queda esperando hasta esa elección (también si la app se cierra en el medio). Si se
+// cierra la sesión, se descarta para que no la abra la cuenta que entre después.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Linking from 'expo-linking';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { extraerTokenInvitacion } from '../utils/invitaciones';
+import { extraerTokenInvitacion, hayQueVolverAElegirPerfil } from '../utils/invitaciones';
 
 const CLAVE = 'invitacionPendiente';
 
-export function useInvitacionLink({ navigationRef, navegacionLista, haySesion, hayPerfil }) {
-  const [token, setToken] = useState(null);
+// La invitación que está esperando a que se elija el perfil
+let pendiente = null;
+
+function descartarPendiente() {
+  pendiente = null;
+  AsyncStorage.removeItem(CLAVE).catch(() => {});
+}
+
+// La llaman las pantallas donde se elige el perfil: devuelve el token que esperaba (o null) y lo da por usado
+export function tomarInvitacionPendiente() {
+  const token = pendiente;
+  if (token) descartarPendiente();
+  return token;
+}
+
+export function useInvitacionLink({ navigationRef, navegacionLista, haySesion }) {
+  // true: llegó un link y todavía no se revisó si hay que llevar a la elección de perfil
+  const [llegada, setLlegada] = useState(false);
 
   // Solo al pasar de "con sesión" a "sin sesión" (logout): al abrir la app sin sesión el token se conserva
   const habiaSesion = useRef(haySesion);
   useEffect(() => {
     if (habiaSesion.current && !haySesion) {
-      setToken(null);
-      AsyncStorage.removeItem(CLAVE).catch(() => {});
+      setLlegada(false);
+      descartarPendiente();
     }
     habiaSesion.current = haySesion;
   }, [haySesion]);
 
-  const guardar = useCallback((nuevo) => {
-    setToken(nuevo);
-    AsyncStorage.setItem(CLAVE, nuevo).catch(() => {});
+  const recibir = useCallback((token) => {
+    pendiente = token;
+    setLlegada(true);
   }, []);
+
+  const guardar = useCallback((token) => {
+    recibir(token);
+    AsyncStorage.setItem(CLAVE, token).catch(() => {});
+  }, [recibir]);
 
   // Link con el que se abrió la app, links que llegan con la app abierta y un token pendiente anterior
   useEffect(() => {
@@ -36,7 +57,7 @@ export function useInvitacionLink({ navigationRef, navegacionLista, haySesion, h
       if (!activo) return;
       if (inicial) return guardar(inicial);
       const guardado = await AsyncStorage.getItem(CLAVE).catch(() => null);
-      if (activo && guardado) setToken(guardado);
+      if (activo && guardado) recibir(guardado);
     })();
 
     const suscripcion = Linking.addEventListener('url', ({ url }) => {
@@ -44,13 +65,16 @@ export function useInvitacionLink({ navigationRef, navegacionLista, haySesion, h
       if (nuevo) guardar(nuevo);
     });
     return () => { activo = false; suscripcion.remove(); };
-  }, [guardar]);
+  }, [guardar, recibir]);
 
-  // Con navegación lista y perfil elegido, se abre la invitación y se descarta el token
+  // Con sesión: si no se está eligiendo perfil, se lleva ahí. Sin sesión se espera: después del
+  // inicio de sesión la app ya arranca en la elección de perfil.
   useEffect(() => {
-    if (!token || !navegacionLista || !hayPerfil) return;
-    navigationRef.navigate('InvitacionAmigo', { token });
-    setToken(null);
-    AsyncStorage.removeItem(CLAVE).catch(() => {});
-  }, [token, navegacionLista, hayPerfil, navigationRef]);
+    if (!llegada || !navegacionLista || !haySesion || !navigationRef.isReady()) return;
+    setLlegada(false);
+    const pantallas = navigationRef.getRootState()?.routes.map((ruta) => ruta.name) ?? [];
+    if (pendiente && hayQueVolverAElegirPerfil(pantallas)) {
+      navigationRef.reset({ index: 0, routes: [{ name: 'SelectUser' }] });
+    }
+  }, [llegada, navegacionLista, haySesion, navigationRef]);
 }

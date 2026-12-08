@@ -4,17 +4,22 @@
 // toque bien y recién ahí avanza a tempo. Si se erra mucho, vuelve atrás; si se traba
 // siempre en el mismo acorde (o nota), se frena para practicarlo aparte y después sigue desde ahí.
 // En las canciones cada "nota" del recorrido es un acorde (tipo 'acorde', con sus midis).
+// Si la app pasa a segundo plano o se tapa la pantalla, queda en pausa (`interrumpido`) hasta que
+// la persona toque para seguir.
 // El audio se procesa en el celular: no se guarda ni se envía a ningún lado.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useMicrofono } from './useMicrofono';
+import { useMicrofonoConRuido } from './useMicrofonoConRuido';
+import { useAlOcultarse } from './usePantallaEnfocada';
+import { crearRelojDeMuestras } from '../utils/relojMuestras';
+import { microfonoCaido } from '../utils/microfono';
 import { crearDetector, compararAcorde, compararNota } from '../utils/deteccionSonido';
 import { ruidoMedido } from '../utils/ruidoAmbiente';
 import { armarRecorrido, crearConfirmador, decidirTropiezo, enVentana, esperaLaPrimera, finDeVentana, olvidarTropiezo, resumir, MS_DESPUES } from '../utils/riff';
 
 // Antes de la primera nota: tiempo para ver cómo se acercan las notas
-export const MS_ENTRADA = 2500;
+const MS_ENTRADA = 2500;
 // Después de volver atrás, cuánto antes de la nota se retoma (para verla venir)
-export const MS_ENTRADA_RETOMAR = 2000;
+const MS_ENTRADA_RETOMAR = 2000;
 // Al reanudar tras una pausa, cuánto antes de donde se pausó se retoma (para ver venir las notas)
 const MS_RETOMAR_PAUSA = 1500;
 const MS_AVISO_RETROCESO = 1300; // Lo que se ve el aviso "volvamos" antes de retomar
@@ -24,6 +29,7 @@ const MS_CAMBIO_MICROFONO = 400; // Al volver de practicar, deja que la práctic
 // (el detector rápido lee cada 75 ms)
 const LECTURAS_RECIENTES = 8;
 const juntar = (lecturas, campo) => lecturas.flatMap((l) => l[campo]);
+const FASES_PAUSABLES = ['tocando', 'preparando', 'retrocediendo'];
 
 // fase: 'listo' | 'preparando' (abriendo el micrófono) | 'tocando' | 'retrocediendo'
 //   | 'practicando' (frenado: se practica `practica.nota` aparte, con su propio micrófono)
@@ -38,13 +44,15 @@ export function useRiff(riff) {
   const [retrocesos, setRetrocesos] = useState(0);
   // { nota, desde }: el acorde (o nota) que se practica y el índice desde donde se retoma
   const [practica, setPractica] = useState(null);
+  // La pausa la puso la app (segundo plano u otra pantalla encima), no la persona
+  const [interrumpido, setInterrumpido] = useState(false);
 
   // Cambian decenas de veces por segundo: no deben provocar renders
   const detector = useRef(null);
   const reloj = useRef(null); // { desde, inicio }: posición del recorrido = desde + (ahora - inicio)
   const marcas = useRef(recorrido.notas.map(() => null));
-  const muestras = useRef(0);
-  const desfase = useRef(null);
+  const relojMicrofono = useRef(crearRelojDeMuestras());
+  const volviendoA = useRef(0); // Durante 'retrocediendo': el índice desde donde se va a retomar
   const enMarcha = useRef(false);
   const esperando = useRef(false); // Frenado en la primera nota (ver esperaLaPrimera): el reloj no corre
   const recientes = useRef([]);
@@ -69,12 +77,8 @@ export function useRiff(riff) {
     if (!detector.current) return;
     const crudo = new Float32Array(data);
     const canales = channels || 1;
-    // Reloj del micrófono: las muestras recibidas (ver useRitmo: el timestamp de expo-audio falla en iOS)
-    const llegada = Date.now();
-    muestras.current += crudo.length / canales;
-    const fin = (muestras.current / sampleRate) * 1000;
-    if (desfase.current === null || llegada - fin < desfase.current) desfase.current = llegada - fin;
-    const ahora = fin + desfase.current;
+    // Reloj del micrófono: las muestras recibidas (ver utils/relojMuestras.js)
+    const { ahora } = relojMicrofono.current.agregar(crudo.length / canales, sampleRate, Date.now());
 
     const lectura = detector.current.agregarBuffer(crudo, canales, sampleRate, ahora);
     if (!lectura) return;
@@ -110,8 +114,9 @@ export function useRiff(riff) {
     if (confirmadas.length) publicar();
   };
 
-  // Mientras se practica aparte, la práctica usa su propio micrófono
-  const estado = useMicrofono(procesarBuffer, fase !== 'listo' && fase !== 'terminado' && fase !== 'practicando' && fase !== 'pausado');
+  // Mientras se practica aparte, la práctica usa su propio micrófono.
+  // Si no hay una medición del ruido vigente, antes de 'escuchando' pasa por 'midiendo'.
+  const estado = useMicrofonoConRuido(procesarBuffer, fase !== 'listo' && fase !== 'terminado' && fase !== 'practicando' && fase !== 'pausado');
 
   const arrancarDesde = (desde) => {
     esperando.current = false;
@@ -133,8 +138,7 @@ export function useRiff(riff) {
     detector.current = nuevoDetector();
     recientes.current = [];
     confirmador.current.reiniciar();
-    muestras.current = 0;
-    desfase.current = null;
+    relojMicrofono.current.reiniciar();
     reloj.current = null;
     enMarcha.current = false;
     esperando.current = false;
@@ -150,7 +154,25 @@ export function useRiff(riff) {
     setPractica(null);
     errores.current = {};
     retrocesosPorClave.current = {};
+    setInterrumpido(false);
     preparar(-MS_ENTRADA);
+  };
+
+  // Desde ahí se vuelve a tocar: se borran los resultados
+  const borrarDesde = (indice) => {
+    for (let i = indice; i < marcas.current.length; i++) marcas.current[i] = null;
+    publicar();
+  };
+
+  // Queda quieto en `enPantalla`, sin micrófono, para después seguir desde `retomar`
+  const quedarEnPausa = (enPantalla, retomar) => {
+    esperando.current = false;
+    retomarEn.current = retomar;
+    enMarcha.current = false;
+    detector.current = null;
+    reloj.current = null;
+    setTramo({ desde: enPantalla, inicio: null });
+    setFase('pausado');
   };
 
   // Termina la práctica (bien hecha o salteada) y vuelve a donde estaba, con tiempo para verlo venir
@@ -162,28 +184,49 @@ export function useRiff(riff) {
     olvidarTropiezo(actual.nota, errores.current, retrocesosPorClave.current);
     const desde = recorrido.notas[actual.desde].t - MS_ENTRADA;
     setPractica(null);
-    esperaVolver.current = setTimeout(() => preparar(desde), MS_CAMBIO_MICROFONO);
+    esperaVolver.current = setTimeout(() => {
+      if (!estaOculta()) {
+        preparar(desde);
+        return;
+      }
+      // La app se fue justo al volver de practicar: espera a que la persona toque
+      quedarEnPausa(desde, desde);
+      setInterrumpido(true);
+    }, MS_CAMBIO_MICROFONO);
   };
 
-  // Frena donde está, sin perder los aciertos: reanudar() sigue desde ahí. Solo en pleno riff (o abriendo el micrófono)
+  // Frena donde está, sin perder los aciertos: reanudar() sigue desde ahí. Solo en pleno riff (o
+  // abriendo el micrófono, o en el aviso de "volvamos"). Devuelve true si quedó en pausa.
   const pausar = () => {
-    if (fase !== 'tocando' && fase !== 'preparando') return;
-    // Frenado en la primera nota el reloj no corre: la posición es la de esa nota
-    const enPantalla = esperando.current ? recorrido.notas[0].t : posicion();
-    const t = fase === 'tocando' ? enPantalla : desdePendiente.current ?? -MS_ENTRADA;
-    esperando.current = false;
-    retomarEn.current = fase === 'tocando' ? t - MS_RETOMAR_PAUSA : t;
-    enMarcha.current = false;
-    detector.current = null;
-    reloj.current = null;
-    setTramo({ desde: t, inicio: null }); // Quieto donde quedó
-    setFase('pausado');
+    if (!FASES_PAUSABLES.includes(fase)) return false;
+    clearTimeout(esperaVolver.current);
+    if (fase === 'retrocediendo') {
+      // Se hace ya el regreso que estaba por hacer
+      borrarDesde(volviendoA.current);
+      const desde = recorrido.notas[volviendoA.current].t - MS_ENTRADA_RETOMAR;
+      quedarEnPausa(desde, desde);
+    } else if (fase === 'tocando') {
+      // Frenado en la primera nota el reloj no corre: la posición es la de esa nota
+      const t = esperando.current ? recorrido.notas[0].t : posicion();
+      quedarEnPausa(t, t - MS_RETOMAR_PAUSA);
+    } else {
+      const t = desdePendiente.current ?? -MS_ENTRADA;
+      quedarEnPausa(t, t);
+    }
+    return true;
   };
 
   const reanudar = () => {
     if (fase !== 'pausado') return;
+    setInterrumpido(false);
     preparar(retomarEn.current ?? -MS_ENTRADA);
   };
+
+  const estaOculta = useAlOcultarse(() => {
+    // Sin micrófono no hay nada corriendo (por ejemplo, mientras el celular muestra el cartel del permiso)
+    if (fase === 'preparando' && microfonoCaido(estado)) return;
+    if (pausar()) setInterrumpido(true);
+  });
 
   const detener = () => {
     clearTimeout(esperaVolver.current);
@@ -194,6 +237,7 @@ export function useRiff(riff) {
     setTramo(null);
     practicaActual.current = null;
     setPractica(null);
+    setInterrumpido(false);
     setFase('listo');
   };
 
@@ -202,7 +246,7 @@ export function useRiff(riff) {
   // Cuando el micrófono ya escucha, arranca el recorrido
   useEffect(() => {
     if (fase !== 'preparando' || estado !== 'escuchando') return;
-    // El ruido pudo medirse recién, mientras se esperaba el micrófono (al dar el permiso, ver MedicionRuidoInicial)
+    // El ruido pudo medirse recién, mientras se esperaba el micrófono (antes de arrancar o al dar el permiso)
     detector.current = nuevoDetector();
     recientes.current = [];
     confirmador.current.reiniciar();
@@ -232,15 +276,10 @@ export function useRiff(riff) {
         const tropiezo = decidirTropiezo(recorrido.notas, marcas.current, nuevosErrores, errores.current, retrocesosPorClave.current);
         if (tropiezo) {
           const volverA = tropiezo.desde;
-          // Desde ahí se vuelve a tocar: se borran los resultados
-          const borrarDesdeAhi = () => {
-            for (let i = volverA; i < marcas.current.length; i++) marcas.current[i] = null;
-            publicar();
-          };
           enMarcha.current = false;
           setTramo({ desde: t, inicio: null }); // Quieto donde quedó
           if (tropiezo.accion === 'practicar') {
-            borrarDesdeAhi();
+            borrarDesde(volverA);
             // Se suelta el micrófono para que lo use la práctica
             detector.current = null;
             reloj.current = null;
@@ -250,11 +289,12 @@ export function useRiff(riff) {
             return;
           }
           setRetrocesos((r) => r + 1);
+          volviendoA.current = volverA;
           setFase('retrocediendo');
           esperaVolver.current = setTimeout(() => {
             // Los rojos quedan a la vista mientras dura el aviso y se limpian al retomar
             if (!reloj.current) return;
-            borrarDesdeAhi();
+            borrarDesde(volverA);
             arrancarDesde(recorrido.notas[volverA].t - MS_ENTRADA_RETOMAR);
           }, MS_AVISO_RETROCESO);
           return;
@@ -270,5 +310,5 @@ export function useRiff(riff) {
   }, [fase, recorrido]);
 
   const resumen = useMemo(() => resumir(resultados), [resultados]);
-  return { fase, estado, empezar, detener, pausar, reanudar, recorrido, tramo, resultados, resumen, retrocesos, practica, volverDePracticar };
+  return { fase, estado, interrumpido, empezar, detener, pausar, reanudar, recorrido, tramo, resultados, resumen, retrocesos, practica, volverDePracticar };
 }

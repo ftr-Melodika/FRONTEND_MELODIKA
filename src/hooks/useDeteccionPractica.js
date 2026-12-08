@@ -1,7 +1,7 @@
 // Archivo: src/hooks/useDeteccionPractica.js
 // Escucha el micrófono y evalúa si suena la nota o el acorde pedido.
 import { useEffect, useRef, useState } from 'react';
-import { useMicrofono } from './useMicrofono';
+import { useMicrofonoConRuido } from './useMicrofonoConRuido';
 import { crearDetector } from '../utils/deteccionSonido';
 import { ruidoMedido } from '../utils/ruidoAmbiente';
 
@@ -13,7 +13,7 @@ const MS_SILENCIO = 300;
 const claveVisible = (l) =>
   l ? [l.hayNota, l.correcta, l.aprobado, l.notaDetectada, l.registro, l.afinacion, l.faltantes?.join(), l.sobrantes?.join(), l.desafinadas?.join()].join('|') : '';
 
-// estado: ver useMicrofono
+// estado: ver useMicrofono; además 'midiendo' (ver useMicrofonoConRuido)
 // lectura: última evaluación, ver crearDetector
 // Con seguirAlAprobar el micrófono no se corta al acertar: sirve para encadenar notas
 // sin esperar a que el micrófono vuelva a arrancar.
@@ -55,13 +55,13 @@ export function useDeteccionPractica(objetivo, activo = true, { seguirAlAprobar 
   };
 
   // Después de aprobar ya no hace falta el micrófono
-  const estado = useMicrofono(procesarBuffer, activo && (seguirAlAprobar || !aprobado) && !!objetivo);
+  const estado = useMicrofonoConRuido(procesarBuffer, activo && (seguirAlAprobar || !aprobado) && !!objetivo);
 
   // Otro objetivo es otra nota: se empieza de cero
   useEffect(() => {
     if (!objetivo) detector.current = null;
     else if (detector.current) detector.current.cambiarObjetivo(objetivo);
-    // El ruido del lugar ya viene medido de cuando no se estaba tocando (ver useRuidoAmbiente)
+    // Si ya hay una medición del ruido vigente se usa; si no, se mide al abrir el micrófono (ver useMicrofonoConRuido)
     else detector.current = crearDetector(objetivo, { ruido: ruidoMedido() });
     ultimaClave.current = '';
     setLectura(null);
@@ -82,8 +82,8 @@ export function useDeteccionPractica(objetivo, activo = true, { seguirAlAprobar 
 
   useEffect(() => {
     if (estado === 'escuchando') {
-      // Al abrir el micrófono se toma lo último medido: puede haberse medido recién
-      // (al dar el permiso, ver MedicionRuidoInicial) después de crear el detector
+      // Al empezar a escuchar se toma lo último medido: puede haberse medido recién
+      // (antes del ejercicio o al dar el permiso) después de crear el detector
       if (detector.current && objetivo) detector.current = crearDetector(objetivo, { ruido: ruidoMedido() });
       return;
     }

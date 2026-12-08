@@ -10,12 +10,12 @@ const PROPORCION_RADIO = 0.2;
 const PROPORCION_CLAVE = 0.62;
 
 export function PortadaCancion({ lado, portada }) {
-  const [fallo, setFallo] = useState(false);
-  const mostrarImagen = typeof portada === 'string' && portada.length > 0 && !fallo;
+  const [urlRota, setUrlRota] = useState(null); // Cuál falló: si cambia la portada, se vuelve a intentar
+  const mostrarImagen = typeof portada === 'string' && portada.length > 0 && portada !== urlRota;
   return (
     <View style={[styles.cuadro, { width: lado, height: lado, borderRadius: lado * PROPORCION_RADIO }]}>
       {mostrarImagen
-        ? <Image source={{ uri: portada }} style={styles.imagen} contentFit="cover" transition={150} onError={() => setFallo(true)} accessibilityLabel="Portada de la canción" />
+        ? <Image source={{ uri: portada }} style={styles.imagen} contentFit="cover" transition={150} onError={() => setUrlRota(portada)} accessibilityLabel="Portada de la canción" />
         : <ClaveDeSol alto={lado * PROPORCION_CLAVE} />}
     </View>
   );

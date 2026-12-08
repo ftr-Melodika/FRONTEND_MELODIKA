@@ -6,6 +6,7 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../Button';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { COLORES } from '../../theme/colores';
 
 export function ModalTerminando({ visible, error = null, onReintentar, onCerrar }) {
   if (!visible && !error) return null;
@@ -23,7 +24,7 @@ export function ModalTerminando({ visible, error = null, onReintentar, onCerrar 
           </>
         ) : (
           <>
-            <ActivityIndicator size="large" color="#b28cff" />
+            <ActivityIndicator size="large" color={COLORES.lila} />
             <Text style={styles.texto}>Terminando clase</Text>
           </>
         )}

@@ -3,8 +3,9 @@
 // - fase 'aprender' (anteúltima clase): cada acorde y después los cambios entre acordes.
 // - fase 'tocar' (última clase): la canción a tempo, con los acordes avanzando por el mástil.
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Button } from '../Button';
+import { EstadoError } from '../EstadoError';
 import { PracticaConDeteccion } from './PracticaConDeteccion';
 import { RiffStep } from './RiffStep';
 import { useCancion, mensajeError } from '../../hooks/useConsultas';
@@ -15,7 +16,12 @@ import { opcionesConEscalon } from '../../utils/riff';
 // (siempre se empieza a velocidad original), pero la clase solo se aprueba a velocidad original.
 export function CancionStep({ cancionId, fase, bpm, rasgueo, escalon, vueltas, onBack, onFinish, finishing }) {
   const consulta = useCancion(cancionId);
-  const cancionBase = consulta.data;
+  // La canción se fija apenas termina de actualizarse: una respuesta posterior no cambia el ejercicio a mitad
+  const [fijada, setFijada] = useState(null);
+  if (consulta.data && !consulta.isFetching && fijada?.cancionId !== cancionId) {
+    setFijada({ cancionId, datos: consulta.data });
+  }
+  const cancionBase = fijada?.cancionId === cancionId ? fijada.datos : consulta.data;
   const cancion = useMemo(() => {
     if (!cancionBase) return cancionBase;
     const conTempo = bpm ? { ...cancionBase, bpm } : cancionBase;
@@ -36,7 +42,7 @@ export function CancionStep({ cancionId, fase, bpm, rasgueo, escalon, vueltas, o
       <View style={styles.centro}>
         {consulta.isLoading
           ? <ActivityIndicator color="#fff" size="large" />
-          : <Text style={styles.texto}>{mensajeError(consulta) || 'No encontramos la canción de esta clase.'}</Text>}
+          : <EstadoError mensaje={mensajeError(consulta) || 'No encontramos la canción de esta clase.'} onReintentar={() => consulta.refetch()} />}
         {!consulta.isLoading && onBack ? <Button title="Atrás" icono="volver" variant="secondary" onPress={onBack} /> : null}
       </View>
     );
@@ -87,5 +93,4 @@ export function CancionStep({ cancionId, fase, bpm, rasgueo, escalon, vueltas, o
 
 const styles = StyleSheet.create({
   centro: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
-  texto: { color: '#fff', fontSize: 14, textAlign: 'center' },
 });

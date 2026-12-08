@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, BackHandler, Easing, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { FUENTE_TITULO } from '../theme/fuentes';
 
 const flameOff = require('../../assets/flame_off_grande.png');
 const flameOn = require('../../assets/flame_on_grande.png');
@@ -316,6 +317,7 @@ const styles = StyleSheet.create({
     marginTop: 28,
     color: '#ffffff',
     fontSize: 28,
+    fontFamily: FUENTE_TITULO,
     fontWeight: 'bold',
     textAlign: 'center',
   },

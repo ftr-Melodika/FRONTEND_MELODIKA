@@ -3,16 +3,17 @@
 // permisos del grupo le dejan hacer.
 // Se monta solo mientras está abierta, así el formulario arranca con los datos actuales.
 import { useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Button } from '../Button';
+import { Text, StyleSheet } from 'react-native';
+import { ModalPanel } from '../ModalTarjeta';
+import { Pestanas } from '../Pestanas';
 import { DatosGrupo } from './DatosGrupo';
 import { MiembrosAdmin } from './MiembrosAdmin';
 import { AgregarMiembros } from './AgregarMiembros';
 import { AjustesGrupo } from './AjustesGrupo';
 import { permisosEnGrupo } from '../../utils/grupos';
-import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
-import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioGrupos } from '../../hooks/useServicios';
+import { useAccion } from '../../hooks/useAccion';
+import { COLORES } from '../../theme/colores';
 
 // `onCambio` recibe el detalle del grupo que devuelve el backend después de cada cambio
 export function AdministrarGrupoModal({ grupo, grupoId, miId, onCambio, onCerrar }) {
@@ -28,33 +29,28 @@ export function AdministrarGrupoModal({ grupo, grupoId, miId, onCambio, onCerrar
   // Si cambian los permisos mientras está abierta, puede que la pestaña elegida ya no exista
   const pestana = pestanas.find((p) => p.id === elegida)?.id ?? pestanas[0]?.id;
   const [agregando, setAgregando] = useState(false);
+  // Solo los campos que se tocaron en "Datos": viven acá para no perderse al cambiar de pestaña
+  const [borrador, setBorrador] = useState({});
   // Qué pedido está en curso (para mostrar el indicador en ese botón y frenar los demás)
-  const [enCurso, setEnCurso] = useState(null);
-  const [error, setError] = useState(null);
+  const { ocupado, enCurso, error, setError, ejecutar: ejecutarAccion } = useAccion();
   const [aviso, setAviso] = useState(null);
-  const ocupado = enCurso !== null;
 
   const limpiar = () => {
     setError(null);
     setAviso(null);
   };
 
-  const ejecutar = async (clave, accion) => {
-    setEnCurso(clave);
-    limpiar();
-    try {
-      onCambio(await accion());
-      return true;
-    } catch (e) {
-      setError(e.message);
-      return false;
-    } finally {
-      setEnCurso(null);
-    }
+  const ejecutar = (clave, accion) => {
+    setAviso(null);
+    return ejecutarAccion(async () => onCambio(await accion()), { clave });
   };
 
   const guardar = async (cambios) => {
-    if (await ejecutar('guardar', () => gruposService.editar(miId, grupoId, cambios))) setAviso('Cambios guardados.');
+    const guardado = borrador;
+    if (!(await ejecutar('guardar', () => gruposService.editar(miId, grupoId, cambios)))) return;
+    // Si mientras se guardaba se siguió escribiendo, eso queda
+    setBorrador((actual) => (actual === guardado ? {} : actual));
+    setAviso('Cambios guardados.');
   };
 
   const agregar = async (ids) => {
@@ -95,58 +91,41 @@ export function AdministrarGrupoModal({ grupo, grupoId, miId, onCambio, onCerrar
   };
 
   return (
-    <Modal visible {...PROPS_CORTINA} animationType="fade" supportedOrientations={['landscape']} onRequestClose={onCerrar}>
-      <View style={styles.fondo}>
-        <View style={styles.tarjeta} accessibilityViewIsModal>
-          <View style={styles.encabezado}>
-            <Text style={styles.titulo}>{permisos.admin ? 'Administrar grupo' : 'Editar grupo'}</Text>
-            <Button title="Cerrar" variant="secondary" onPress={onCerrar} disabled={ocupado} style={styles.cerrar} />
-          </View>
+    <ModalPanel titulo={permisos.admin ? 'Administrar grupo' : 'Editar grupo'} onCerrar={onCerrar} ocupado={ocupado}>
+      <Pestanas
+        tamano="medio"
+        opciones={pestanas}
+        activa={pestana}
+        onElegir={(id) => { limpiar(); setElegida(id); }}
+        disabled={ocupado}
+      />
 
-          <View style={styles.pestanas}>
-            {pestanas.map(({ id, titulo }) => (
-              <TouchableOpacity
-                key={id}
-                style={[styles.pestana, pestana === id && styles.pestanaActiva]}
-                onPress={() => { limpiar(); setElegida(id); }}
-                disabled={ocupado}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: pestana === id }}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.pestanaTexto}>{titulo}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+      {!!error && <Text style={styles.error}>{error}</Text>}
+      {!!aviso && <Text style={styles.aviso}>{aviso}</Text>}
 
-          {!!error && <Text style={styles.error}>{error}</Text>}
-          {!!aviso && <Text style={styles.aviso}>{aviso}</Text>}
-
-          {pestana === 'datos' && <DatosGrupo grupo={grupo} guardando={enCurso === 'guardar'} ocupado={ocupado} onGuardar={guardar} />}
-          {pestana === 'miembros' && miembros()}
-          {pestana === 'ajustes' && (
-            <AjustesGrupo
-              grupo={grupo}
-              ocupado={ocupado}
-              onCambiar={(ajustes) => ejecutar('ajustes', () => gruposService.cambiarAjustes(miId, grupoId, ajustes))}
-            />
-          )}
-        </View>
-      </View>
-    </Modal>
+      {pestana === 'datos' && (
+        <DatosGrupo
+          grupo={grupo}
+          borrador={borrador}
+          onBorrador={setBorrador}
+          guardando={enCurso === 'guardar'}
+          ocupado={ocupado}
+          onGuardar={guardar}
+        />
+      )}
+      {pestana === 'miembros' && miembros()}
+      {pestana === 'ajustes' && (
+        <AjustesGrupo
+          grupo={grupo}
+          ocupado={ocupado}
+          onCambiar={(ajustes) => ejecutar('ajustes', () => gruposService.cambiarAjustes(miId, grupoId, ajustes))}
+        />
+      )}
+    </ModalPanel>
   );
 }
 
 const styles = StyleSheet.create({
-  fondo: { flex: 1, backgroundColor: colorCortina('rgba(8,8,12,0.7)'), alignItems: 'center', justifyContent: 'center', padding: 20 },
-  tarjeta: { width: '100%', maxWidth: 700, height: '100%', maxHeight: 420, backgroundColor: '#111122', borderRadius: 20, padding: 16, borderWidth: 1, borderColor: '#b28cff' },
-  encabezado: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
-  titulo: { flex: 1, color: '#fff', fontSize: 20, fontFamily: FUENTE_TITULO, fontWeight: 'bold' },
-  cerrar: { width: 'auto', minHeight: 36, paddingVertical: 4, paddingHorizontal: 14, marginVertical: 0 },
-  pestanas: { flexDirection: 'row', gap: 6, marginBottom: 8 },
-  pestana: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  pestanaActiva: { backgroundColor: 'rgba(178,140,255,0.3)', borderColor: '#b28cff' },
-  pestanaTexto: { color: '#fff', fontSize: 13, fontWeight: 'bold' },
-  error: { color: '#ffb3bd', fontSize: 14, textAlign: 'center', marginBottom: 6 },
-  aviso: { color: '#a3fba3', fontSize: 14, textAlign: 'center', marginBottom: 6 },
+  error: { color: COLORES.rosa, fontSize: 14, textAlign: 'center', marginBottom: 6 },
+  aviso: { color: COLORES.verde, fontSize: 14, textAlign: 'center', marginBottom: 6 },
 });

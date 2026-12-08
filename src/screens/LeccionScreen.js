@@ -23,11 +23,10 @@ import { obtenerAfinacion, obtenerCancion, obtenerQuiz } from '../utils/activida
 import { obtenerRitmo } from '../utils/ritmo';
 import { armarNotasAlAzar, conFormaAprobada, destinoNoMeSale, hayFormaPrevia, obtenerConsignas } from '../utils/consignas';
 import { usaVistaInmersiva } from '../utils/vistaInmersiva';
-import { practicaEscucha } from '../utils/practicaEscucha';
 import { AVISO_RACHA_FALLIDA, cierreDeLeccion, estadoAlTerminar as estadoDeLeccionAlTerminar } from '../utils/cierreLeccion';
 import { useRuidoAmbiente } from '../hooks/useRuidoAmbiente';
-import { usePedirMicrofono } from '../hooks/usePedirMicrofono';
 import { useServicioRacha, useServicioLecciones } from '../hooks/useServicios';
+import { COLORES } from '../theme/colores';
 
 // Texto por defecto de la barra lateral según el tipo de paso
 const INSTRUCCION_POR_DEFECTO = {
@@ -70,6 +69,9 @@ export function LeccionScreen({ route, navigation }) {
   const [finishing, setFinishing] = useState(false);
   // Si falló el guardado: { mensaje, opciones } para mostrar el error con "Reintentar" (ver ModalTerminando)
   const [errorGuardado, setErrorGuardado] = useState(null);
+  // Opciones de un "terminar" (no un saltear) que no se pudo guardar: en la vista inmersiva, que no
+  // tiene botones, deja un "Terminar" para reintentar después de cerrar el error
+  const [sinGuardar, setSinGuardar] = useState(null);
   // Candado instantáneo: `finishing` (estado) tarda un render en activarse y dos disparos seguidos lo pasan
   const terminandoRef = useRef(false);
   const [instruccionConsigna, setInstruccionConsigna] = useState(null);
@@ -106,8 +108,6 @@ export function LeccionScreen({ route, navigation }) {
   // El ruido del lugar se mide siempre que el alumno no esté tocando ni mirando un video
   const respondiendoPreguntas = pasoActual === 'practica' && tipoPractica === 'quiz';
   useRuidoAmbiente(!finishing && (!!fin || pasoActual === 'teoria' || respondiendoPreguntas || mostrarIntro || (jugandoInmersiva && pausado)));
-  // El permiso del micrófono se pide recién al empezar una práctica que escucha
-  usePedirMicrofono(pasoActual === 'practica' && !mostrarIntro && !fin && practicaEscucha(leccion));
   const salirDeLaClase = () => (irAtras ? irAtras() : navigation.goBack());
 
   // El botón "atrás" de Android abre la pausa (y la cierra si ya estaba abierta) en vez de salir de golpe
@@ -123,6 +123,11 @@ export function LeccionScreen({ route, navigation }) {
     return () => suscripcion.remove();
   }, [jugandoInmersiva]);
   const vistaInmersiva = useMemo(() => ({ inmersivo: true, pausado }), [pausado]);
+
+  // Al cambiar de paso o reiniciar la práctica hay que volver a completarla
+  useEffect(() => {
+    setSinGuardar(null);
+  }, [indice, reinicios]);
 
   // En una clase con varias consignas, cada una puede traer su propia instrucción
   const instruccion =
@@ -162,9 +167,8 @@ export function LeccionScreen({ route, navigation }) {
         // Pidió saltear una lección ya completada: el backend no cambia nada
         if (omitida && resultado.omitida === false && xpGanada === 0) yaCompletada = true;
         // En orden: el backend solo deja completar una clase si la anterior ya está completada
-        for (const salteada of atajo?.aSaltear.filter((l) => l.id !== leccion.id) ?? []) {
-          await leccionesService.completarLeccion(perfilId, cursoId, salteada.id, { omitida: true });
-        }
+        const salteadas = atajo?.aSaltear.filter((l) => l.id !== leccion.id) ?? [];
+        if (salteadas.length) await leccionesService.saltearLecciones(perfilId, cursoId, salteadas.map((l) => l.id));
         if (resultado.xpTotal !== null && resultado.xpTotal !== undefined) {
           cambiosPerfil.xp = Number(resultado.xpTotal);
         }
@@ -173,11 +177,13 @@ export function LeccionScreen({ route, navigation }) {
       terminandoRef.current = false;
       setFinishing(false);
       setErrorGuardado({ mensaje: error.message, opciones });
+      if (!omitida) setSinGuardar(opciones);
       return;
     }
 
     let rachaFallo = false;
-    if (perfilId && !omitida) {
+    // Las lecciones de respaldo (sin conexión) no existen en el backend: no cuentan para la racha
+    if (perfilId && !omitida && !leccion.esMock) {
       const racha = await rachaService.chequearRacha(perfilId);
       rachaFallo = racha?.error === true;
       if (racha?.exito !== false && racha?.rachaActual !== undefined) {
@@ -198,6 +204,7 @@ export function LeccionScreen({ route, navigation }) {
     const cierre = cierreDeLeccion({
       quedoOmitida, noMeSale, acordeDestino: atajo?.acorde ?? null, yaCompletada, cursoCompletado, xpGanada, avisoRacha,
       xpLeccion: leccion.xp,
+      deMuestra: !!leccion.esMock,
       acordePrevio: hayFormaPrevia(leccion, lecciones) ? leccion.practica.formaAprendida.acorde : null,
     });
     setFin({ ...cierre, atajo });
@@ -267,6 +274,7 @@ export function LeccionScreen({ route, navigation }) {
     <Button
       title="No me sale"
       variant="secondary"
+      tamano="chico"
       onPress={() => handleTerminar({ omitida: true, noMeSale: true })}
       loading={finishing}
       style={[styles.noMeSale, { left: Math.max(insets.left, 15) }]}
@@ -306,6 +314,15 @@ export function LeccionScreen({ route, navigation }) {
             </View>
           </Pressable>
           {botonNoMeSale}
+          {sinGuardar && !errorGuardado && !pausado ? (
+            <Button
+              title="Terminar"
+              onPress={() => handleTerminar(sinGuardar)}
+              loading={finishing}
+              style={[styles.terminarPendiente, { right: Math.max(insets.right, 15) }]}
+              textStyle={styles.noMeSaleTexto}
+            />
+          ) : null}
           {pausado ? (
             <MenuPausa
               onReanudar={() => setPausado(false)}
@@ -379,8 +396,10 @@ const styles = StyleSheet.create({
   instruccionInmersiva: { color: 'rgba(255,255,255,0.8)', fontSize: 13, textAlign: 'center' },
   zonaInmersiva: { flex: 1, justifyContent: 'center' },
   // Abajo a la izquierda, fuera de la zona que abre la pausa
-  noMeSale: { position: 'absolute', bottom: 12, width: 'auto', minHeight: 40, paddingVertical: 8, paddingHorizontal: 16, marginVertical: 0 },
+  noMeSale: { position: 'absolute', bottom: 12, width: 'auto', paddingVertical: 8, paddingHorizontal: 16 },
   noMeSaleTexto: { fontSize: 14 },
+  // Abajo a la derecha: solo si falló el guardado
+  terminarPendiente: { position: 'absolute', bottom: 12, width: 'auto', minHeight: 44, paddingVertical: 8, paddingHorizontal: 24, marginVertical: 0, backgroundColor: COLORES.violeta },
   pistaPausa: { position: 'absolute', top: 14, flexDirection: 'row', gap: 3, opacity: 0.35 },
   barraPausa: { width: 4, height: 14, borderRadius: 2, backgroundColor: '#fff' },
 });

@@ -6,7 +6,7 @@ import { CANCIONES } from './canciones.fixture.js';
 import {
   acordesDeCancion, aprendizajeDeCancion, filtrarCanciones, formaDeAcorde, golpesDeRasgueo, nivelDeCancion, objetivoDeAcorde, partesDeCompas, cuentaDeRasgueo,
   rasgueosDeCancion, riffDeCancion, textoDeRasgueo, VELOCIDADES, generosDeCanciones, columnasDeCanciones,
-  seccionesDeCanciones, estrellasDeResultado, estrellasPorCancion, conRasgueo, esRasgueo, acordesSinForma,
+  seccionesDeCanciones, estrellasDeResultado, estrellasPorCancion, conRasgueo, esRasgueo, nombreDeGolpe,
 } from './canciones.js';
 import { midiDePosicion } from './deteccionSonido.js';
 import { armarRecorrido } from './riff.js';
@@ -137,7 +137,6 @@ test('tocarla: un acorde por compás, o dos si el compás tiene dos', () => {
 test('tocarla más lento', () => {
   const flaca = CANCIONES.find((c) => c.id === 'flaca');
   assert.strictEqual(riffDeCancion(flaca, VELOCIDADES.mitad).bpm, 35);
-  assert.strictEqual(riffDeCancion(flaca, VELOCIDADES.doble).bpm, 140);
   assert.strictEqual(riffDeCancion(flaca).bpm, 70); // Sin elegir, la original
 });
 
@@ -245,7 +244,7 @@ const cancionDe = (progresion, extra = {}) => ({ id: 'x', titulo: 'X', artista: 
 
 test('un acorde sin forma se sasaltea al aprender y al tocar, sin romper', () => {
   const cancion = cancionDe([{ acordes: 'Em Cadd9', rasgueo: 'D-D-UUDD' }, { acordes: 'Em', rasgueo: 'D-D-UUDD' }]);
-  assert.deepStrictEqual(acordesSinForma(cancion), ['Cadd9']);
+  assert.strictEqual(formaDeAcorde(cancion, 'Cadd9'), null);
   const aprendizaje = aprendizajeDeCancion(cancion);
   assert.ok(aprendizaje.acordes.length > 0); // Los de Em siguen
   assert.deepStrictEqual(aprendizaje.cambios, []); // El cambio con Cadd9 no se puede practicar
@@ -291,4 +290,14 @@ test('las marcas "|" que no encajan con la cantidad de acordes se ignoran', () =
   // Dos acordes con una "|" bien puesta: se respeta
   const bien = partesDeCompas({ acordes: 'Em C', rasgueo: 'DD|UUDDDU' });
   assert.deepStrictEqual(bien.map((p) => p.corcheas), [2, 6]);
+});
+
+test('rasgueo: cada golpe se puede leer en voz alta', () => {
+  assert.deepStrictEqual(golpesDeRasgueo('D-UX').map(nombreDeGolpe), ['abajo', 'sin tocar', 'arriba', 'golpe apagado']);
+});
+
+test('una canción sin acordes conocidos no tiene nada para aprender ni para tocar', () => {
+  const rara = { titulo: 'Rara', bpm: 80, formas: {}, progresion: [{ acordes: 'Zz9 Qq', rasgueo: 'D-DU-UDU' }] };
+  assert.deepStrictEqual(aprendizajeDeCancion(rara), { acordes: [], cambios: [] });
+  assert.deepStrictEqual(riffDeCancion(rara).notas, []);
 });

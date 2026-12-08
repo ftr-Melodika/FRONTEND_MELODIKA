@@ -4,6 +4,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Icono, COLORES_ICONO } from '../icono/Icono';
 import { Button } from '../Button';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { COLORES } from '../../theme/colores';
 
 export function FinLeccion({ titulo, mensaje, icono = 'trofeo', siguiente, onSiguiente, onVolver, textoVolver = 'Volver al curso' }) {
   return (
@@ -28,5 +29,5 @@ const styles = StyleSheet.create({
   proxima: { color: 'rgba(255,255,255,0.8)', fontSize: 13, marginTop: 4 },
   botones: { flexDirection: 'row', gap: 15, width: '100%', maxWidth: 520, marginTop: 10 },
   boton: { flex: 1 },
-  botonSiguiente: { backgroundColor: '#4c52d9' },
+  botonSiguiente: { backgroundColor: COLORES.violeta },
 });

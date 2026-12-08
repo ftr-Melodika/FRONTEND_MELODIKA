@@ -7,6 +7,7 @@ import { InputField } from '../InputField';
 import { AvatarUsuario } from '../AvatarUsuario';
 import { Checkbox } from '../form/Checkbox';
 import { filtrarAmigos, ordenarAmigos } from '../../utils/amigos';
+import { COLORES } from '../../theme/colores';
 
 export function SelectorAmigos({ amigos, seleccionados, onAlternar }) {
   const [texto, setTexto] = useState('');
@@ -43,6 +44,9 @@ export function SelectorAmigos({ amigos, seleccionados, onAlternar }) {
                 style={[styles.fila, marcado && styles.filaMarcada]}
                 onPress={() => onAlternar(id)}
                 activeOpacity={0.7}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: marcado }}
+                accessibilityLabel={`${nombre}, @${username}`}
               >
                 <AvatarUsuario nombre={nombre} foto={avatarUrl} />
                 <View style={styles.textos}>
@@ -50,7 +54,7 @@ export function SelectorAmigos({ amigos, seleccionados, onAlternar }) {
                   <Text style={styles.username} numberOfLines={1}>@{username}</Text>
                 </View>
                 {/* pointerEvents none: el toque lo resuelve la fila entera */}
-                <View pointerEvents="none">
+                <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                   <Checkbox checked={marcado} onChange={() => {}} style={styles.checkbox} />
                 </View>
               </TouchableOpacity>
@@ -67,7 +71,7 @@ const styles = StyleSheet.create({
   contador: { color: 'rgba(255,255,255,0.7)', fontSize: 12, marginBottom: 6 },
   vacio: { color: 'rgba(255,255,255,0.8)', fontSize: 14, textAlign: 'center', marginTop: 16 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, paddingVertical: 6, paddingHorizontal: 14, marginBottom: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  filaMarcada: { backgroundColor: 'rgba(178,140,255,0.2)', borderColor: '#b28cff' },
+  filaMarcada: { backgroundColor: 'rgba(178,140,255,0.2)', borderColor: COLORES.lila },
   textos: { flex: 1, minWidth: 0 },
   nombre: { color: '#fff', fontSize: 15, fontWeight: 'bold' },
   username: { color: 'rgba(255,255,255,0.65)', fontSize: 13 },

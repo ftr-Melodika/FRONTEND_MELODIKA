@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View, Text, Animated, Easing, StyleSheet } from 'react-native';
 import { Background } from './Background';
 import { FUENTE_TITULO } from '../theme/fuentes';
+import { COLORES } from '../theme/colores';
 
 const CANT_BARRAS = 5;
 const ALTO_BARRA = 44;
@@ -36,7 +37,10 @@ export function LoadingModal({ visible, text = 'Cargando...' }) {
       setMontado(true);
       Animated.timing(opacidad, { toValue: 1, duration: 150, useNativeDriver: true }).start();
     } else {
-      Animated.timing(opacidad, { toValue: 0, duration: 300, useNativeDriver: true }).start(() => setMontado(false));
+      Animated.timing(opacidad, { toValue: 0, duration: 300, useNativeDriver: true }).start(({ finished }) => {
+        // Si volvió a mostrarse mientras se desvanecía, la animación quedó cortada: no se desmonta
+        if (finished) setMontado(false);
+      });
     }
   }, [visible, opacidad]);
 
@@ -65,6 +69,6 @@ const styles = StyleSheet.create({
   },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   barras: { flexDirection: 'row', alignItems: 'center', height: ALTO_BARRA, gap: 7 },
-  barra: { width: 8, height: ALTO_BARRA, borderRadius: 4, backgroundColor: '#b28cff' },
+  barra: { width: 8, height: ALTO_BARRA, borderRadius: 4, backgroundColor: COLORES.lila },
   texto: { color: '#fff', marginTop: 18, fontSize: 16, fontWeight: '600', letterSpacing: 0.5, fontFamily: FUENTE_TITULO, textAlign: 'center' },
 });

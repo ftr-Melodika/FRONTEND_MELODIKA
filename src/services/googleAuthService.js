@@ -5,7 +5,8 @@
 import axios from 'axios';
 import * as WebBrowser from 'expo-web-browser';
 import { makeRedirectUri } from 'expo-auth-session';
-import { ENDPOINTS, SUPABASE_URL } from '../config/api';
+import { ENDPOINTS } from '../config/api';
+import { ENCABEZADO_NGROK } from '../api/encabezados';
 import { getErrorMessage } from '../utils/errorUtils';
 
 // Cierra solo la ventana del navegador al volver a la app (hace falta en web)
@@ -14,7 +15,6 @@ WebBrowser.maybeCompleteAuthSession();
 // melodika://auth/callback en la app instalada, y exp://... en Expo Go.
 // Esa dirección tiene que estar en Supabase → Authentication → URL Configuration → Redirect URLs.
 const redirectTo = makeRedirectUri({ scheme: 'melodika', path: 'auth/callback' });
-console.log('[Google] redirectTo =', redirectTo); // TEMPORAL: borrar cuando el login con Google ande
 
 // Lee "a=1&b=2" sin URLSearchParams, que en React Native no implementa todo
 function leerParametros(texto) {
@@ -45,7 +45,7 @@ async function obtenerCuenta(token) {
   // axios directo y no axiosClient: la sesión todavía no está guardada y su interceptor pisaría este token
   const respuesta = await axios.get(ENDPOINTS.cuentaActual, {
     timeout: 10000,
-    headers: { Authorization: `Bearer ${token}`, 'ngrok-skip-browser-warning': 'true' },
+    headers: { Authorization: `Bearer ${token}`, ...ENCABEZADO_NGROK },
   });
   return respuesta.data?.data?.cuenta;
 }
@@ -54,10 +54,7 @@ export const googleAuthService = {
   // Devuelve { token, refreshToken, expiresAt, cuenta } (lo mismo que authService.login),
   // o null si la persona cerró la ventana sin terminar.
   login: async () => {
-    const urlGoogle = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`;
-    const resultado = await WebBrowser.openAuthSessionAsync(urlGoogle, redirectTo);
-    // TEMPORAL: borrar cuando el login con Google ande. No imprime los tokens (lo que va después del #)
-    console.log('[Google] tipo =', resultado.type, '| url =', resultado.url?.split('#')[0], '| trae hash =', !!resultado.url?.includes('#'));
+    const resultado = await WebBrowser.openAuthSessionAsync(ENDPOINTS.autorizarGoogle(redirectTo), redirectTo);
 
     if (resultado.type !== 'success' || !resultado.url) return null;
 

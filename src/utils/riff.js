@@ -10,7 +10,7 @@ import { midiDePosicion, nombreDeMidi } from './deteccionSonido.js';
 
 const BPM_MIN = 30;
 const BPM_MAX = 240;
-export const VUELTAS = 2; // El riff se toca dos veces seguidas, salvo que la clase pida otra cantidad
+const VUELTAS = 2; // El riff se toca dos veces seguidas, salvo que la clase pida otra cantidad
 const VUELTAS_MAXIMAS = 16;
 export const esCantidadDeVueltas = (v) => Number.isInteger(v) && v >= 1 && v <= VUELTAS_MAXIMAS;
 export const APROBAR = 0.75;
@@ -22,7 +22,7 @@ export const MS_DESPUES = 500;
 
 // Una nota se marca acertada si suena en estas lecturas seguidas (~150 ms con el detector rápido).
 // Con una sola alcanzaba: en un lugar con ruido que sube y baja, el silencio marcaba notas solas.
-export const LECTURAS_PARA_MARCAR = 2;
+const LECTURAS_PARA_MARCAR = 2;
 
 // Lleva cuántas lecturas seguidas suena cada nota del recorrido (por índice).
 // agregar(sonando) recibe los índices que suenan en esta lectura y devuelve los ya confirmados.
@@ -89,7 +89,7 @@ export function obtenerEscalon(tempo) {
   return esEscalon(tempo?.escalon) ? tempo.escalon : null;
 }
 
-export const esEscalon = (e) => typeof e === 'number' && e > 0 && e < 1;
+const esEscalon = (e) => typeof e === 'number' && e > 0 && e < 1;
 
 // Con qué velocidad arranca la clase y cuál hace falta para aprobarla (`paraAprobar` sin definir =
 // cualquiera). Normalmente arranca y aprueba a la original. Con `tempo.aprobarLento` arranca en el
@@ -153,8 +153,8 @@ export function resumir(resultados) {
 // ───────────────────────── Práctica de un tropiezo ─────────────────────────
 // Si se traba siempre en el mismo acorde (o nota), se frena y se practica aparte:
 // la segunda vez que vuelve atrás por él, o la tercera vez que lo erra.
-export const RETROCESOS_PARA_PRACTICAR = 2;
-export const ERRORES_PARA_PRACTICAR = 3;
+const RETROCESOS_PARA_PRACTICAR = 2;
+const ERRORES_PARA_PRACTICAR = 3;
 
 // Identifica un acorde por su nombre y una nota por su cuerda y traste (se repiten en el recorrido)
 export const claveDeNota = (nota) => (nota.tipo === 'acorde' ? `acorde:${nota.nombre}` : `nota:${nota.cuerda}-${nota.traste}`);

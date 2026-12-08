@@ -4,7 +4,7 @@
 // Con `activo` en false no pide nada; pide en cuanto pasa a true.
 import { useCallback } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { usePermisoMicrofonoGlobal } from '../context/PermisoMicrofonoContext';
+import { usePermisoMicrofonoGlobal } from '../context/permisoMicrofonoBase';
 
 export function usePedirMicrofono(activo = true) {
   const { pedirSiFalta } = usePermisoMicrofonoGlobal();

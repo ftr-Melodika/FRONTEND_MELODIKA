@@ -22,6 +22,32 @@ export function unirOrdenado(actuales, pagina) {
     .map(({ m }) => m);
 }
 
+const LIMITE_NUEVOS = 100; // El máximo que entrega el backend por pedido
+const MAXIMO_PAGINAS = 20; // Tope por tanda: lo que falte lo trae la consulta siguiente
+
+// Todo lo que llegó después de un mensaje. El backend no avisa si quedan más, así que se sigue pidiendo
+// mientras la página venga llena. pedirPagina(params) devuelve la lista de mensajes (de viejo a nuevo).
+export async function traerPosteriores(pedirPagina, despuesDe, { limite = LIMITE_NUEVOS, maximoPaginas = MAXIMO_PAGINAS } = {}) {
+  const todos = [];
+  let marcador = despuesDe;
+  for (let pagina = 0; pagina < maximoPaginas; pagina += 1) {
+    const mensajes = await pedirPagina({ despues: marcador, limit: limite });
+    todos.push(...mensajes);
+    if (mensajes.length < limite) break;
+    marcador = mensajes[mensajes.length - 1].id;
+  }
+  return todos;
+}
+
+export const hayInvitacionARanking = (mensajes) => mensajes.some((m) => m.tipo === 'invitacion_ranking');
+
+// Qué queda en la caja de texto cuando el servidor confirma el envío.
+// siguioDesdeLoEnviado: mientras se enviaba solo se agregó texto al final (no se borró ni se reescribió):
+// se quita lo ya enviado. Si no, lo que hay es un mensaje nuevo y queda entero.
+export function textoTrasEnviar(actual, enviado, siguioDesdeLoEnviado) {
+  return siguioDesdeLoEnviado ? actual.slice(enviado.length).trimStart() : actual;
+}
+
 // "09:05" a partir de una fecha; texto vacío si la fecha no sirve
 export function horaDe(fecha) {
   const d = new Date(fecha);

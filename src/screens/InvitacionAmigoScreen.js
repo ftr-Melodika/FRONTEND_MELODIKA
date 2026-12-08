@@ -1,67 +1,43 @@
 // Archivo: src/screens/InvitacionAmigoScreen.js
 // Destino del link melodika://invitar/<token>: muestra quién invita y permite enviar la solicitud.
-import { useCallback, useContext, useState } from 'react';
+import { useContext } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { Background } from '../components/Background';
 import { Button } from '../components/Button';
+import { EstadoError } from '../components/EstadoError';
 import { LoadingModal } from '../components/LoadingModal';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { AvatarUsuario } from '../components/AvatarUsuario';
 import { AuthContext } from '../context/AuthContext';
 import { FUENTE_TITULO } from '../theme/fuentes';
 import { useServicioAmistades } from '../hooks/useServicios';
+import { useAccion } from '../hooks/useAccion';
+import { useInvitacionRecibida, useActualizarAlEnfocar, mensajeError } from '../hooks/useConsultas';
+import { COLORES } from '../theme/colores';
 
 export function InvitacionAmigoScreen({ route, navigation }) {
   const amistadesService = useServicioAmistades();
-  const insets = useSafeAreaInsets();
+  const margenes = useMargenesSeguros();
   const { perfil: miPerfil } = useContext(AuthContext);
   const miId = miPerfil?.id;
   const token = route.params?.token;
 
-  const [datos, setDatos] = useState(null); // { perfil, relacion }
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [procesando, setProcesando] = useState(false);
-  const [errorAccion, setErrorAccion] = useState(null);
+  const { ocupado: procesando, error: errorAccion, ejecutar } = useAccion();
 
-  const cargar = useCallback(() => amistadesService.resolverInvitacion(miId, token), [miId, token]);
+  const consulta = useInvitacionRecibida(miId, token);
+  useActualizarAlEnfocar(consulta);
+  const datos = consulta.data ?? null; // { perfil, relacion }
+  const error = mensajeError(consulta);
 
-  useFocusEffect(
-    useCallback(() => {
-      let cancelado = false;
-      (async () => {
-        setLoading(true);
-        setError(null);
-        try {
-          const respuesta = await cargar();
-          if (!cancelado) setDatos(respuesta);
-        } catch (e) {
-          if (!cancelado) setError(e.message);
-        } finally {
-          if (!cancelado) setLoading(false);
-        }
-      })();
-      return () => { cancelado = true; };
-    }, [cargar])
-  );
+  // Hace la acción y vuelve a pedir la invitación para mostrar cómo quedó la relación
+  const hacer = (accion) => ejecutar(async () => {
+    await accion();
+    await consulta.refetch({ cancelRefetch: false, throwOnError: true });
+  });
 
-  const ejecutar = async (accion) => {
-    setProcesando(true);
-    setErrorAccion(null);
-    try {
-      await accion();
-      setDatos(await cargar());
-    } catch (e) {
-      setErrorAccion(e.message);
-    } finally {
-      setProcesando(false);
-    }
-  };
-
-  const enviar = () => ejecutar(() => amistadesService.enviarSolicitudPorToken(miId, token));
-  const aceptar = () => ejecutar(() => amistadesService.responderSolicitud(miId, datos.relacion.amistadId, 'aceptar'));
+  const enviar = () => hacer(() => amistadesService.enviarSolicitudPorToken(miId, token));
+  const aceptar = () => hacer(() => amistadesService.responderSolicitud(miId, datos.relacion.amistadId, 'aceptar'));
 
   const salir = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'));
 
@@ -89,13 +65,13 @@ export function InvitacionAmigoScreen({ route, navigation }) {
 
   return (
     <Background>
-      <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20), paddingRight: Math.max(insets.right, 20) }]}>
+      <View style={[styles.container, margenes]}>
         <ScreenHeader
           title="Invitación de amistad"
           right={<Button title="Cerrar" icono="volver" variant="back" onPress={salir} />}
         />
 
-        {!!error && <Text style={styles.error}>{error}</Text>}
+        {!!error && <EstadoError mensaje={error} onReintentar={() => consulta.refetch()} />}
 
         {!!datos && (
           <View style={styles.tarjeta}>
@@ -114,19 +90,19 @@ export function InvitacionAmigoScreen({ route, navigation }) {
           </View>
         )}
       </View>
-      <LoadingModal visible={loading} text="Abriendo invitación..." />
+      <LoadingModal visible={consulta.isLoading} text="Abriendo invitación..." />
     </Background>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20 },
-  error: { color: '#ffb3bd', fontSize: 14, textAlign: 'center', marginTop: 10 },
+  error: { color: COLORES.rosa, fontSize: 14, textAlign: 'center', marginTop: 10 },
   tarjeta: { alignSelf: 'center', alignItems: 'center', width: '60%', maxWidth: 420, padding: 16, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   nombre: { color: '#fff', fontSize: 20, fontFamily: FUENTE_TITULO, fontWeight: 'bold', marginTop: 10, textAlign: 'center' },
   username: { color: 'rgba(255,255,255,0.75)', fontSize: 14, marginTop: 2 },
   invita: { color: 'rgba(255,255,255,0.75)', fontSize: 13, marginTop: 6, marginBottom: 6, textAlign: 'center' },
   acciones: { width: '100%' },
-  estado: { color: '#a3fba3', fontSize: 14, fontWeight: 'bold', textAlign: 'center', marginVertical: 6 },
+  estado: { color: COLORES.verde, fontSize: 14, fontWeight: 'bold', textAlign: 'center', marginVertical: 6 },
   verPerfil: { marginTop: 8 },
 });

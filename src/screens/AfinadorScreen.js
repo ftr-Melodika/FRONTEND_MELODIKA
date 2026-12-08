@@ -3,7 +3,7 @@
 // pasa sola a la siguiente. También se puede elegir una cuerda a mano y cambiar de afinación.
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { Background } from '../components/Background';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Icono } from '../components/icono/Icono';
@@ -12,6 +12,7 @@ import { LecturaAfinador, COLOR_AFINADA } from '../components/afinador/LecturaAf
 import { useAfinacionGuiada } from '../hooks/useAfinacionGuiada';
 import { AFINACIONES, cuerdasDeAfinacion } from '../utils/afinador';
 import { usePedirMicrofono } from '../hooks/usePedirMicrofono';
+import { COLORES } from '../theme/colores';
 
 const notasDe = (id) => cuerdasDeAfinacion(id).map((c) => c.nota).join(' ');
 
@@ -32,7 +33,7 @@ function OpcionCuerda({ titulo, activa, hecha, onPress }) {
 export function AfinadorScreen() {
   // Usa el micrófono: si falta el permiso, se pide al entrar
   usePedirMicrofono();
-  const insets = useSafeAreaInsets();
+  const margenes = useMargenesSeguros();
   const [afinacionId, setAfinacionId] = useState(AFINACIONES[0].id);
   const [eligiendoAfinacion, setEligiendoAfinacion] = useState(false);
   const afinacion = AFINACIONES.find((a) => a.id === afinacionId);
@@ -50,7 +51,7 @@ export function AfinadorScreen() {
 
   return (
     <Background>
-      <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20), paddingRight: Math.max(insets.right, 20) }]}>
+      <View style={[styles.container, margenes]}>
         <ScreenHeader title="Afinador" />
 
         <View style={styles.fila}>
@@ -136,7 +137,7 @@ const styles = StyleSheet.create({
   columnaCuerdas: { width: 200, justifyContent: 'center' },
   cuerdas: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingBottom: 8 },
   opcion: { width: '48%', minHeight: 44, justifyContent: 'center', alignItems: 'center', marginBottom: 8, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.3)' },
-  opcionActiva: { backgroundColor: '#4c52d9' },
+  opcionActiva: { backgroundColor: COLORES.violeta },
   opcionTexto: { color: '#fff', fontWeight: 'bold', fontSize: 15 },
   selector: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, marginBottom: 8, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.3)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   selectorTextos: { flex: 1, marginRight: 8 },
@@ -148,5 +149,5 @@ const styles = StyleSheet.create({
   final: { alignItems: 'center', gap: 6 },
   listo: { fontSize: 52, lineHeight: 60, fontWeight: 'bold' },
   mensajeFinal: { color: '#fff', fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
-  botonDeNuevo: { marginTop: 10, paddingVertical: 12, paddingHorizontal: 24, borderRadius: 24, backgroundColor: '#4c52d9' },
+  botonDeNuevo: { marginTop: 10, paddingVertical: 12, paddingHorizontal: 24, borderRadius: 24, backgroundColor: COLORES.violeta },
 });

@@ -24,3 +24,12 @@ export const getErrorMessage = (error) => {
   // 3. Cualquier otro error inesperado en la app
   return error.message || 'Ocurrió un error inesperado.';
 };
+
+
+// El Error que reciben las pantallas: el texto listo para mostrar, el estado HTTP y, si el backend
+// lo manda, su `codigo` estable (ver utils/codigosError.js)
+export const errorDeServidor = (error) =>
+  Object.assign(new Error(getErrorMessage(error)), {
+    status: error.response?.status,
+    codigo: error.response?.data?.codigo,
+  });

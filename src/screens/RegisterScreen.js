@@ -6,6 +6,7 @@ import { Button } from '../components/Button';
 import { Checkbox } from '../components/form/Checkbox'; // 👈 Checkbox importado
 import { REQUISITOS_PASSWORD, passwordValida } from '../utils/password';
 import { FormScroll } from '../components/FormScroll';
+import { TarjetaVidrio } from '../components/TarjetaVidrio';
 import { FUENTE_TITULO } from '../theme/fuentes';
 import { useServicioAuth } from '../hooks/useServicios';
 
@@ -43,7 +44,7 @@ export function RegisterScreen({ navigation }) {
 
   return (
     <Background>
-      <View style={styles.glassCard}>
+      <TarjetaVidrio style={styles.tarjeta}>
         <FormScroll showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
           <Button 
             title="Volver" icono="volver" 
@@ -72,14 +73,14 @@ export function RegisterScreen({ navigation }) {
             <Button title="Iniciá sesión" variant="link" onPress={() => navigation.popTo('Login')} />
           </View>
         </FormScroll>
-      </View>
+      </TarjetaVidrio>
     </Background>
   );
 }
 
 const styles = StyleSheet.create({
   backButtonInside: { alignSelf: 'flex-start' },
-  glassCard: { alignSelf: 'center', width: '70%', maxWidth: 560, maxHeight: '90%', backgroundColor: 'rgba(255, 255, 255, 0.1)', borderRadius: 25, borderColor: 'rgba(255, 255, 255, 0.2)', borderWidth: 1, paddingHorizontal: 25, paddingVertical: 2 },
+  tarjeta: { maxHeight: '90%', paddingVertical: 2 },
   scrollContent: { paddingVertical: 16 },
   requisitos: { color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: -4, marginBottom: 10 },
   title: { fontSize: 26, color: '#fff', textAlign: 'center', marginBottom: 15, fontFamily: FUENTE_TITULO, fontWeight: 'bold' },

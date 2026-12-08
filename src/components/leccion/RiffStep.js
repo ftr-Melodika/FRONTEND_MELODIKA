@@ -14,36 +14,40 @@
 // - inmersiva (las clases): sin botones. El riff arranca solo, el mástil ocupa casi toda la pantalla,
 //   el resultado sale en un cartel sobre el mástil y el menú de pausa lo abre LeccionScreen.
 //   Al pausar el riff se frena donde estaba y, al reanudar, sigue desde ahí (un instante antes, para ver venir las notas).
+// En las dos, si la app pasa a segundo plano o se tapa la pantalla, queda en pausa hasta tocar para seguir.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { Button } from '../Button';
 import { Icono } from '../icono/Icono';
 import { PracticaConDeteccion } from './PracticaConDeteccion';
+import { PasoContenido, PasoLayout } from './PasoLayout';
+import { BotonAtras, BotonesPaso, BotonPrincipal, BotonSaltear, BotonSecundario, TEXTO_TERMINAR } from './BotonesPaso';
 import { RiffMastil } from './RiffMastil';
 import { SwitchVelocidad } from './SwitchVelocidad';
 import { AvisoRiff, CartelRiff } from './CartelRiff';
+import { SinAcordes } from './SinAcordes';
 import { useRiff } from '../../hooks/useRiff';
+import { useTrasDemora } from '../../hooks/useTrasDemora';
+import { useAutoTerminar } from '../../hooks/useAutoTerminar';
 import { estilosZurdo, useZurdo } from '../../hooks/useZurdo';
 import { VISTA_NORMAL, VistaLeccionContext, useVistaLeccion } from '../../context/VistaLeccionContext';
 import { nombreDeMidi } from '../../utils/deteccionSonido';
 import { APROBAR, secuenciaDePractica } from '../../utils/riff';
 import { ALTO_MASTIL_BASE, medidasDelMastil } from '../../utils/medidasRiff';
+import { AVISO_MIDIENDO } from '../../utils/medicionPrevia';
+import { AVISO_ABRIENDO_MICROFONO, mensajesDeEjercicio, microfonoCaido } from '../../utils/microfono';
+import { BotonPermisoMicrofono } from './BotonPermisoMicrofono';
+import { usePermisoMicrofonoGlobal } from '../../context/permisoMicrofonoBase';
+import { COLORES } from '../../theme/colores';
 
 const PROPORCION_ALTO_INMERSIVO = 0.58; // Del alto de la pantalla
 const ALTO_INMERSIVO_MAXIMO = 320;
 const SEGUNDOS_PARA_SALTEAR = 20;
 const MS_FESTEJO_PRACTICA = 1200; // Lo que se ve el "¡Bien!" de la práctica antes de volver a tocar
-// En una lección, al lograrlo se termina sola (un instante después, para que se vea el acierto)
-const MS_AUTO_TERMINAR = 1200;
 const MS_SUGERENCIA_INICIO = 4000; // Lo que se ve la sugerencia de velocidad lenta al empezar
 const MS_RECORDATORIO = 4500; // Y el recordatorio después de errar muchas seguidas
 
-const MENSAJE_MICROFONO = {
-  'sin-permiso': 'Necesitamos el micrófono para escuchar tus notas. Activalo en los ajustes del celular.',
-  'no-disponible': 'En este dispositivo no podemos usar el micrófono.',
-  error: 'No pudimos abrir el micrófono. Probá salir y volver a entrar.',
-};
 
 // La práctica de un acorde (o nota) donde se trabó: cuerda por cuerda y después entero.
 // Al hacerla bien vuelve sola a la canción; también se puede volver sin terminarla.
@@ -98,11 +102,18 @@ function BarraDeAciertos({ aciertos, total }) {
   );
 }
 
+// Un riff sin notas (una canción sin acordes conocidos) no se puede tocar: se avisa en vez de armarlo
+export function RiffStep(props) {
+  if (props.riff.notas.length) return <RiffEnMarcha {...props} />;
+  const { onBack, onFinish, finishing, permitirSaltear = true } = props;
+  return <SinAcordes onBack={onBack} onFinish={onFinish} finishing={finishing} permitirSaltear={permitirSaltear} />;
+}
+
 // Fuera de una lección (en Canciones) no hay XP: se cambia el texto final y no se ofrece saltear.
 // Con `velocidades` (y `velocidad` + `onCambiarVelocidad`) hay un interruptor de velocidad siempre a la vista
 // (lenta / original). Se sugiere la lenta antes de empezar y se vuelve a sugerir si se erra muchas veces seguidas.
-export function RiffStep({
-  riff, onBack, onFinish, finishing, textoFinal = 'Terminar Lección', permitirSaltear = true, autoTerminar = false,
+function RiffEnMarcha({
+  riff, onBack, onFinish, finishing, textoFinal = TEXTO_TERMINAR, permitirSaltear = true, autoTerminar = false,
   velocidad, velocidades, onCambiarVelocidad,
   // Si se indica, solo cuenta como aprobado a esa velocidad: en otras es práctica y se ofrece pasar a esa
   velocidadParaAprobar,
@@ -113,19 +124,17 @@ export function RiffStep({
   const { height } = useWindowDimensions();
   const alto = inmersivo ? Math.min(ALTO_INMERSIVO_MAXIMO, Math.max(ALTO_MASTIL_BASE, Math.round(height * PROPORCION_ALTO_INMERSIVO))) : ALTO_MASTIL_BASE;
   const medidas = useMemo(() => medidasDelMastil(alto), [alto]);
-  const [puedeSaltear, setPuedeSaltear] = useState(false);
+  const puedeSaltear = useTrasDemora(SEGUNDOS_PARA_SALTEAR * 1000);
   const [recordar, setRecordar] = useState(false);
-  const [alPrincipio, setAlPrincipio] = useState(true);
-  const { fase, estado, empezar, detener, pausar, reanudar, recorrido, tramo, resultados, resumen, retrocesos, practica, volverDePracticar } = useRiff(riff);
+  const alPrincipio = !useTrasDemora(MS_SUGERENCIA_INICIO);
+  const { fase, estado, interrumpido, empezar, detener, pausar, reanudar, recorrido, tramo, resultados, resumen, retrocesos, practica, volverDePracticar } = useRiff(riff);
   const pxPorMs = medidas.pxPorPulso / riff.msPulso;
   const espejo = useZurdo() ? estilosZurdo.espejo : null;
 
-  useEffect(() => {
-    const espera = setTimeout(() => setPuedeSaltear(true), SEGUNDOS_PARA_SALTEAR * 1000);
-    return () => clearTimeout(espera);
-  }, []);
-
-  const sinMicrofono = !!MENSAJE_MICROFONO[estado];
+  const sinMicrofono = microfonoCaido(estado);
+  const { puedePreguntar } = usePermisoMicrofonoGlobal();
+  const mensajeMicrofono = sinMicrofono ? mensajesDeEjercicio('tus notas', { puedePreguntar })[estado] : null;
+  const botonPermiso = estado === 'sin-permiso' ? <BotonPermisoMicrofono style={styles.btnPermiso} /> : null;
   const enMarcha = fase === 'preparando' || fase === 'tocando' || fase === 'retrocediendo' || fase === 'practicando';
   const superado = fase === 'terminado' && resumen.aprobado;
   // Practicando más lento no se aprueba la clase: se pasa a la velocidad que sí la aprueba
@@ -134,45 +143,35 @@ export function RiffStep({
 
   // Vista inmersiva: arranca sola al entrar, se frena al pausar y sigue desde ahí al reanudar
   const yaArranco = useRef(false);
-  const frenadoPorPausa = useRef(false);
+  const huboMenu = useRef(false); // El menú de pausa estaba abierto en la vuelta anterior
   useEffect(() => {
     if (!inmersivo) return;
     if (pausado) {
-      if (fase === 'tocando' || fase === 'preparando') {
-        pausar();
-      } else if (enMarcha && fase !== 'practicando') {
-        frenadoPorPausa.current = true;
-        detener();
-      }
+      huboMenu.current = true;
+      pausar(); // No hace nada si no hay un riff en marcha
       return;
     }
+    const cerroElMenu = huboMenu.current;
+    huboMenu.current = false;
     if (fase === 'pausado') {
-      reanudar();
+      // Si lo frenó la app (segundo plano, otra pantalla), sigue solo cuando la persona toca
+      if (!interrumpido || cerroElMenu) reanudar();
       return;
     }
-    if (fase === 'listo' && (!yaArranco.current || frenadoPorPausa.current)) {
+    if (fase === 'listo' && !yaArranco.current) {
       yaArranco.current = true;
-      frenadoPorPausa.current = false;
       empezar();
     }
-  }, [inmersivo, pausado, fase]);
+  }, [inmersivo, pausado, fase, interrumpido]);
 
   useEffect(() => {
     if (fase === 'terminado') onTerminado?.(resumen);
   }, [fase]);
 
-  useEffect(() => {
-    if (!autoTerminar || !aprobado) return undefined;
-    const espera = setTimeout(() => onFinish(), MS_AUTO_TERMINAR);
-    return () => clearTimeout(espera);
-  }, [autoTerminar, aprobado]);
+  useAutoTerminar(autoTerminar && aprobado, onFinish);
 
   // Con la velocidad original y una lenta disponible, se sugiere la lenta: antes de empezar y al errar muchas seguidas
   const sugerirLenta = !!velocidades && velocidad === 1;
-  useEffect(() => {
-    const espera = setTimeout(() => setAlPrincipio(false), MS_SUGERENCIA_INICIO);
-    return () => clearTimeout(espera);
-  }, []);
   useEffect(() => {
     if (!sugerirLenta || (fase !== 'retrocediendo' && fase !== 'practicando')) return undefined;
     setRecordar(true);
@@ -220,7 +219,6 @@ export function RiffStep({
       {...PROPS_CORTINA}
       animationType="fade"
       onRequestClose={volverDePracticar}
-      supportedOrientations={['landscape', 'landscape-left', 'landscape-right', 'portrait']}
     >
       <View style={styles.fondoPractica}>
         {practica ? <ModalPractica nota={practica.nota} onVolver={volverDePracticar} /> : null}
@@ -228,18 +226,27 @@ export function RiffStep({
     </Modal>
   );
 
+  const textoPreparando = estado === 'midiendo' ? AVISO_MIDIENDO : AVISO_ABRIENDO_MICROFONO;
+
   if (inmersivo) {
     let superposicion = null;
     if (sinMicrofono) {
       superposicion = (
-        <CartelRiff texto={MENSAJE_MICROFONO[estado]} tono="error">
-          {permitirSaltear ? <Button title="Saltear (sin XP)" variant="secondary" onPress={() => onFinish({ omitida: true })} loading={finishing} /> : null}
+        <CartelRiff texto={mensajeMicrofono} tono="error">
+          {botonPermiso}
+          {permitirSaltear ? <BotonSaltear onFinish={onFinish} finishing={finishing} enFila={false} /> : null}
+        </CartelRiff>
+      );
+    } else if (fase === 'pausado' && interrumpido) {
+      superposicion = (
+        <CartelRiff titulo="En pausa" texto="Cuando quieras, seguimos donde estabas.">
+          <Button title="Seguir tocando" icono="play" onPress={reanudar} style={styles.btnCartel} />
         </CartelRiff>
       );
     } else if (fase === 'retrocediendo') {
       superposicion = <AvisoRiff texto="↩ Volvamos a donde empezaste a errar" tono="aviso" />;
     } else if (fase === 'preparando') {
-      superposicion = <AvisoRiff texto="Abriendo el micrófono…" />;
+      superposicion = <AvisoRiff texto={textoPreparando} />;
     } else if (fase === 'terminado' && soloPractica) {
       superposicion = (
         <CartelRiff titulo="¡Muy bien!" texto={`Acertaste ${resumen.aciertos} de ${resumen.total}. Para aprobar la clase tocalo a velocidad normal.`} tono="bien">
@@ -261,8 +268,8 @@ export function RiffStep({
     }
 
     return (
-      <View style={styles.container}>
-        <View style={styles.content}>
+      <PasoLayout>
+        <PasoContenido style={styles.contenido}>
           <View style={styles.hud}>
             <View style={styles.chip}>
               <Icono nombre="notas" tamano={16} />
@@ -277,20 +284,21 @@ export function RiffStep({
           </View>
           {velocidades ? <View style={styles.zonaSugerencia}>{sugerencia ? <AvisoRiff texto={`💡 ${sugerencia}`} /> : null}</View> : null}
           {guia}
-        </View>
+        </PasoContenido>
         {modalPractica}
-      </View>
+      </PasoLayout>
     );
   }
 
   let estadoTexto;
-  if (sinMicrofono) estadoTexto = MENSAJE_MICROFONO[estado];
+  if (sinMicrofono) estadoTexto = mensajeMicrofono;
   else if (fase === 'listo') {
     estadoTexto = esCancion
       ? `Tocá "Empezar". Los acordes avanzan hacia la ${espejo ? 'derecha' : 'izquierda'}: armá cada uno y rasgueá cuando llegue a la línea amarilla. La progresión se toca ${textoVueltas}.`
       : `Tocá "Empezar". Las notas avanzan hacia la ${espejo ? 'derecha' : 'izquierda'}: tocá cada una cuando llegue a la línea amarilla. El riff se toca ${textoVueltas}.`;
     if (sugerirLenta) estadoTexto += ` Si te cuesta, probalo en ${textoLenta}.`;
-  } else if (fase === 'preparando') estadoTexto = 'Abriendo el micrófono…';
+  } else if (fase === 'preparando') estadoTexto = textoPreparando;
+  else if (fase === 'pausado') estadoTexto = 'En pausa. Tocá "Seguir tocando" para continuar donde estabas.';
   else if (fase === 'retrocediendo') estadoTexto = `↩ Volvamos a donde empezaste a errar${sugerirLenta ? `. ¿Te cuesta? Probá en ${textoLenta}` : ''}`;
   else if (fase === 'practicando') estadoTexto = esCancion ? 'Practiquemos ese acorde un momento' : 'Practiquemos esa nota un momento';
   else if (fase === 'tocando') {
@@ -307,18 +315,19 @@ export function RiffStep({
   }
 
   const principal = (() => {
-    if (enMarcha) return <Button title="Parar" variant="secondary" onPress={detener} style={styles.btnHalf} />;
-    if (soloPractica) return <Button title="Ahora a velocidad normal →" onPress={() => onCambiarVelocidad(velocidadParaAprobar)} style={[styles.btnHalf, styles.btnTerminar]} />;
-    if (aprobado) return <Button title={textoFinal} onPress={() => onFinish()} loading={finishing} style={[styles.btnHalf, styles.btnTerminar]} />;
-    return <Button title={fase === 'terminado' ? 'Reintentar' : 'Empezar'} onPress={empezar} style={[styles.btnHalf, styles.btnTerminar]} />;
+    if (enMarcha) return <BotonSecundario title="Parar" onPress={detener} />;
+    if (fase === 'pausado') return <BotonPrincipal title="Seguir tocando" onPress={reanudar} />;
+    if (soloPractica) return <BotonPrincipal title="Ahora a velocidad normal →" onPress={() => onCambiarVelocidad(velocidadParaAprobar)} />;
+    if (aprobado) return <BotonPrincipal title={textoFinal} onPress={() => onFinish()} loading={finishing} />;
+    return <BotonPrincipal title={fase === 'terminado' ? 'Reintentar' : 'Empezar'} onPress={empezar} />;
   })();
   const secundario = permitirSaltear && !aprobado && (puedeSaltear || sinMicrofono)
-    ? <Button title="Saltear (sin XP)" variant="secondary" onPress={() => onFinish({ omitida: true })} loading={finishing} style={styles.btnHalf} />
-    : onBack ? <Button title="Atrás" icono="volver" variant="secondary" onPress={onBack} style={styles.btnHalf} /> : null;
+    ? <BotonSaltear onFinish={onFinish} finishing={finishing} />
+    : <BotonAtras onPress={onBack} />;
 
   return (
-    <View style={styles.container}>
-      <View style={styles.content}>
+    <PasoLayout>
+      <PasoContenido style={styles.contenido}>
         <View style={styles.encabezado}>
           <Text style={styles.titulo} numberOfLines={1}>{riff.nombre}  •  {riff.bpm} BPM</Text>
           {velocidades && onCambiarVelocidad ? (
@@ -329,22 +338,22 @@ export function RiffStep({
         {mastil}
 
         <Text style={[styles.estado, sinMicrofono && styles.estadoError, fase === 'retrocediendo' && styles.estadoRetroceso]}>{estadoTexto}</Text>
+        {botonPermiso}
         {guia}
-      </View>
+      </PasoContenido>
 
-      <View style={styles.btnRow}>
+      <BotonesPaso>
         {secundario}
         {principal}
-      </View>
+      </BotonesPaso>
 
       {modalPractica}
-    </View>
+    </PasoLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, width: '100%', justifyContent: 'space-between' },
-  content: { flex: 1, justifyContent: 'center', alignItems: 'center', width: '100%', gap: 8 },
+  contenido: { gap: 8 },
   encabezado: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 12 },
   titulo: { color: '#fff', fontSize: 15, fontWeight: 'bold' },
   hud: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 10, minHeight: 28 },
@@ -357,16 +366,14 @@ const styles = StyleSheet.create({
   zonaSugerencia: { minHeight: 34, justifyContent: 'center' },
   zonaMastil: { width: '100%', justifyContent: 'center' },
   superposicion: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, justifyContent: 'center', alignItems: 'center' },
-  btnCartel: { backgroundColor: '#4c52d9', minWidth: 220 },
+  btnCartel: { backgroundColor: COLORES.violeta, minWidth: 220 },
+  btnPermiso: { width: 'auto', alignSelf: 'center', minHeight: 40, paddingVertical: 6, marginVertical: 0 },
   guia: { color: 'rgba(255,255,255,0.85)', fontSize: 13, textAlign: 'center', paddingHorizontal: 12 },
   estado: { color: 'rgba(255,255,255,0.9)', fontSize: 14, textAlign: 'center', paddingHorizontal: 12 },
   estadoError: { color: '#ff9aa5' },
-  estadoRetroceso: { color: '#ffd35c', fontWeight: 'bold' },
+  estadoRetroceso: { color: COLORES.amarillo, fontWeight: 'bold' },
   fondoPractica: { flex: 1, backgroundColor: colorCortina('rgba(0,0,0,0.65)'), justifyContent: 'center', alignItems: 'center', padding: 16 },
   tarjetaPractica: { width: '100%', maxWidth: 760, height: '100%', maxHeight: 420, padding: 14, borderRadius: 18, backgroundColor: '#2b2660', gap: 6 },
   tituloPractica: { color: '#fff', fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
   ayudaPractica: { color: 'rgba(255,255,255,0.85)', fontSize: 13, textAlign: 'center' },
-  btnRow: { flexDirection: 'row', width: '100%', justifyContent: 'space-between', gap: 15, paddingTop: 4 },
-  btnHalf: { flex: 1 },
-  btnTerminar: { backgroundColor: '#4c52d9' },
 });

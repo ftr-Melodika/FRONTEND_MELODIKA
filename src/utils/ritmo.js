@@ -57,7 +57,7 @@ export function obtenerRitmo(leccion) {
 
 // Margen para considerar un golpe "a tiempo", según lo que dura cada parte del compás.
 // A 60 BPM en negras son 105 ms; en corcheas rápidas se achica.
-export const toleranciaDeParte = (msParte) => Math.min(105, Math.max(45, msParte * 0.3));
+const toleranciaDeParte = (msParte) => Math.min(105, Math.max(45, msParte * 0.3));
 // Hasta dónde se busca el golpe que corresponde a una parte (más lejos, es un golpe de más)
 const ventanaDeParte = (msParte) => Math.min(250, msParte * 0.5);
 

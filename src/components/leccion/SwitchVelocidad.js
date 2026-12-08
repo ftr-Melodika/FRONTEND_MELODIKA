@@ -4,6 +4,7 @@
 // (ver opcionesConEscalon en utils/riff.js).
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { COLORES } from '../../theme/colores';
 
 const ANCHO = 132;
 const ALTO = 34;
@@ -40,7 +41,7 @@ export function SwitchVelocidad({ opciones, valor, onCambiar }) {
 
 const styles = StyleSheet.create({
   pista: { width: ANCHO, height: ALTO, borderRadius: ALTO / 2, backgroundColor: 'rgba(0,0,0,0.4)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', justifyContent: 'center' },
-  perilla: { position: 'absolute', top: MARGEN - 1, left: MARGEN - 1, width: ANCHO / 2 - MARGEN, height: ALTO - 2 * MARGEN, borderRadius: (ALTO - 2 * MARGEN) / 2, backgroundColor: '#4c52d9' },
+  perilla: { position: 'absolute', top: MARGEN - 1, left: MARGEN - 1, width: ANCHO / 2 - MARGEN, height: ALTO - 2 * MARGEN, borderRadius: (ALTO - 2 * MARGEN) / 2, backgroundColor: COLORES.violeta },
   etiquetas: { flexDirection: 'row' },
   etiqueta: { flex: 1, textAlign: 'center', color: 'rgba(255,255,255,0.6)', fontSize: 14, fontWeight: 'bold' },
   etiquetaActiva: { color: '#fff' },

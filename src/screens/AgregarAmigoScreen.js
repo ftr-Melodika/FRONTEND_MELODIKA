@@ -1,21 +1,24 @@
 // Archivo: src/screens/AgregarAmigoScreen.js
 // Dos formas de sumar amigos: enviar una solicitud por username exacto o compartir mi link de invitación.
-import { useCallback, useContext, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { View, Text, ScrollView, Share, StyleSheet } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMargenesSeguros } from '../hooks/useMargenesSeguros';
 import { Background } from '../components/Background';
 import { Button } from '../components/Button';
+import { EstadoError } from '../components/EstadoError';
 import { InputField } from '../components/InputField';
 import { FormScroll } from '../components/FormScroll';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { AuthContext } from '../context/AuthContext';
 import { mensajeInvitacion } from '../utils/invitaciones';
 import { useServicioAmistades } from '../hooks/useServicios';
+import { useAccion } from '../hooks/useAccion';
+import { useMiInvitacion, guardarMiInvitacion, useActualizarAlEnfocar, mensajeError } from '../hooks/useConsultas';
+import { COLORES } from '../theme/colores';
 
 export function AgregarAmigoScreen({ navigation }) {
   const amistadesService = useServicioAmistades();
-  const insets = useSafeAreaInsets();
+  const margenes = useMargenesSeguros();
   const { perfil } = useContext(AuthContext);
   const miId = perfil?.id;
 
@@ -23,31 +26,24 @@ export function AgregarAmigoScreen({ navigation }) {
   const [enviando, setEnviando] = useState(false);
   const [resultado, setResultado] = useState(null); // { ok, texto }
 
-  const [invitacion, setInvitacion] = useState(null);
-  const [errorLink, setErrorLink] = useState(null);
-  const [regenerando, setRegenerando] = useState(false);
+  // El teclado ("enviar") y el botón pueden disparar a la vez, antes de que se vea el botón ocupado
+  const enviandoRef = useRef(false);
 
-  useFocusEffect(
-    useCallback(() => {
-      let cancelado = false;
-      (async () => {
-        try {
-          const datos = await amistadesService.obtenerInvitacion(miId);
-          if (!cancelado) { setInvitacion(datos); setErrorLink(null); }
-        } catch (e) {
-          if (!cancelado) setErrorLink(e.message);
-        }
-      })();
-      return () => { cancelado = true; };
-    }, [miId])
-  );
+  const consultaLink = useMiInvitacion(miId);
+  useActualizarAlEnfocar(consultaLink);
+  const invitacion = consultaLink.data ?? null;
+  const errorCarga = mensajeError(consultaLink);
+  // El error es de compartir o de generar uno nuevo
+  const { ocupado: regenerando, error: errorLink, setError: setErrorLink, ejecutar } = useAccion();
 
   const enviar = async () => {
+    if (enviandoRef.current) return;
     const limpio = username.trim().replace(/^@/, '');
     if (!limpio) {
       setResultado({ ok: false, texto: 'Escribí el nombre de usuario exacto.' });
       return;
     }
+    enviandoRef.current = true;
     setEnviando(true);
     setResultado(null);
     try {
@@ -57,6 +53,7 @@ export function AgregarAmigoScreen({ navigation }) {
     } catch (e) {
       setResultado({ ok: false, texto: e.message });
     } finally {
+      enviandoRef.current = false;
       setEnviando(false);
     }
   };
@@ -70,21 +67,11 @@ export function AgregarAmigoScreen({ navigation }) {
     }
   };
 
-  const regenerar = async () => {
-    setRegenerando(true);
-    setErrorLink(null);
-    try {
-      setInvitacion(await amistadesService.regenerarInvitacion(miId));
-    } catch (e) {
-      setErrorLink(e.message);
-    } finally {
-      setRegenerando(false);
-    }
-  };
+  const regenerar = () => ejecutar(async () => guardarMiInvitacion(miId, await amistadesService.regenerarInvitacion(miId)));
 
   return (
     <Background>
-      <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20), paddingRight: Math.max(insets.right, 20) }]}>
+      <View style={[styles.container, margenes]}>
         <ScreenHeader
           title="Agregar amigo"
           right={<Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />}
@@ -108,9 +95,13 @@ export function AgregarAmigoScreen({ navigation }) {
           <ScrollView style={styles.columna} contentContainerStyle={styles.contenido}>
             <Text style={styles.titulo}>Mi link de invitación</Text>
             <Text style={styles.ayuda}>Quien lo abra te va a poder enviar una solicitud de amistad.</Text>
-            <View style={styles.linkCaja}>
-              <Text style={styles.link} selectable numberOfLines={2}>{invitacion?.url ?? 'Generando tu link...'}</Text>
-            </View>
+            {errorCarga ? (
+              <EstadoError mensaje={errorCarga} onReintentar={() => consultaLink.refetch()} />
+            ) : (
+              <View style={styles.linkCaja}>
+                <Text style={styles.link} selectable numberOfLines={2}>{invitacion?.url ?? 'Generando tu link...'}</Text>
+              </View>
+            )}
             {!!errorLink && <Text style={styles.error}>{errorLink}</Text>}
             <Button title="Compartir link" onPress={compartir} disabled={!invitacion?.url} />
             <Button title="Generar uno nuevo" variant="secondary" onPress={regenerar} loading={regenerando} disabled={!invitacion?.url} />
@@ -131,6 +122,6 @@ const styles = StyleSheet.create({
   ayuda: { color: 'rgba(255,255,255,0.65)', fontSize: 12, marginTop: 2, marginBottom: 10 },
   linkCaja: { backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 10, padding: 12, marginBottom: 6 },
   link: { color: '#fff', fontSize: 13 },
-  ok: { color: '#a3fba3', fontSize: 14, textAlign: 'center', marginVertical: 6 },
-  error: { color: '#ffb3bd', fontSize: 14, textAlign: 'center', marginVertical: 6 },
+  ok: { color: COLORES.verde, fontSize: 14, textAlign: 'center', marginVertical: 6 },
+  error: { color: COLORES.rosa, fontSize: 14, textAlign: 'center', marginVertical: 6 },
 });
