@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { consultarEncadenado } from '../utils/consultaPeriodica';
-import { useAppActiva } from './useAppActiva';
+import { useAppActiva } from './ui/useAppActiva';
 
 // consultar(vigente): si vigente() es false al llegar la respuesta, hay que descartarla.
 export function useConsultaPeriodica(activo, ms, consultar) {

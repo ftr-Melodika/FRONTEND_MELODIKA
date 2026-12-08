@@ -3,11 +3,11 @@
 // y el botón de salir del grupo.
 import { useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
-import { Button } from '../Button';
-import { BotonConfirmar } from '../BotonConfirmar';
-import { Pestanas } from '../Pestanas';
+import { Button } from '../ui/Button';
+import { BotonConfirmar } from '../ui/BotonConfirmar';
+import { Pestanas } from '../ui/Pestanas';
 import { PanelRanking } from './PanelRanking';
-import { esAdmin, permisosEnGrupo } from '../../utils/grupos';
+import { esAdmin, permisosEnGrupo } from '../../utils/social/grupos';
 import { COLORES } from '../../theme/colores';
 
 const PESTANAS = [

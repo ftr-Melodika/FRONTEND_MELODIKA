@@ -4,7 +4,7 @@
 // no se pueda disparar un segundo envío. Si el guardado falla, la misma capa muestra el error con los botones
 // "Reintentar" y "Cerrar": así el aviso se ve en todas las plataformas, también en la vista a pantalla completa.
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { Button } from '../Button';
+import { Button } from '../ui/Button';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { COLORES } from '../../theme/colores';
 

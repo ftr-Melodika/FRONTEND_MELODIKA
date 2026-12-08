@@ -4,7 +4,7 @@
 import React, { createContext, useState, useCallback, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import { BlurTargetView } from 'expo-blur';
-import { StreakPopup } from '../components/StreakPopup';
+import { StreakPopup } from '../components/perfil/StreakPopup';
 
 export const StreakContext = createContext();
 

@@ -8,8 +8,8 @@ import {
   rasgueosDeCancion, riffDeCancion, textoDeRasgueo, VELOCIDADES, generosDeCanciones, columnasDeCanciones,
   seccionesDeCanciones, estrellasDeResultado, estrellasPorCancion, conRasgueo, esRasgueo, nombreDeGolpe,
 } from './canciones.js';
-import { midiDePosicion } from './deteccionSonido.js';
-import { armarRecorrido } from './riff.js';
+import { midiDePosicion } from './musica/deteccionSonido.js';
+import { armarRecorrido } from './musica/riff.js';
 
 test('las canciones de ejemplo tienen el formato del backend y la forma de todos sus acordes', () => {
   for (const c of CANCIONES) {

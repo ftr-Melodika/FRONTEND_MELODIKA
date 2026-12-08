@@ -3,8 +3,8 @@ import { TextoConIcono, COLORES_ICONO } from '../icono/Icono';
 import { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MenuButton } from '../MenuButton';
-import { SideMenu } from '../SideMenu';
+import { MenuButton } from '../menu/MenuButton';
+import { SideMenu } from '../menu/SideMenu';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { COLORES } from '../../theme/colores';
 

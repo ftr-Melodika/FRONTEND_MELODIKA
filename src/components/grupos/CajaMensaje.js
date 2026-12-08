@@ -2,8 +2,8 @@
 // Donde se escribe el mensaje. El texto vive acá: así cada tecla no redibuja la lista de mensajes.
 import { useRef, useState } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
-import { Button } from '../Button';
-import { textoTrasEnviar } from '../../utils/mensajesChat';
+import { Button } from '../ui/Button';
+import { textoTrasEnviar } from '../../utils/social/mensajesChat';
 
 const MAXIMO_CARACTERES = 1000;
 

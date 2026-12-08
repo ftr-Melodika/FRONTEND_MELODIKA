@@ -2,7 +2,7 @@
 // Los mensajes del chat, con el botón para ver los anteriores.
 import { useCallback, useMemo } from 'react';
 import { FlatList, Text, StyleSheet } from 'react-native';
-import { Button } from '../Button';
+import { Button } from '../ui/Button';
 import { MensajeChat } from './MensajeChat';
 
 export function ListaMensajes({

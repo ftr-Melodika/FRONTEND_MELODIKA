@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Icono, COLORES_ICONO } from '../icono/Icono';
-import { cursoDestacado } from '../../utils/cursos';
+import { cursoDestacado } from '../../utils/leccion/cursos';
 import { COLORES } from '../../theme/colores';
 
 // La lista de cursos del backend puede traer el avance o no: si no viene, no se muestra la barra

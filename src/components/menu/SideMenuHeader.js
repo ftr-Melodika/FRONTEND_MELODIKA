@@ -1,6 +1,6 @@
 import { TextoConIcono, COLORES_ICONO } from '../icono/Icono';
 import { View, Text, StyleSheet } from 'react-native';
-import { AvatarUsuario } from '../AvatarUsuario';
+import { AvatarUsuario } from '../ui/AvatarUsuario';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 
 export function SideMenuHeader({ perfil }) {

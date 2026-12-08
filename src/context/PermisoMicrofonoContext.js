@@ -8,9 +8,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync } from 'expo-audio';
-import { PermisoMicrofonoModal } from '../components/PermisoMicrofonoModal';
+import { PermisoMicrofonoModal } from '../components/microfono/PermisoMicrofonoModal';
 import { PermisoMicrofonoContext } from './permisoMicrofonoBase';
-import { salirDePrimerPlano, volverAPrimerPlano } from '../utils/ruidoAmbiente';
+import { salirDePrimerPlano, volverAPrimerPlano } from '../utils/musica/ruidoAmbiente';
 
 // En web no hay detección de sonido: no hay nada que pedir
 const SE_PUEDE_PEDIR = Platform.select({ web: false, default: true });

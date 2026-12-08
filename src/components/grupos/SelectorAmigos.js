@@ -3,10 +3,10 @@
 // El buscador solo filtra lo que se ve: las selecciones viven en el padre y no se pierden.
 import { useMemo, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
-import { InputField } from '../InputField';
-import { AvatarUsuario } from '../AvatarUsuario';
-import { Checkbox } from '../form/Checkbox';
-import { filtrarAmigos, ordenarAmigos } from '../../utils/amigos';
+import { InputField } from '../form/campos/InputField';
+import { AvatarUsuario } from '../ui/AvatarUsuario';
+import { Checkbox } from '../form/campos/Checkbox';
+import { filtrarAmigos, ordenarAmigos } from '../../utils/social/amigos';
 import { COLORES } from '../../theme/colores';
 
 export function SelectorAmigos({ amigos, seleccionados, onAlternar }) {

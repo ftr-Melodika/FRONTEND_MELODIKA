@@ -3,15 +3,15 @@
 // En horizontal (la app es landscape) el formulario va a la izquierda y los amigos a la derecha.
 import { useState } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
-import { Button } from '../Button';
-import { InputField } from '../InputField';
-import { FormScroll, avisarFoco } from '../FormScroll';
+import { Button } from '../ui/Button';
+import { InputField } from '../form/campos/InputField';
+import { FormScroll, avisarFoco } from '../form/FormScroll';
 import { SelectorAmigos } from './SelectorAmigos';
-import { EstadoError } from '../EstadoError';
-import { alternarSeleccion } from '../../utils/amigos';
-import { MAXIMO_DESCRIPCION_GRUPO, MAXIMO_NOMBRE_GRUPO, MINIMO_NOMBRE_GRUPO } from '../../utils/grupos';
+import { EstadoError } from '../ui/EstadoError';
+import { alternarSeleccion } from '../../utils/social/amigos';
+import { MAXIMO_DESCRIPCION_GRUPO, MAXIMO_NOMBRE_GRUPO, MINIMO_NOMBRE_GRUPO } from '../../utils/social/grupos';
 import { useServicioGrupos } from '../../hooks/useServicios';
-import { useAccion } from '../../hooks/useAccion';
+import { useAccion } from '../../hooks/ui/useAccion';
 import { useAmigos, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { COLORES } from '../../theme/colores';
 

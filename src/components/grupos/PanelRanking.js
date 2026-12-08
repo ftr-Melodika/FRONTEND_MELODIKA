@@ -1,9 +1,9 @@
 // Archivo: src/components/grupos/PanelRanking.js
 // La pestaña "Ranking" de la columna derecha del chat.
 import { View, Text, FlatList, StyleSheet } from 'react-native';
-import { Button } from '../Button';
-import { EstadoError } from '../EstadoError';
-import { SIN_RANKING, SOLICITUD_ENVIADA } from '../../utils/mensajesChat';
+import { Button } from '../ui/Button';
+import { EstadoError } from '../ui/EstadoError';
+import { SIN_RANKING, SOLICITUD_ENVIADA } from '../../utils/social/mensajesChat';
 import { COLORES } from '../../theme/colores';
 
 export function PanelRanking({ ranking, error, onReintentar, miId, puedeInvitar, accionRanking, onVerRanking, onAceptarRanking, onInvitarRanking }) {

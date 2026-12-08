@@ -2,7 +2,7 @@
 // El menú de pausa de la vista inmersiva: se abre al tocar cualquier parte de la pantalla.
 // Reanudar, reiniciar la práctica, volver atrás o saltear la clase sin XP. Tocar afuera de la tarjeta también reanuda.
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { Button } from '../Button';
+import { Button } from '../ui/Button';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { COLORES } from '../../theme/colores';
 

@@ -5,15 +5,15 @@
 // `onActualizar()` vuelve a pedir el ranking y termina cuando llega.
 import { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { Button } from '../Button';
-import { BotonConfirmar } from '../BotonConfirmar';
-import { Pestanas } from '../Pestanas';
-import { ModalPanel } from '../ModalTarjeta';
-import { InputField } from '../InputField';
-import { FormScroll } from '../FormScroll';
-import { cambiosDelRanking, MAXIMO_NOMBRE_RANKING } from '../../utils/ranking';
+import { Button } from '../ui/Button';
+import { BotonConfirmar } from '../ui/BotonConfirmar';
+import { Pestanas } from '../ui/Pestanas';
+import { ModalPanel } from '../ui/ModalTarjeta';
+import { InputField } from '../form/campos/InputField';
+import { FormScroll } from '../form/FormScroll';
+import { cambiosDelRanking, MAXIMO_NOMBRE_RANKING } from '../../utils/social/ranking';
 import { useServicioRankings } from '../../hooks/useServicios';
-import { useAccion } from '../../hooks/useAccion';
+import { useAccion } from '../../hooks/ui/useAccion';
 import { COLORES } from '../../theme/colores';
 
 const PRIVACIDAD = [

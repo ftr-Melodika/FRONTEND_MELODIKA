@@ -1,0 +1,221 @@
+// Archivo: src/screens/aprender/HomeScreen.js
+// Primero se ven los cursos; al elegir uno, sus ejercicios. Al volver de una lección se queda en el curso.
+import { useState, useContext, useCallback, useEffect } from 'react';
+import { View, Text, StyleSheet, Alert, ActivityIndicator, BackHandler } from 'react-native';
+import { useIsFocused, useFocusEffect } from '@react-navigation/native';
+import { useQueryClient } from '@tanstack/react-query';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Background } from '../../components/ui/Background';
+import { Button } from '../../components/ui/Button';
+import { SideMenu } from '../../components/menu/SideMenu';
+import { AuthContext } from '../../context/AuthContext';
+
+import { HeaderHome } from '../../components/home/HeaderHome';
+import { CourseMap } from '../../components/home/CourseMap';
+import { CourseList } from '../../components/home/CourseList';
+import { TarjetasSkeleton } from '../../components/ui/Skeleton';
+import { PrimeraCuerdaModal } from '../../components/microfono/PrimeraCuerdaModal';
+import { useMicrofonoEnInicio } from '../../hooks/microfono/useMicrofonoEnInicio';
+
+import { useMapa, useCantidadSolicitudes, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
+import { useServicioLecciones } from '../../hooks/useServicios';
+import { EstadoError } from '../../components/ui/EstadoError';
+import { cursoDestacado } from '../../utils/leccion/cursos';
+
+const INTERVALO_NOTIFICACIONES_MS = 30000;
+const MAPA_VACIO = { cursos: [], curso: null, lecciones: [], esMock: false };
+
+export function HomeScreen({ navigation, route }) {
+  const leccionesService = useServicioLecciones();
+  // Nos traemos el perfil inyectado desde el contexto
+  const { userData: cuenta, perfil, refrescarPerfil } = useContext(AuthContext);
+  const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const enfocada = useIsFocused();
+
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  // Recién creado el perfil: "Tocá cualquier cuerda para comenzar" (una sola vez)
+  const [bienvenida, setBienvenida] = useState(!!route?.params?.bienvenida);
+  // null = lista de cursos; un id = los ejercicios de ese curso
+  const [cursoElegido, setCursoElegido] = useState(null);
+
+  const perfilId = perfil?.id;
+
+  // El curso de muestra (cuando el backend no tiene cursos cargados) no existe en el servidor
+  const muestra = leccionesService.mapaSinConexion();
+  const esCursoDeMuestra = cursoElegido === muestra.curso.id;
+
+  // Datos con caché: si ya se vieron, aparecen al instante y se actualizan en segundo plano
+  const consultaMapa = useMapa(perfilId, esCursoDeMuestra ? null : cursoElegido);
+  const mapa = esCursoDeMuestra ? muestra : consultaMapa.data ?? MAPA_VACIO;
+  const cargando = !esCursoDeMuestra && consultaMapa.isPending;
+  // Solo cuando no hay nada para mostrar: con datos guardados se sigue viendo lo último
+  const errorMapa = esCursoDeMuestra ? null : mensajeError(consultaMapa);
+
+  // La campanita: se actualiza al volver a esta pantalla y cada 30 s mientras está visible.
+  // Si la consulta falla se mantiene el último número.
+  const consultaSolicitudes = useCantidadSolicitudes(perfilId, { intervalo: enfocada ? INTERVALO_NOTIFICACIONES_MS : false });
+  const solicitudesPendientes = consultaSolicitudes.data ?? 0;
+
+  useActualizarAlEnfocar(consultaMapa);
+  useActualizarAlEnfocar(consultaSolicitudes);
+
+  // El permiso del micrófono: la primera vez y, para la bienvenida (que escucha una cuerda), antes de mostrarla
+  const bienvenidaLista = useMicrofonoEnInicio({ activo: enfocada && !cargando, bienvenida });
+
+  useEffect(() => {
+    if (!perfilId) navigation.replace('SelectUser');
+  }, [perfilId, navigation]);
+
+  // Al volver a esta pantalla (ej: al terminar una lección) se refresca el perfil para tener xp/racha al día
+  useFocusEffect(
+    useCallback(() => {
+      refrescarPerfil();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+  );
+
+  // Con la lista de cursos a la vista, se pide de antemano el curso actual: al tocarlo ya está
+  const cursos = consultaMapa.data?.cursos;
+  const cursosDeMuestra = !!consultaMapa.data?.esMock;
+  const actualizando = consultaMapa.isFetching;
+  useEffect(() => {
+    // Mientras la lista se está actualizando se espera, para no armar el curso con datos viejos
+    if (!perfilId || cursoElegido !== null || !cursos?.length || cursosDeMuestra || actualizando) return;
+    const actual = cursoDestacado(cursos);
+    if (!actual) return;
+    queryClient.prefetchQuery({
+      queryKey: ['mapa', perfilId, actual.id],
+      // La lista de cursos ya está: solo se pide el detalle (mismo formato que obtenerMapa)
+      queryFn: async () => {
+        const detalle = await leccionesService.obtenerDetalleCurso(perfilId, actual.id);
+        return { cursos, curso: { ...actual, ...detalle }, lecciones: detalle.lecciones, esMock: false };
+      },
+    });
+  }, [cursos, cursosDeMuestra, actualizando, cursoElegido, perfilId, queryClient, leccionesService]);
+
+  const cerrarBienvenida = useCallback(() => {
+    setBienvenida(false);
+    // Para que no vuelva a aparecer si la pantalla se vuelve a montar con los mismos parámetros
+    navigation.setParams({ bienvenida: false });
+  }, [navigation]);
+
+  const volverACursos = useCallback(() => {
+    setCursoElegido(null);
+  }, []);
+
+  // Al terminar un curso, la pantalla de la lección pide volver a la lista de cursos
+  const verCursos = route?.params?.verCursos;
+  useEffect(() => {
+    if (!verCursos) return;
+    setCursoElegido(null);
+    navigation.setParams({ verCursos: false });
+  }, [verCursos, navigation]);
+
+  // "Continuar con el curso" (en Progreso) pide entrar directo a los ejercicios de ese curso
+  const cursoPedido = route?.params?.cursoId;
+  useEffect(() => {
+    if (!cursoPedido) return;
+    setCursoElegido(cursoPedido);
+    navigation.setParams({ cursoId: undefined });
+  }, [cursoPedido, navigation]);
+
+  // En Android, el botón "atrás" desde los ejercicios vuelve a la lista de cursos. Solo con Inicio a la
+  // vista: con otra pantalla encima (una lección, Solicitudes), "atrás" es de esa pantalla.
+  useFocusEffect(
+    useCallback(() => {
+      if (!cursoElegido) return undefined;
+      const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
+        volverACursos();
+        return true;
+      });
+      return () => suscripcion.remove();
+    }, [cursoElegido, volverACursos])
+  );
+
+  const handleSelectCurso = (curso) => {
+    if (!curso.desbloqueado) {
+      Alert.alert('Curso bloqueado', 'Terminá el curso anterior para desbloquear este.');
+      return;
+    }
+    setCursoElegido(curso.id);
+  };
+
+  const handleLeccionPress = useCallback((leccion) => {
+    if (leccion.estado === 'bloqueada') {
+      Alert.alert('Ejercicio bloqueado', 'Completá los ejercicios anteriores para avanzar.');
+      return;
+    }
+    navigation.navigate('Leccion', {
+      leccion,
+      cursoId: mapa.curso?.id,
+      cursoYaCompletado: !!mapa.curso?.completado,
+      totalLecciones: mapa.lecciones.length,
+      // Para que al terminar se pueda pasar directo al ejercicio siguiente
+      lecciones: mapa.lecciones,
+    });
+  }, [navigation, mapa]);
+
+  // Mientras llega el detalle del curso elegido no hay que mostrar los ejercicios del anterior
+  const cursoListo = cursoElegido !== null && mapa.curso?.id === cursoElegido;
+  const completadas = mapa.lecciones.filter((l) => l.estado === 'completada').length;
+
+  let contenido = null;
+  if (cargando) {
+    contenido = <View style={styles.centro}><TarjetasSkeleton /></View>;
+  } else if (errorMapa) {
+    contenido = <View style={styles.centro}><EstadoError mensaje={errorMapa} onReintentar={() => consultaMapa.refetch()} /></View>;
+  } else if (cursoElegido === null) {
+    contenido = <CourseList cursos={mapa.cursos} onSelect={handleSelectCurso} />;
+  } else if (!cursoListo) {
+    contenido = <View style={styles.centro}><ActivityIndicator color="#fff" size="large" /></View>;
+  } else if (mapa.lecciones.length === 0) {
+    contenido = <View style={styles.centro}><Text style={styles.emptyText}>Este curso todavía no tiene ejercicios cargados.</Text></View>;
+  } else {
+    contenido = (
+      <>
+        <Button title="Volver a los cursos" icono="volver" variant="secondary" onPress={volverACursos} style={styles.botonVolver} textStyle={styles.botonVolverTexto} />
+        <Text style={styles.progressText}>
+          {completadas} de {mapa.lecciones.length} ejercicios completados
+          {mapa.curso?.completado ? '  •  ¡Curso terminado!' : ''}
+          {mapa.esMock ? '  •  (modo sin conexión)' : ''}
+        </Text>
+        <CourseMap lecciones={mapa.lecciones} onLeccionPress={handleLeccionPress} />
+      </>
+    );
+  }
+
+  return (
+    <Background>
+
+      <View style={[styles.mainContainer, { paddingLeft: Math.max(insets.left, 15), paddingRight: Math.max(insets.right, 15) }]}>
+        <HeaderHome
+          perfil={perfil}
+          cuenta={cuenta}
+          curso={cursoListo ? mapa.curso : null}
+          onVolver={cursoElegido !== null ? volverACursos : undefined}
+          onOpenMenu={() => setIsMenuOpen(true)}
+          solicitudesPendientes={solicitudesPendientes}
+          onOpenNotificaciones={() => navigation.navigate('Solicitudes')}
+        />
+        {contenido}
+      </View>
+
+      <SideMenu
+        visible={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+      />
+      {/* Solo con Inicio a la vista: usa el micrófono y puede haber una invitación encima */}
+      <PrimeraCuerdaModal visible={bienvenidaLista} onCerrar={cerrarBienvenida} />
+    </Background>
+  );
+}
+
+const styles = StyleSheet.create({
+  mainContainer: { flex: 1, padding: 15 },
+  botonVolver: { alignSelf: 'flex-start', width: 'auto', minHeight: 40, paddingVertical: 8, paddingHorizontal: 16, marginTop: 0, marginBottom: 6 },
+  botonVolverTexto: { fontSize: 14 },
+  progressText: { color: '#fff', fontSize: 13, fontWeight: '600', textAlign: 'center', marginBottom: 10 },
+  centro: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  emptyText: { color: '#fff', fontSize: 16 },
+});

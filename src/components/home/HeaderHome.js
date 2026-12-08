@@ -1,6 +1,6 @@
 import { Icono, COLORES_ICONO } from '../icono/Icono';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { MenuButton } from '../MenuButton';
+import { MenuButton } from '../menu/MenuButton';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 
 // Con `curso` muestra su nombre y un botón para volver a la lista (onVolver); sin curso, "Tus cursos".

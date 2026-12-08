@@ -4,11 +4,11 @@
 import { useCallback, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect } from '@react-navigation/native';
-import { leccionesService } from '../services/leccionesService';
-import { amistadesService } from '../services/amistadesService';
-import { gruposService } from '../services/gruposService';
-import { rankingsService } from '../services/rankingsService';
-import { cancionesService } from '../services/cancionesService';
+import { leccionesService } from '../services/aprender/leccionesService';
+import { amistadesService } from '../services/social/amistadesService';
+import { gruposService } from '../services/social/gruposService';
+import { rankingsService } from '../services/social/rankingsService';
+import { cancionesService } from '../services/aprender/cancionesService';
 import { queryClient } from '../api/queryClient';
 
 // Al volver a una pantalla (el navigator no la desmonta) se actualiza solo si los datos ya vencieron
