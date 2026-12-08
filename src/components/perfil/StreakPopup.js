@@ -5,7 +5,7 @@
 // Toda la decisión de "cuándo mostrarse" viene de afuera (StreakContext).
 //
 // Las imágenes de la llama viven en la carpeta assets/ de la RAÍZ del proyecto
-// (no en src/assets), por eso subimos dos niveles: src/components -> src -> raíz.
+// (no en src/assets), por eso subimos tres niveles: src/components/perfil -> src/components -> src -> raíz.
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, BackHandler, Easing, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { BlurView } from 'expo-blur';

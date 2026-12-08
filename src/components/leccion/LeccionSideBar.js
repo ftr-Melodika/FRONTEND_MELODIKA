@@ -1,4 +1,4 @@
-// Archivo: src/components/leccion/LeccionSidebar.js
+// Archivo: src/components/leccion/LeccionSideBar.js
 import { TextoConIcono, COLORES_ICONO } from '../icono/Icono';
 import { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';

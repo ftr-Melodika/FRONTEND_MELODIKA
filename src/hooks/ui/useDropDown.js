@@ -1,4 +1,4 @@
-// Archivo: src/hooks/useDropdown.js
+// Archivo: src/hooks/ui/useDropDown.js
 import { useState, useRef, useEffect } from 'react';
 import { Animated, Easing } from 'react-native';
 
