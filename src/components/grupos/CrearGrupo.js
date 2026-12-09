@@ -8,6 +8,7 @@ import { InputField } from '../form/campos/InputField';
 import { FormScroll } from '../form/FormScroll';
 import { CampoTexto } from '../form/CampoTexto';
 import { SelectorAmigos } from './SelectorAmigos';
+import { EstadoError } from '../avisos/EstadoError';
 import { alternarSeleccion } from '../../utils/social/amigos';
 import { useServicioAmistades, useServicioGrupos } from '../../hooks/useServicios';
 
@@ -19,23 +20,27 @@ export function CrearGrupo({ miId, onCreado }) {
   const [amigos, setAmigos] = useState([]);
   const [seleccionados, setSeleccionados] = useState(() => new Set());
   const [cargandoAmigos, setCargandoAmigos] = useState(true);
+  // El error de cargar los amigos va en su columna (con "Reintentar"); el de crear, arriba del botón
+  const [errorAmigos, setErrorAmigos] = useState(null);
+  const [intentoAmigos, setIntentoAmigos] = useState(0);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     let cancelado = false;
+    setCargandoAmigos(true);
     (async () => {
       try {
         const lista = await amistadesService.obtenerAmigos(miId);
-        if (!cancelado) setAmigos(lista);
+        if (!cancelado) { setAmigos(lista); setErrorAmigos(null); }
       } catch (e) {
-        if (!cancelado) setError(e.message);
+        if (!cancelado) setErrorAmigos(e.message);
       } finally {
         if (!cancelado) setCargandoAmigos(false);
       }
     })();
     return () => { cancelado = true; };
-  }, [miId]);
+  }, [amistadesService, miId, intentoAmigos]);
 
   const crear = async () => {
     const nombreLimpio = nombre.trim();
@@ -88,7 +93,9 @@ export function CrearGrupo({ miId, onCreado }) {
 
       <View style={styles.columnaAmigos}>
         <Text style={styles.titulo}>Elegí integrantes</Text>
-        {cargandoAmigos ? (
+        {errorAmigos ? (
+          <EstadoError mensaje={errorAmigos} onReintentar={() => setIntentoAmigos((n) => n + 1)} reintentando={cargandoAmigos} />
+        ) : cargandoAmigos ? (
           <Text style={styles.cargando}>Cargando tus amigos...</Text>
         ) : (
           <SelectorAmigos

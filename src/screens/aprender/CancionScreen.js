@@ -3,24 +3,26 @@
 // - Aprenderla: 1) cada acorde, cuerda por cuerda y después rasgueado; 2) los cambios entre
 //   acordes de la canción; 3) tocarla.
 // - Tocarla: los acordes avanzan por el mástil y se rasguea cada uno cuando llega a la línea.
-import { useContext, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
+import { useContext, useMemo, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Background } from '../../components/ui/Background';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Icono } from '../../components/icono/Icono';
-import { Button } from '../../components/ui/Button';
-import { GuitarNeck } from '../../components/leccion/mastil/GuitarNeck';
+import { EstadoError } from '../../components/avisos/EstadoError';
 import { PracticaConDeteccion } from '../../components/leccion/practica/PracticaConDeteccion';
 import { RiffStep } from '../../components/leccion/pasos/RiffStep';
 import { Rasgueo } from '../../components/canciones/Rasgueo';
+import { DatoCancion, DatoFavorita } from '../../components/canciones/DatoCancion';
+import { OpcionesCancion } from '../../components/canciones/OpcionesCancion';
+import { DiagramaAcorde } from '../../components/canciones/DiagramaAcorde';
 import { AuthContext } from '../../context/AuthContext';
-import { useFavoritasCanciones } from '../../hooks/useConsultas';
+import { useCancion, useFavoritasCanciones, mensajeError } from '../../hooks/useConsultas';
+import { useAvisos } from '../../hooks/useAvisos';
 import { useAlternarFavorita } from '../../hooks/useAlternarFavorita';
 import {
-  acordesDeCancion, aprendizajeDeCancion, cuentaDeRasgueo, formaDeAcorde, nivelDeCancion, rasgueosDeCancion,
+  acordesDeCancion, aprendizajeDeCancion, cuentaDeRasgueo, nivelDeCancion, rasgueosDeCancion,
   OPCIONES_VELOCIDAD, riffDeCancion, VELOCIDADES, estrellasDeResultado,
 } from '../../utils/canciones';
 import { FUENTE_TITULO } from '../../theme/fuentes';
@@ -38,88 +40,17 @@ const LETRA_ACORDE = 19;
 const SEPARACION_ACORDES = 10;
 const ESCALA_MINIMA_ACORDES = 0.45; // Más chico ya no se lee
 
-function Dato({ etiqueta, valor }) {
-  return (
-    <View style={styles.dato}>
-      <Text style={styles.datoEtiqueta}>{etiqueta}</Text>
-      <Text style={styles.datoValor}>{valor}</Text>
-    </View>
-  );
-}
-
-// Al lado de los datos: el corazón para marcar o desmarcar la canción como favorita
-function DatoFavorita({ favorita, onPress }) {
-  return (
-    <TouchableOpacity
-      style={[styles.dato, styles.datoFavorita]}
-      onPress={onPress}
-      activeOpacity={0.8}
-      accessibilityRole="button"
-      accessibilityLabel={favorita ? 'Quitar de favoritas' : 'Marcar como favorita'}
-      accessibilityState={{ selected: favorita }}
-    >
-      <Text style={styles.datoEtiqueta}>Favorita</Text>
-      <Text style={[styles.corazon, favorita && styles.corazonActivo]}>{favorita ? '♥' : '♡'}</Text>
-    </TouchableOpacity>
-  );
-}
-
-// Cómo se arma un acorde, encima de la pantalla
-function DiagramaAcorde({ cancion, nombre, onCerrar }) {
-  return (
-    <Modal
-      visible={!!nombre}
-      {...PROPS_CORTINA}
-      animationType="fade"
-      onRequestClose={onCerrar}
-      supportedOrientations={['landscape', 'landscape-left', 'landscape-right', 'portrait']}
-    >
-      <Pressable style={styles.fondoModal} onPress={onCerrar} accessibilityLabel="Cerrar">
-        {!!nombre && (
-          <Pressable style={styles.tarjetaModal} onPress={() => {}}>
-            <Text style={styles.tituloModal}>{nombre}</Text>
-            <GuitarNeck posiciones={formaDeAcorde(cancion, nombre)} />
-            <Text style={styles.ayudaModal}>
-              Los números son los dedos. Las cuerdas con ✕ no se tocan.{cancion.capo ? ` Con capo, el traste 0 es el capo (traste ${cancion.capo}).` : ''}
-            </Text>
-            <Button title="Cerrar" variant="secondary" onPress={onCerrar} />
-          </Pressable>
-        )}
-      </Pressable>
-    </Modal>
-  );
-}
-
-// Una opción de dos o más, como botones
-function Opciones({ opciones, valor, onCambiar }) {
-  return (
-    <View style={styles.opciones}>
-      {opciones.map((o) => (
-        <TouchableOpacity
-          key={o.titulo}
-          style={[styles.opcion, valor === o.valor && styles.opcionActiva]}
-          onPress={() => onCambiar(o.valor)}
-          activeOpacity={0.8}
-          accessibilityRole="radio"
-          accessibilityState={{ selected: valor === o.valor }}
-        >
-          <Text style={styles.opcionTexto}>{o.titulo}</Text>
-        </TouchableOpacity>
-      ))}
-    </View>
-  );
-}
-
 export function CancionScreen({ route, navigation }) {
   const cancionesService = useServicioCanciones();
+  const { mostrarToast } = useAvisos();
   const insets = useSafeAreaInsets();
   const { perfil } = useContext(AuthContext);
   const id = route.params?.id;
-  // Se muestra la que trae la lista mientras se pide la versión actual al backend
+  // Se muestra la que trae la lista (o la guardada en caché) mientras se pide la versión actual al backend
   // (si alguien cambió el tempo o el rasgueo, se usa lo último)
-  const [original, setOriginal] = useState(route.params?.cancion?.id === id ? route.params.cancion : null);
-  const [cargando, setCargando] = useState(!original);
-  const [error, setError] = useState(null);
+  const consulta = useCancion(id);
+  const desdeLista = route.params?.cancion?.id === id ? route.params.cancion : null;
+  const original = consulta.data || desdeLista;
   const [acordeAbierto, setAcordeAbierto] = useState(null);
   // modo: null (la ficha de la canción) | 'aprender' | 'tocar'
   const [modo, setModo] = useState(null);
@@ -139,23 +70,6 @@ export function CancionScreen({ route, navigation }) {
   const riff = useMemo(() => (cancion ? riffDeCancion(cancion, velocidad) : null), [cancion, velocidad]);
   const rasgueos = useMemo(() => (cancion ? rasgueosDeCancion(cancion) : []), [cancion]);
 
-  useEffect(() => {
-    let cancelado = false;
-    (async () => {
-      setError(null);
-      try {
-        const datos = await cancionesService.obtener(id);
-        if (!cancelado && datos) setOriginal(datos);
-      } catch (e) {
-        // Si ya se tiene la de la lista, se sigue con esa
-        if (!cancelado) setError(e.message);
-      } finally {
-        if (!cancelado) setCargando(false);
-      }
-    })();
-    return () => { cancelado = true; };
-  }, [id]);
-
   const volver = (
     <TouchableOpacity style={styles.volver} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Volver a Canciones">
       <Icono nombre="volver" tamano={18} />
@@ -165,23 +79,27 @@ export function CancionScreen({ route, navigation }) {
   const relleno = { paddingLeft: Math.max(insets.left, 20), paddingRight: Math.max(insets.right, 20) };
 
   if (!original) {
+    // Si ya se tiene la de la lista, se sigue con esa aunque falle el pedido
+    const error = mensajeError(consulta);
+    let aviso = <Text style={styles.texto}>No encontramos esta canción.</Text>;
+    if (consulta.isLoading) aviso = <ActivityIndicator color="#fff" size="large" />;
+    else if (error) aviso = <EstadoError mensaje={error} onReintentar={() => consulta.refetch()} reintentando={consulta.isFetching} />;
     return (
       <Background>
         <View style={[styles.container, relleno]}>
           <ScreenHeader title="Canción" right={volver} />
-          {cargando
-            ? <ActivityIndicator color="#fff" size="large" />
-            : <Text style={styles.texto}>{error || 'No encontramos esta canción.'}</Text>}
+          {aviso}
         </View>
       </Background>
     );
   }
 
   // Al tocarla hasta el final a velocidad original se guardan las estrellas (el backend se queda con el mejor resultado).
-  // Si no se pudo guardar no se molesta: se vuelve a guardar la próxima vez que se toque.
+  // Si no se pudo guardar se avisa con un cartelito: se vuelve a guardar la próxima vez que se toque.
   const guardarEstrellas = ({ aciertos, total }) => {
     if (velocidad !== VELOCIDADES.original || !perfil?.id) return;
-    cancionesService.guardarEstrellas(perfil.id, id, estrellasDeResultado(aciertos, total)).catch(() => {});
+    cancionesService.guardarEstrellas(perfil.id, id, estrellasDeResultado(aciertos, total))
+      .catch(() => mostrarToast('No pudimos guardar tus estrellas. Probá de nuevo.', 'error'));
   };
 
   const salir = () => {
@@ -260,9 +178,9 @@ export function CancionScreen({ route, navigation }) {
           <ScrollView style={styles.columna} contentContainerStyle={styles.columnaContenido} showsVerticalScrollIndicator={false} bounces={false}>
             <Text style={styles.artista}>{cancion.artista}</Text>
             <View style={styles.datos}>
-              <Dato etiqueta="Tempo" valor={`~${original.bpm} BPM`} />
-              {original.capo > 0 && <Dato etiqueta="Capo" valor={`Traste ${original.capo}`} />}
-              <Dato etiqueta="Nivel" valor={nivelDeCancion(cancion)} />
+              <DatoCancion etiqueta="Tempo" valor={`~${original.bpm} BPM`} />
+              {original.capo > 0 && <DatoCancion etiqueta="Capo" valor={`Traste ${original.capo}`} />}
+              <DatoCancion etiqueta="Nivel" valor={nivelDeCancion(cancion)} />
               {perfil?.id ? <DatoFavorita favorita={favoritas.includes(original.id)} onPress={() => alternarFavorita(original)} /> : null}
             </View>
 
@@ -304,7 +222,7 @@ export function CancionScreen({ route, navigation }) {
             {original.capo > 0 && (
               <View style={styles.capo}>
                 <Text style={styles.ayuda}>Capo en el traste {original.capo}. Sin capo suena más grave.</Text>
-                <Opciones
+                <OpcionesCancion
                   valor={conCapo}
                   onCambiar={setConCapo}
                   opciones={[{ valor: true, titulo: 'Con capo' }, { valor: false, titulo: 'Sin capo' }]}
@@ -330,12 +248,6 @@ const styles = StyleSheet.create({
   volverTexto: { color: '#fff', fontWeight: 'bold', fontSize: 14 },
   artista: { color: 'rgba(255,255,255,0.9)', fontSize: 19, fontWeight: '600' },
   datos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  dato: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.3)' },
-  datoEtiqueta: { color: 'rgba(255,255,255,0.65)', fontSize: 12, fontWeight: '600' },
-  datoValor: { color: '#fff', fontSize: 17, fontWeight: 'bold' },
-  datoFavorita: { alignItems: 'center' },
-  corazon: { color: 'rgba(255,255,255,0.85)', fontSize: 22, lineHeight: 22 },
-  corazonActivo: { color: '#ffb3bd' },
   texto: { color: '#fff', fontSize: 16, lineHeight: 22 },
   subtitulo: { color: '#fff', fontSize: 21, fontWeight: 'bold', fontFamily: FUENTE_TITULO, marginTop: 8 },
   ayuda: { color: 'rgba(255,255,255,0.8)', fontSize: 15, lineHeight: 21 },
@@ -348,13 +260,5 @@ const styles = StyleSheet.create({
   eleccion: { flex: 1, justifyContent: 'center', padding: 18, borderRadius: 16, backgroundColor: 'rgba(30,26,92,0.88)', borderWidth: 1.5, borderColor: '#b28cff', gap: 6 },
   eleccionTitulo: { color: '#fff', fontSize: 22, fontWeight: 'bold' },
   eleccionTexto: { color: 'rgba(255,255,255,0.9)', fontSize: 16, lineHeight: 22 },
-  opciones: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  opcion: { minHeight: 48, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.3)' },
-  opcionActiva: { backgroundColor: '#4c52d9' },
-  opcionTexto: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   capo: { padding: 14, borderRadius: 14, backgroundColor: 'rgba(255,211,92,0.12)', borderWidth: 1, borderColor: 'rgba(255,211,92,0.4)', gap: 6 },
-  fondoModal: { flex: 1, backgroundColor: colorCortina('rgba(0,0,0,0.6)'), justifyContent: 'center', alignItems: 'center', padding: 20 },
-  tarjetaModal: { width: '100%', maxWidth: 640, padding: 16, borderRadius: 18, backgroundColor: '#2b2660', gap: 10 },
-  tituloModal: { color: '#fff', fontSize: 20, fontWeight: 'bold', fontFamily: FUENTE_TITULO, textAlign: 'center' },
-  ayudaModal: { color: 'rgba(255,255,255,0.8)', fontSize: 13, textAlign: 'center' },
 });

@@ -54,13 +54,13 @@ La app se ordena en dos niveles: primero por tipo de archivo (pantalla, componen
 | Carpeta | Qué contiene | Subcarpetas |
 | --- | --- | --- |
 | `src/screens/` | Una pantalla por archivo (`XxxScreen.js`). Solo arman la vista y usan hooks. | `aprender/`, `ayuda/`, `cuenta/`, `perfil/`, `social/` |
-| `src/components/` | Piezas reutilizables. No hay archivos sueltos en la raíz. | `ui/` (piezas generales), `form/` (con `campos/`), `menu/`, `microfono/`, `perfil/`, `leccion/` (con `pasos/`, `practica/`, `mastil/`), `grupos/` (con `administrar/`), `moderacion/`, `home/`, `canciones/`, `afinador/`, `ranking/`, `icono/` |
+| `src/components/` | Piezas reutilizables. No hay archivos sueltos en la raíz. | `ui/` (piezas generales), `avisos/` (error, vacío, alerta, cartelito, sin conexión), `form/` (con `campos/`), `menu/`, `microfono/`, `perfil/`, `leccion/` (con `pasos/`, `practica/`, `mastil/`), `grupos/` (con `administrar/`), `moderacion/`, `home/`, `canciones/`, `afinador/`, `ranking/`, `icono/` |
 | `src/hooks/` | Lógica con estado. Sueltos, los de datos y generales (`useConsultas`, `useServicios`, `useZurdo`…). | `microfono/` (todo lo que escucha), `social/` (chat, grupos, invitaciones), `ui/` (teclado, márgenes, desplegables) |
 | `src/services/` | Llamadas al backend, una por módulo. | `aprender/`, `cuenta/`, `social/` |
 | `src/utils/` | Lógica pura sin React, cada una con su test al lado. Sueltas, las generales. | `musica/`, `leccion/`, `social/` |
 | `src/api/` | Cliente axios con tokens (`axiosClient`, `tokenSesion`) y caché (`queryClient`). | |
 | `src/config/api.js` | URL del backend y todos los `ENDPOINTS`. | |
-| `src/context/` | Estado global: sesión (`AuthContext`), racha (`StreakContext`), permiso de micrófono (`PermisoMicrofonoContext`) y vista de la lección (`VistaLeccionContext`). | |
+| `src/context/` | Estado global: sesión (`AuthContext`), racha (`StreakContext`), permiso de micrófono (`PermisoMicrofonoContext`), vista de la lección (`VistaLeccionContext`) y avisos (`AvisosContext`: alerta propia, cartelito y cartel de sin conexión). | |
 | `src/data/`, `src/theme/` | Datos fijos y fuentes. | |
 | `plugins/` | Plugins de configuración de Expo que modifican el proyecto nativo al compilar (`withModalEnRecorte`). | |
 | `scripts/` | Scripts de apoyo (`generarClics.mjs`). | |
@@ -82,7 +82,7 @@ No crear carpetas nuevas si ya existe una para eso.
 ## 6. Cómo se piden datos al backend
 Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` → backend**.
 - Las URLs se agregan solo en `ENDPOINTS` de `src/config/api.js`. Nunca escribir una URL suelta en una pantalla o service.
-- Los services siguen el patrón de `src/services/social/gruposService.js`: `pedir()` para leer, `modificar()` para cambiar datos, `getErrorMessage()` para el texto del error. Devuelven `response.data.data` (el backend responde `{ success, message, data }`).
+- Los services siguen el patrón de `src/services/social/gruposService.js`: `pedir()` para leer, `modificar()` para cambiar datos y `crearErrorApp()` (de `utils/errorUtils.js`) para el error: trae `message` listo para mostrar, más `status`, `tipo` y `codigo`. Devuelven `response.data.data` (el backend responde `{ success, message, data }`).
 - Después de crear, cambiar o borrar algo, invalidar las claves de caché que correspondan (`invalidar('misGrupos', ...)`), o la pantalla va a mostrar datos viejos.
 - Claves de React Query: primero el nombre del dato y después el perfil activo (`['mapa', perfilId, cursoId]`).
 - Solo se guarda en el celular lo liviano (`CLAVES_PERSISTIDAS` en `queryClient.js`). No agregar ahí datos con fotos en base64 ni datos que cambian seguido.
@@ -110,6 +110,14 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 - Reusar los colores que ya usa la app (`#4c52d9` violeta principal, `#b28cff`, `#a3fba3`, `#ffb3bd`, `#ffd35c`) en vez de inventar nuevos.
 - Fuente de títulos: siempre `FUENTE_TITULO` de `src/theme/fuentes.js`. Nunca `'serif'` directo: en iOS la app se cae.
 - Los textos de la app van en español rioplatense con voseo ("Revisá tu conexión", "Tocá el acorde").
+
+### Mensajes de error, vacío y sin conexión (un solo formato)
+- **Nunca** se muestran datos técnicos (códigos, rutas, stacks, textos en inglés). Todo error pasa por `src/utils/errorUtils.js`, con este criterio mixto: si no hay conexión, se cae el servidor (5xx o páginas HTML) o hay un timeout, siempre se muestra un texto propio; en los errores de negocio (4xx) se muestra el `message` del backend, salvo que parezca técnico.
+- Para decidir qué hacer, usar `error.codigo` o `error.status`, **nunca el texto del mensaje**. Códigos del backend: `EMAIL_NO_CONFIRMADO`, `NO_SOS_MIEMBRO`, `LECCION_YA_COMPLETADA`.
+- Toda pantalla que carga datos contempla los tres estados: cargando, error con `<EstadoError>` (con "Reintentar") y vacío con `<EstadoVacio>`, ambos de `components/avisos/`. Un error nunca se muestra como si fuera un vacío ("no tenés amigos" cuando falló la carga) ni con datos falsos (nada de cursos inventados ni "0%" de relleno).
+- No usar `Alert.alert` (en web no se ve): usar `mostrarAlerta(titulo, mensaje, botones)` de `useAvisos()`, que acepta los mismos argumentos. Los títulos dicen qué pasó ("No pudimos crear tu cuenta"), nunca solo "Error".
+- Cuando una acción sale bien, se avisa con `mostrarToast(texto)`, o con `mostrarToast(texto, 'error')` si falla. Adentro de un `Modal`, el aviso va dentro de la misma ventana, porque el cartelito quedaría tapado.
+- Sin internet: NetInfo (`@react-native-community/netinfo`) le avisa a React Query (`onlineManager` en `queryClient.js`), aparece el cartel global y, cuando vuelve la conexión, se recarga solo. Para saber en una pantalla si hay conexión, usar `useConexion()`.
 - Teclado: en iPhone, mientras se escribe, se ve lo escrito arriba del teclado y se puede cerrar con "Listo". Los campos nuevos usan `InputField` o `CampoTexto` (no `TextInput` directo), y cada `Modal` con campos suma `<BarraTeclado />` (las pantallas ya la tienen por `Background`). Vale también para los buscadores.
 
 ## 10. Configuración y seguridad

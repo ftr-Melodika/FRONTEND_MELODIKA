@@ -2,11 +2,43 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-09 14:52 · Backend apagado: "problema de nuestro lado" en vez de "revisá tu conexión"
+- **Antes:** con internet andando pero el backend apagado, la app decía "No pudimos conectarnos. Revisá tu conexión a internet…", como si la culpa fuera del alumno.
+- **Ahora:** si el servidor no responde y el celular tiene internet (según NetInfo), dice "Tuvimos un problema de nuestro lado. Probá de nuevo en un rato.". Sin internet sigue diciendo "No pudimos conectarnos…". El chat de grupo también lo distingue: "No pudimos actualizar el chat" o "Sin conexión".
+- **Archivos:** `utils/errorUtils.js` (nuevo `registrarDetectorInternet`, con 2 tests más) y `api/queryClient.js` (registra `onlineManager.isOnline()`).
+- **Backend:** ya pasó a voseo "No tenés permisos…" y "Ya tenés un perfil…". Se va a ver cuando se publique en Render.
+
+## 2026-12-09 · Arreglos que aparecieron al revisar los mensajes de error
+- **Validar el email:** está en un solo lugar, `utils/email.js` (con test). Antes la misma regla estaba copiada en `MensajeForm`, `LoginScreen`, `RegisterScreen` y `RecuperarPasswordScreen`.
+- **Chat de grupo:**
+  - El aviso de arriba solo dice "Sin conexión: reintentando..." si de verdad no hay conexión. Si falla el servidor, dice "No pudimos actualizar el chat: reintentando...". Archivos: `utils/social/mensajesChat.js` (con test) y `hooks/social/useMensajesGrupo.js`.
+  - La caja de escribir usa `CampoTexto`, así que en iPhone se ve la franja del teclado con lo escrito y "Listo". Se sacó el "Listo" propio que tenía, para que no haya dos.
+  - Se dividió en partes: el ranking pasó al hook nuevo `hooks/social/useRankingDeGrupo.js` y la caja de escribir al componente nuevo `components/grupos/RedactorMensaje.js`. `GrupoChatScreen` bajó de 371 a 313 líneas.
+- **Canción:** los datos de la ficha, las opciones de capo y el diagrama del acorde pasaron a `components/canciones/` (`DatoCancion`, `OpcionesCancion`, `DiagramaAcorde`). `CancionScreen` bajó de 350 a 264 líneas.
+- **Backend:** se le pidió a su chat pasar a voseo "No tienes permisos…" y "Ya tienes un perfil…".
+- [ ] **Falta probar en iPhone:** escribir en el chat (franja del teclado y "Listo") y abrir el diagrama de un acorde en una canción.
+
+## 2026-12-09 · Mensajes de error, vacío y sin conexión (tarjeta de Trello)
+- **Errores claros:** ya no aparecen errores técnicos como "Error del servidor (404)" o textos en inglés. Sin conexión o con el servidor caído, la app muestra un texto propio; en los errores de negocio muestra el del backend si es apto. Archivos: `utils/errorUtils.js` (nuevo, con test), `api/pedir.js` y los services de cuenta y lecciones.
+- **Reintentar:** cada pantalla con datos muestra el error con "Reintentar" y un texto cuando está vacía. Los vacíos que mentían se corrigieron: CrearGrupo, el ranking del chat, favoritas, Elegir perfil y Progreso.
+- **Curso inventado:** se eliminó. Antes aparecía sin conexión y daba XP falsa; ahora se ve un error con "Reintentar".
+- **Sin conexión:** se agregó `@react-native-community/netinfo` (con `npx expo install`). Aparece un cartel arriba y, al volver la conexión, las pantallas se recargan solas. Los 4xx ya no se reintentan, así que con el servidor caído la espera baja de ~21 s a ~11 s.
+- **Avisos propios:** una ventana de alerta y un cartelito temporal reemplazan a `Alert.alert`, que en web no se veía. Ahora también se avisa cuando una acción sale bien: aceptar una solicitud, salir de un grupo, etc.
+- **Expulsión de un grupo y lección repetida:** se detectan con los códigos del backend (`NO_SOS_MIEMBRO`, `LECCION_YA_COMPLETADA`), no por el texto.
+- **Archivos nuevos:** `components/avisos/` (EstadoError, EstadoVacio, AlertaModal, Toast, BannerSinConexion), `context/AvisosContext.js`, `hooks/useAvisos.js`, `hooks/useConexion.js`, `utils/errorUtils.test.js`.
+- **Archivos cambiados:** `App.js`, `queryClient.js`, `useConsultas.js`, `AuthContext.js`, `mensajesChat.js` y su test, `package.json`, `CLAUDE.md`, las pantallas de `screens/aprender`, `perfil`, `social` y `cuenta`, `components/grupos`, `moderacion`, `leccion/pasos/CancionStep.js`, `form/MensajeForm.js`, `form/campos/AvatarPicker.js` y `useAlternarFavorita.js`.
+- [ ] **Falta probar en el celular:** modo avión, backend apagado, una cuenta nueva sin datos y la versión web.
+- [ ] **Hay que recompilar la app** (`npm run android` / EAS): NetInfo trae código nativo, así que no anda en la app instalada vieja.
+
+## 2026-12-07 · Pruebas en iPhone
+- Salieron bien: franja del teclado, los dos "Volver", "Agregar amigos", denunciar y bloquear, herencia de admin, mensajes de un perfil eliminado y eliminar una cuenta.
+- [ ] No se probó: iniciar sesión con Google, ni práctica, ritmo, afinador y canciones con la guitarra.
+
 ## 2026-12-07 · Franja del teclado: blanca, sin pisar la isla y en los buscadores
 - Ahora es blanca y deja libres los costados donde está la isla o el notch.
 - Aparece también en "Elegí integrantes", mis grupos, canciones y país.
 - Archivos: `BarraTeclado.js`, `CampoTexto.js`, `SelectorAmigos.js`, `GruposScreen.js`, `CancionesScreen.js`, `PaisField.js`, `CLAUDE.md`.
-- [ ] Sin probar en iPhone.
+- [x] Probado en iPhone el 2026-12-07.
 
 ## 2026-12-07 · Arreglo: error al abrir la app en iPhone
 - Salía `No safe area value available`: la franja del teclado pedía los márgenes también en la pantalla de carga, que está fuera de la navegación. Archivo: `components/form/BarraTeclado.js`.
@@ -17,7 +49,7 @@ Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva 
 - Si alguien te bloqueó, su perfil dice "Este perfil no está disponible".
 - **Necesita el backend con las rutas nuevas y la migración 018** (todavía no está en su `main`).
 - Archivos nuevos: `components/moderacion/`, `services/social/moderacionService.js`, `utils/social/moderacion.js` y su test. Cambiados: `api.js`, `useServicios.js`, `useMensajesGrupo.js`, `MensajeChat.js`, `PanelGrupo.js`, `GrupoChatScreen.js`, `PerfilPublicoScreen.js`, `AjustesCuentaScreen.js`, `package.json`, `CLAUDE.md`.
-- [ ] Sin probar en pantalla.
+- [x] Probado en iPhone el 2026-12-07.
 - [ ] Pendiente para publicar: texto de términos de uso y política de privacidad (hoy hay una casilla sin texto) y filtro de contenido ofensivo.
 
 ## 2026-12-07 · Rama de prueba `pruebas-2026-12-07`
@@ -27,7 +59,7 @@ Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva 
 - En la pestaña "Miembros" hay un botón que abre directo la lista de amigos, para admins o quien tenga permiso de agregar. Antes había que entrar por "Administrar grupo".
 - Con 50 integrantes se ve apagado y dice "Grupo completo (50)". El backend va a responder 409 si no entran todos; la app ya muestra ese mensaje.
 - Archivos: `PanelGrupo.js`, `AdministrarGrupoModal.js`, `GrupoChatScreen.js`, `utils/social/grupos.js` y su test.
-- [ ] Sin probar en pantalla.
+- [x] Probado en iPhone el 2026-12-07.
 
 ## 2026-12-07 · Teclado del iPhone: ver lo que se escribe y cerrarlo
 - En los formularios aparece arriba del teclado una franja con lo escrito (las contraseñas como puntos) y el botón "Listo". Incluye crear y editar grupo, feedback, errores, contacto, acceso, registro, perfil y ranking.
@@ -35,12 +67,13 @@ Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva 
 - Los buscadores no cambian. Android y web tampoco.
 - No se usa `InputAccessoryView` porque React Native 0.88 lo marca para eliminar.
 - Archivos nuevos: `components/form/BarraTeclado.js`, `components/form/CampoTexto.js`, `utils/campoActivo.js` y su test. Cambiados: `Background.js`, `FormScroll.js`, `InputField.js`, `MensajeForm.js`, `CrearGrupo.js`, `SelectorAmigos.js`, `DatosGrupo.js`, `AdministrarGrupoModal.js`, `EditarRankingModal.js`, `GruposScreen.js`, `GrupoChatScreen.js`, `package.json` y `CLAUDE.md`.
-- [ ] Sin probar en iPhone.
+- [x] Probado en iPhone el 2026-12-07.
 
 ## 2026-12-07 · Arreglada la navegación para volver
 - El ranking del grupo tiene botón "Volver" (`src/screens/social/RankingGrupoScreen.js`).
 - Al guardar la Configuración, si no hay pantalla anterior se va a Cursos (`src/screens/perfil/EditUserScreen.js`).
-- [ ] Sin probar en pantalla: los dos arreglos, y el ancho del encabezado del ranking en iPhone y pantallas angostas.
+- [x] Los dos arreglos, probados en iPhone el 2026-12-07.
+- [ ] Sin probar: el ancho del encabezado del ranking en pantallas angostas.
 - [ ] Sin comprobar: si en Android el botón "Atrás" cierra la app desde las pantallas del menú.
 
 ## 2026-12-07 00:31 · PENDIENTE: probar antes de lanzar
@@ -49,7 +82,7 @@ No se pudo probar todavía. Los tests y la compilación pasan, pero no reemplaza
 **Con dos celulares y dos cuentas de prueba (A y B), en el mismo grupo**
 - [ ] A y B se mandan mensajes: llegan solos, sin repetirse, y "Ver mensajes anteriores" trae los viejos.
 - [ ] B escribe el último mensaje, A deja el chat abierto y B elimina su perfil: en A no aparece "Sin conexión" y puede seguir enviando.
-- [ ] A sale del chat y vuelve: donde escribió B dice "Usuario eliminado / Mensaje eliminado".
+- [x] A sale del chat y vuelve: donde escribió B dice "Usuario eliminado / Mensaje eliminado".
 - [ ] Si el de B era el último mensaje, la lista de grupos dice "Usuario eliminado: Mensaje eliminado".
 - [ ] Repetir eliminando la cuenta de B.
 

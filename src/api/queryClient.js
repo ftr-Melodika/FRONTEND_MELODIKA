@@ -1,9 +1,20 @@
 // Archivo: src/api/queryClient.js
 // Caché de datos del servidor (React Query). Muestra al instante lo último que se vio y lo actualiza
 // en segundo plano. Parte de la caché se guarda en el celular para que al reabrir la app ya haya algo.
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, onlineManager } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import NetInfo from '@react-native-community/netinfo';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
+import { debeReintentar, registrarDetectorInternet } from '../utils/errorUtils';
+
+// React Query se entera de si hay internet por NetInfo (en el celular no tiene cómo saberlo solo).
+// Al volver la conexión, recarga sola las consultas de las pantallas abiertas (refetchOnReconnect).
+// "Sin dato todavía" (null) cuenta como conectado, para no mostrar el cartel por error al abrir la app.
+const estaConectado = (estado) => estado.isConnected !== false && estado.isInternetReachable !== false;
+onlineManager.setEventListener((setOnline) => NetInfo.addEventListener((estado) => setOnline(estaConectado(estado))));
+// Con internet, si el backend no responde (apagado o caído), el error dice "problema de nuestro lado"
+// y no "revisá tu conexión", porque la conexión del alumno anda bien.
+registrarDetectorInternet(() => onlineManager.isOnline());
 
 const UN_DIA_MS = 24 * 60 * 60 * 1000;
 const CLAVE_CACHE = 'melodikaQueryCache';
@@ -13,8 +24,11 @@ export const queryClient = new QueryClient({
     queries: {
       staleTime: 30 * 1000, // Dentro de este tiempo, volver a una pantalla no vuelve a pedir nada
       gcTime: UN_DIA_MS, // Tiene que ser >= al maxAge de la persistencia
-      retry: 1,
+      retry: debeReintentar, // Un reintento por conexión o servidor; los 4xx no (fallarían igual)
       refetchOnWindowFocus: false,
+      // Pide aunque no haya internet: así la pantalla muestra el error con "Reintentar" en vez de quedarse
+      // cargando para siempre (con el modo por defecto, la consulta se pausa en silencio sin conexión)
+      networkMode: 'always',
     },
   },
 });

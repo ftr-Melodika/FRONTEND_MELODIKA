@@ -2,7 +2,7 @@
 // Ajustes de la cuenta (no del perfil): el correo con el que se entró, las personas bloqueadas y la zona para
 // eliminarla.
 import { useState, useContext } from 'react';
-import { View, Text, StyleSheet, Alert, Dimensions, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
 import { Icono } from '../../components/icono/Icono';
 import { Background } from '../../components/ui/Background';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
@@ -14,10 +14,15 @@ import { FormScroll } from '../../components/form/FormScroll';
 import { REQUISITOS_PASSWORD, passwordValida } from '../../utils/password';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAuth } from '../../hooks/useServicios';
+import { useAvisos } from '../../hooks/useAvisos';
+
+// Al cambiar la contraseña, un 503 significa que pudo haber cambiado igual: el texto genérico de "problema de nuestro lado" confundiría
+const MENSAJE_CAMBIO_SIN_CONFIRMAR = 'No pudimos confirmar el cambio. Probá entrar con la contraseña nueva antes de intentarlo otra vez.';
 
 export function AjustesCuentaScreen() {
   const authService = useServicioAuth();
   const { userData: cuenta, perfil, logout } = useContext(AuthContext);
+  const { mostrarAlerta, mostrarToast } = useAvisos();
   const [abiertoBloqueados, setAbiertoBloqueados] = useState(false);
   const cardWidth = Math.round(Dimensions.get('window').width * 0.94);
 
@@ -34,10 +39,10 @@ export function AjustesCuentaScreen() {
   const sinPassword = cuenta?.tienePassword === false;
 
   const cambiarPassword = async () => {
-    if (!passActual || !passNueva || !passRepetida) return Alert.alert('Faltan datos', 'Completá los tres campos.');
-    if (!passwordValida(passNueva)) return Alert.alert('Contraseña no válida', REQUISITOS_PASSWORD);
-    if (passNueva !== passRepetida) return Alert.alert('Error', 'Las contraseñas nuevas no coinciden.');
-    if (passNueva === passActual) return Alert.alert('Error', 'La contraseña nueva debe ser distinta de la actual.');
+    if (!passActual || !passNueva || !passRepetida) return mostrarAlerta('Faltan datos', 'Completá los tres campos.');
+    if (!passwordValida(passNueva)) return mostrarAlerta('Contraseña no válida', REQUISITOS_PASSWORD);
+    if (passNueva !== passRepetida) return mostrarAlerta('Revisá los datos', 'Las contraseñas nuevas no coinciden.');
+    if (passNueva === passActual) return mostrarAlerta('Revisá los datos', 'La contraseña nueva debe ser distinta de la actual.');
     setCambiando(true);
     try {
       await authService.cambiarPassword(passActual, passNueva);
@@ -45,29 +50,31 @@ export function AjustesCuentaScreen() {
       setPassNueva('');
       setPassRepetida('');
       setAbiertoPassword(false);
-      Alert.alert('¡Listo!', 'Tu contraseña se actualizó correctamente.');
+      mostrarToast('Tu contraseña se actualizó.', 'exito');
     } catch (error) {
-      Alert.alert('No se pudo cambiar la contraseña', error.message);
+      const mensaje = error.status === 503 ? MENSAJE_CAMBIO_SIN_CONFIRMAR : error.message;
+      mostrarAlerta('No se pudo cambiar la contraseña', mensaje);
     } finally {
       setCambiando(false);
     }
   };
 
   const eliminar = async () => {
-    if (!sinPassword && !password) return Alert.alert('Falta la contraseña', 'Ingresá tu contraseña para confirmar.');
     setEliminando(true);
     try {
       await authService.eliminarCuenta(sinPassword ? undefined : password);
     } catch (error) {
       setEliminando(false);
-      return Alert.alert('No se pudo eliminar la cuenta', error.message);
+      return mostrarAlerta('No se pudo eliminar la cuenta', error.message);
     }
     // Cuenta borrada: se limpia la sesión y el navegador vuelve solo al inicio de sesión
     await logout();
   };
 
   const pedirConfirmacion = () => {
-    Alert.alert(
+    // La contraseña se pide antes de confirmar, para no aceptar el aviso y recién ahí enterarse de que falta
+    if (!sinPassword && !password) return mostrarAlerta('Falta la contraseña', 'Ingresá tu contraseña para confirmar.');
+    return mostrarAlerta(
       'Eliminar cuenta',
       'Se van a borrar tu cuenta, todos tus perfiles y todo tu progreso. Esta acción no se puede deshacer.',
       [

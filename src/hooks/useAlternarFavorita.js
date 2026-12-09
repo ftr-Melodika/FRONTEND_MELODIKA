@@ -2,12 +2,13 @@
 // Marca o desmarca una canción como favorita del perfil activo. El corazón cambia al instante y,
 // si el servidor no lo guarda, vuelve a como estaba y se avisa.
 import { useCallback, useRef } from 'react';
-import { Alert } from 'react-native';
 import { queryClient } from '../api/queryClient';
 import { useServicioCanciones } from './useServicios';
+import { useAvisos } from './useAvisos';
 
 export function useAlternarFavorita(perfilId) {
   const cancionesService = useServicioCanciones();
+  const { mostrarToast } = useAvisos();
   // Canciones cuyo cambio todavía se está guardando: un segundo toque rápido sobre la misma se ignora
   const guardando = useRef(new Set());
   return useCallback(async (cancion) => {
@@ -25,11 +26,11 @@ export function useAlternarFavorita(perfilId) {
     poner(!eraFavorita);
     try {
       await (eraFavorita ? cancionesService.quitarFavorita : cancionesService.marcarFavorita)(perfilId, cancion.id);
-    } catch (error) {
+    } catch {
       poner(eraFavorita);
-      Alert.alert('No se pudo guardar tu favorita', error.message);
+      mostrarToast('No pudimos guardar tu favorita. Probá de nuevo.', 'error');
     } finally {
       guardando.current.delete(cancion.id);
     }
-  }, [perfilId]);
+  }, [perfilId, cancionesService, mostrarToast]);
 }

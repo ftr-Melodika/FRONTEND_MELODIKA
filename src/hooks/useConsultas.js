@@ -112,5 +112,11 @@ export const useEstrellasCanciones = (perfilId) =>
     enabled: !!perfilId,
   });
 
-// El mensaje de error de una consulta, solo si no hay nada para mostrar (con datos viejos no se molesta)
+// El mensaje de error de una consulta (ya traducido por utils/errorUtils.js), solo si no hay nada para
+// mostrar. Con datos guardados se siguen viendo esos: para avisarlo, ver datosDesactualizados.
 export const mensajeError = (consulta) => (consulta.isError && consulta.data === undefined ? consulta.error.message : null);
+
+// true si falló la última actualización pero quedan datos viejos en pantalla
+export const datosDesactualizados = (consulta) => consulta.isError && consulta.data !== undefined;
+
+export const TEXTO_DATOS_DESACTUALIZADOS = 'No pudimos actualizar. Estás viendo lo último que se cargó.';

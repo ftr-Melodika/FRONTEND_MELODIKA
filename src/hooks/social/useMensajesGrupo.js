@@ -4,7 +4,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { useServicioGrupos } from '../useServicios';
-import { combinar, esExpulsion } from '../../utils/social/mensajesChat';
+import { combinar, esExpulsion, avisoFallaConsulta } from '../../utils/social/mensajesChat';
 import { quitarMensajesDe } from '../../utils/social/moderacion';
 
 const INTERVALO_MS = 5000;
@@ -16,7 +16,8 @@ export function useMensajesGrupo({ miId, grupoId, activo, onExpulsion, onInvitac
   const [mensajes, setMensajes] = useState([]);
   const [hayMasAnteriores, setHayMasAnteriores] = useState(false);
   const [cargandoAnteriores, setCargandoAnteriores] = useState(false);
-  const [sinConexion, setSinConexion] = useState(false);
+  // Texto del aviso cuando falla la consulta periódica (null si anda bien)
+  const [avisoConsulta, setAvisoConsulta] = useState(null);
 
   // La consulta periódica pide "lo que vino después" del último mensaje que TRAJO EL SERVIDOR, sin reiniciar el intervalo.
   // Un mensaje que acabo de enviar no mueve este marcador: si otra persona escribió justo antes que yo y todavía
@@ -32,7 +33,7 @@ export function useMensajesGrupo({ miId, grupoId, activo, onExpulsion, onInvitac
     ultimoIdRef.current = ultimos.length > 0 ? ultimos[ultimos.length - 1].id : null;
     setMensajes(ultimos);
     setHayMasAnteriores(hayMas);
-    setSinConexion(false);
+    setAvisoConsulta(null);
   }, []);
 
   // Al bloquear a alguien: sus mensajes se van ya, y lo que se había pedido antes se descarta
@@ -60,12 +61,12 @@ export function useMensajesGrupo({ miId, grupoId, activo, onExpulsion, onInvitac
         try {
           const nuevos = await traerNuevos();
           if (cancelado) return;
-          setSinConexion(false);
+          setAvisoConsulta(null);
           if (nuevos.some((m) => m.tipo === 'invitacion_ranking')) onInvitacionRanking();
         } catch (e) {
           if (cancelado) return;
           if (esExpulsion(e)) onExpulsion();
-          else setSinConexion(true);
+          else setAvisoConsulta(avisoFallaConsulta(e));
         }
       };
       const intervalo = setInterval(consultar, INTERVALO_MS);
@@ -96,7 +97,7 @@ export function useMensajesGrupo({ miId, grupoId, activo, onExpulsion, onInvitac
   };
 
   return {
-    mensajes, hayMasAnteriores, cargandoAnteriores, sinConexion,
+    mensajes, hayMasAnteriores, cargandoAnteriores, avisoConsulta,
     pedirUltimos, reemplazar, quitarDe, traerNuevos, cargarAnteriores, enviarMensaje,
   };
 }

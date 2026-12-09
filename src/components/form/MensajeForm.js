@@ -11,12 +11,11 @@ import { FormScroll } from './FormScroll';
 import { CampoTexto } from './CampoTexto';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { AuthContext } from '../../context/AuthContext';
-import { useServicioMensajes } from '../../hooks/useServicios';
+import { useServicioMensajes } from '../../hooks/useServicios';
+import { esEmailValido } from '../../utils/email';
 
 const MINIMO_CARACTERES = 10;
 const MAXIMO_CARACTERES = 2000;
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // pedirContacto: agrega los campos Nombre y Email antes de la consulta
 export function MensajeForm({ titulo, tipo, intro, etiquetaCategoria, categorias, placeholder, textoExito, pedirContacto = false }) {
@@ -38,10 +37,15 @@ export function MensajeForm({ titulo, tipo, intro, etiquetaCategoria, categorias
         setResultado({ ok: false, texto: 'Ingresá tu nombre.' });
         return;
       }
-      if (!EMAIL_REGEX.test(email.trim())) {
+      if (!esEmailValido(email)) {
         setResultado({ ok: false, texto: 'Ingresá un email válido.' });
         return;
       }
+    }
+    // El mensaje se manda a nombre del perfil: sin uno elegido (por ejemplo, si se cerró la sesión) no se puede
+    if (!perfil?.id) {
+      setResultado({ ok: false, texto: 'Elegí un perfil para poder mandarnos tu mensaje.' });
+      return;
     }
     if (largo < MINIMO_CARACTERES) {
       setResultado({ ok: false, texto: `Contanos un poco más (mínimo ${MINIMO_CARACTERES} caracteres).` });

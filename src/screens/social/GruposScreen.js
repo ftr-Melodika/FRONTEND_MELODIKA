@@ -6,12 +6,13 @@ import { useContext, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from '../../components/ui/Background';
-import { Button } from '../../components/ui/Button';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { InputField } from '../../components/form/campos/InputField';
 import { useTextoDemorado } from '../../hooks/ui/useTextoDemorado';
 import { CrearGrupo } from '../../components/grupos/CrearGrupo';
 import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
+import { EstadoError } from '../../components/avisos/EstadoError';
+import { EstadoVacio } from '../../components/avisos/EstadoVacio';
 import { AuthContext } from '../../context/AuthContext';
 import { ListaSkeleton } from '../../components/ui/Skeleton';
 import { useMisGrupos, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
@@ -35,30 +36,27 @@ function MisGrupos({ miId, onAbrir, onCrear }) {
   const consulta = useMisGrupos(miId, buscado);
   useActualizarAlEnfocar(consulta);
   const grupos = consulta.data ?? [];
-  const cargando = consulta.isPending;
+  // Sin perfil la consulta no arranca: no se deja el esqueleto para siempre
+  const cargando = !!miId && consulta.isPending;
   const error = mensajeError(consulta);
 
   const sinGrupos = !cargando && !error && grupos.length === 0 && !buscado;
   // Sin ningún grupo no hay nada que buscar
   if (sinGrupos && !texto) {
     return (
-      <View style={styles.vacioCaja}>
-        <Text style={styles.vacio}>Todavía no estás en ningún grupo. Creá uno o pedile a un amigo que te agregue.</Text>
-        <Button title="Crear grupo" variant="secondary" onPress={onCrear} style={styles.vacioBoton} />
-      </View>
+      <EstadoVacio
+        mensaje="Todavía no estás en ningún grupo. Creá uno o pedile a un amigo que te agregue."
+        textoAccion="Crear grupo"
+        onAccion={onCrear}
+      />
     );
   }
 
   let contenido;
   if (error) {
-    contenido = (
-      <View style={styles.vacioCaja}>
-        <Text style={styles.error}>{error}</Text>
-        <Button title="Reintentar" variant="secondary" onPress={() => consulta.refetch()} style={styles.vacioBoton} />
-      </View>
-    );
+    contenido = <EstadoError mensaje={error} onReintentar={() => consulta.refetch()} reintentando={consulta.isFetching} />;
   } else if (cargando) contenido = <ListaSkeleton cantidad={4} alto={62} />;
-  else if (grupos.length === 0) contenido = <Text style={styles.vacio}>Ningún grupo coincide con “{buscado}”.</Text>;
+  else if (grupos.length === 0) contenido = <EstadoVacio mensaje={`Ningún grupo coincide con “${buscado}”.`} />;
   else {
     contenido = (
       <FlatList
@@ -144,8 +142,4 @@ const styles = StyleSheet.create({
   nombre: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   detalle: { color: 'rgba(255,255,255,0.7)', fontSize: 13, marginTop: 2 },
   miembros: { color: 'rgba(255,255,255,0.6)', fontSize: 12 },
-  error: { color: '#ffb3bd', fontSize: 14, textAlign: 'center', marginVertical: 8 },
-  vacioCaja: { alignItems: 'center' },
-  vacio: { color: 'rgba(255,255,255,0.8)', fontSize: 15, textAlign: 'center', marginTop: 20 },
-  vacioBoton: { width: 220, marginTop: 12 },
 });

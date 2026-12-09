@@ -1,7 +1,7 @@
 // Pruebas de la lógica del chat de grupos. Ejecutar con: npm test
 import test from 'node:test';
 import assert from 'node:assert';
-import { combinar, horaDe, vistaPrevia, esExpulsion, SIN_RANKING } from './mensajesChat.js';
+import { combinar, horaDe, vistaPrevia, esExpulsion, SIN_RANKING, avisoFallaConsulta, AVISO_CHAT_SIN_CONEXION, AVISO_CHAT_SIN_ACTUALIZAR } from './mensajesChat.js';
 
 test('combinar: no repite mensajes con el mismo id y conserva el orden', () => {
   const resultado = combinar([{ id: 'a' }, { id: 'b' }], [{ id: 'b' }, { id: 'c' }]);
@@ -24,10 +24,18 @@ test('vistaPrevia: un mensaje eliminado no muestra autor ni texto', () => {
   assert.strictEqual(vistaPrevia(ultimo), 'Usuario eliminado: Mensaje eliminado');
 });
 
-test('esExpulsion: solo el 403 que no es de acceso al perfil', () => {
-  assert.strictEqual(esExpulsion({ status: 403, message: 'No sos miembro de este grupo.' }), true);
-  assert.strictEqual(esExpulsion({ status: 403, message: 'Acceso denegado al perfil' }), false);
+test('esExpulsion: solo el 403 con codigo NO_SOS_MIEMBRO', () => {
+  assert.strictEqual(esExpulsion({ status: 403, codigo: 'NO_SOS_MIEMBRO', message: 'No formás parte de este grupo.' }), true);
+  assert.strictEqual(esExpulsion({ status: 403, message: 'Solo un admin del grupo puede hacer esto.' }), false);
   assert.strictEqual(esExpulsion({ status: 404, message: 'No existe' }), false);
+  assert.strictEqual(esExpulsion(null), false);
+});
+
+test('avisoFallaConsulta: "sin conexión" solo si no hubo conexión', () => {
+  assert.strictEqual(avisoFallaConsulta({ tipo: 'conexion' }), AVISO_CHAT_SIN_CONEXION);
+  assert.strictEqual(avisoFallaConsulta({ request: {} }), AVISO_CHAT_SIN_CONEXION);
+  assert.strictEqual(avisoFallaConsulta({ tipo: 'servidor', status: 500 }), AVISO_CHAT_SIN_ACTUALIZAR);
+  assert.strictEqual(avisoFallaConsulta({ tipo: 'negocio', status: 403 }), AVISO_CHAT_SIN_ACTUALIZAR);
 });
 
 test('horaDe: formato HH:MM y fecha inválida da texto vacío', () => {

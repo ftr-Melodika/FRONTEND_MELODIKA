@@ -10,9 +10,12 @@ import { ListaSkeleton } from '../../components/ui/Skeleton';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Button } from '../../components/ui/Button';
 import { EditarRankingModal } from '../../components/ranking/EditarRankingModal';
+import { EstadoError } from '../../components/avisos/EstadoError';
+import { EstadoVacio } from '../../components/avisos/EstadoVacio';
 import { AuthContext } from '../../context/AuthContext';
 import { useRankingGrupo, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { useServicioRankings } from '../../hooks/useServicios';
+import { useAvisos } from '../../hooks/useAvisos';
 
 const MEDALLAS = [
   { nombre: 'medalla1', acento: COLORES_ICONO.oro },
@@ -25,11 +28,15 @@ export function RankingGrupoScreen({ route, navigation }) {
   const { grupoId, nombre: nombreGrupo } = route.params;
   const margenes = useMargenesSeguros();
   const { perfil } = useContext(AuthContext);
+  const { mostrarToast } = useAvisos();
   // Con caché: si ya se vio, aparece al instante y se actualiza en segundo plano
   const consulta = useRankingGrupo(perfil?.id, grupoId);
   useActualizarAlEnfocar(consulta);
   const ranking = consulta.data?.participantes ?? [];
-  const loading = consulta.isPending;
+  // Sin perfil la consulta no arranca: no se deja el esqueleto para siempre
+  const loading = !!perfil?.id && consulta.isPending;
+  // "activo: false": en el grupo no hay ranking (nunca se creó o lo borraron), que no es lo mismo que vacío
+  const sinRanking = !!consulta.data && !consulta.data.activo;
   const error = mensajeError(consulta);
 
   // Salir pide un segundo toque para confirmar, como "Salir del grupo" en el chat
@@ -48,6 +55,7 @@ export function RankingGrupoScreen({ route, navigation }) {
     setErrorSalida(null);
     try {
       await rankingsService.salir(perfil.id, grupoId);
+      mostrarToast('Saliste del ranking');
       navigation.goBack();
     } catch (e) {
       setErrorSalida(e.message);
@@ -114,10 +122,14 @@ export function RankingGrupoScreen({ route, navigation }) {
       <View style={[styles.container, margenes]}>
         <ScreenHeader title={titulo ? `Ranking · ${titulo}` : 'Ranking del grupo'} right={acciones} />
 
-        {!!error && <Text style={styles.mensaje}>{error}</Text>}
+        <EstadoError mensaje={error} onReintentar={() => consulta.refetch()} reintentando={consulta.isFetching} />
         {!!errorSalida && <Text style={styles.errorSalida}>{errorSalida}</Text>}
         {!loading && !error && ranking.length === 0 && (
-          <Text style={styles.mensaje}>Nadie aceptó la invitación todavía.</Text>
+          <EstadoVacio
+            mensaje={sinRanking
+              ? 'Este grupo no tiene ranking. Para armar uno, invitá al grupo desde su chat.'
+              : 'Nadie aceptó la invitación todavía.'}
+          />
         )}
 
         {loading && <ListaSkeleton cantidad={6} alto={54} />}
@@ -138,6 +150,7 @@ export function RankingGrupoScreen({ route, navigation }) {
           onCerrar={() => setEditando(false)}
           onBorrado={() => {
             setEditando(false);
+            mostrarToast('Borraste el ranking');
             navigation.goBack();
           }}
         />
@@ -148,7 +161,6 @@ export function RankingGrupoScreen({ route, navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, width: '100%' },
-  mensaje: { color: 'rgba(255,255,255,0.8)', fontSize: 15, textAlign: 'center', marginTop: 20 },
   errorSalida: { color: '#ffb3bd', textAlign: 'center', marginBottom: 8 },
   acciones: { flexDirection: 'row', gap: 8 },
   confirmacion: { flexDirection: 'row', gap: 8 },

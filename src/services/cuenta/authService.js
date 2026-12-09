@@ -1,7 +1,7 @@
 // Archivo: src/services/cuenta/authService.js
 import axiosClient from '../../api/axiosClient';
 import { ENDPOINTS } from '../../config/api';
-import { getErrorMessage } from '../../utils/errorUtils';
+import { crearErrorApp } from '../../utils/errorUtils';
 
 export const authService = {
   login: async (email, password) => {
@@ -13,8 +13,8 @@ export const authService = {
       return { token, refreshToken, expiresAt, cuenta };
     } catch (error) {
       // Atrapamos el error crudo, lo traducimos y lo volvemos a lanzar.
-      // Se conserva el codigo del backend (ej: EMAIL_NO_CONFIRMADO) para que la pantalla lo reconozca.
-      throw Object.assign(new Error(getErrorMessage(error)), { codigo: error.response?.data?.codigo });
+      // crearErrorApp conserva el codigo del backend (ej: EMAIL_NO_CONFIRMADO) para que la pantalla lo reconozca.
+      throw crearErrorApp(error);
     }
   },
 
@@ -25,7 +25,7 @@ export const authService = {
       const response = await axiosClient.post(ENDPOINTS.reenviarConfirmacion, { email });
       return response.data?.message;
     } catch (error) {
-      throw new Error(getErrorMessage(error));
+      throw crearErrorApp(error);
     }
   },
 
@@ -33,7 +33,7 @@ export const authService = {
     try {
       await axiosClient.put(ENDPOINTS.cambiarPassword, { passwordActual, passwordNueva });
     } catch (error) {
-      throw new Error(getErrorMessage(error));
+      throw crearErrorApp(error);
     }
   },
 
@@ -44,7 +44,7 @@ export const authService = {
       const response = await axiosClient.post(ENDPOINTS.recuperarPassword, { email });
       return response.data?.message;
     } catch (error) {
-      throw new Error(getErrorMessage(error));
+      throw crearErrorApp(error);
     }
   },
 
@@ -53,7 +53,7 @@ export const authService = {
     try {
       await axiosClient.delete(ENDPOINTS.eliminarCuenta, { data: password ? { password } : {} });
     } catch (error) {
-      throw new Error(getErrorMessage(error));
+      throw crearErrorApp(error);
     }
   },
 
@@ -68,7 +68,7 @@ export const authService = {
       });
       return response.data;
     } catch (error) {
-      throw new Error(getErrorMessage(error));
+      throw crearErrorApp(error);
     }
   }
 };

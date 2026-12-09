@@ -7,11 +7,11 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-nati
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { LoadingModal } from '../../components/ui/LoadingModal';
-import { Button } from '../../components/ui/Button';
+import { EstadoError } from '../../components/avisos/EstadoError';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { DetalleLogroModal } from '../../components/perfil/DetalleLogroModal';
 import { AuthContext } from '../../context/AuthContext';
-import { useResumen, useCanciones, useEstrellasCanciones, useActualizarAlEnfocar } from '../../hooks/useConsultas';
+import { useResumen, useCanciones, useEstrellasCanciones, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { armarLogros } from '../../utils/logros';
 
 const ACENTO_BLOQUEADO = 'rgba(255,255,255,0.25)';
@@ -37,6 +37,13 @@ export function LogrosScreen({ navigation }) {
   );
   const desbloqueados = logros.filter((l) => l.conseguido).length;
   const loading = consulta.isPending;
+  const error = mensajeError(consulta);
+  // Sin canciones o sin estrellas, los logros de canciones quedarían en 0 aunque no sea cierto: se avisa
+  const fallaronCanciones = !!mensajeError(consultaCanciones) || !!mensajeError(consultaEstrellas);
+  const reintentarCanciones = () => {
+    if (mensajeError(consultaCanciones)) consultaCanciones.refetch();
+    if (mensajeError(consultaEstrellas)) consultaEstrellas.refetch();
+  };
 
   const irA = (pantalla) => {
     setElegido(null);
@@ -47,13 +54,22 @@ export function LogrosScreen({ navigation }) {
     <Background>
       <View style={[styles.container, margenes]}>
         <ScreenHeader title="Logros y recompensas" />
-        <Text style={styles.subtitulo}>{desbloqueados} de {logros.length} logros desbloqueados · Tocá uno para ver cómo conseguirlo</Text>
 
-        {consulta.isError && !consulta.data ? (
-          <View style={styles.error}>
-            <Text style={styles.errorTexto}>No pudimos cargar tus logros. Revisá tu conexión.</Text>
-            <Button title="Reintentar" onPress={() => consulta.refetch()} />
+        {/* Sin el progreso no se muestran los logros: se verían todos en 0 como si no hubieras hecho nada */}
+        {error ? (
+          <View style={styles.centro}>
+            <EstadoError mensaje={error} onReintentar={() => consulta.refetch()} reintentando={consulta.isFetching} />
           </View>
+        ) : (
+        <>
+        <Text style={styles.subtitulo}>{desbloqueados} de {logros.length} logros desbloqueados · Tocá uno para ver cómo conseguirlo</Text>
+        {fallaronCanciones ? (
+          <EstadoError
+            mensaje="No pudimos cargar tus canciones: los logros de canciones pueden verse incompletos."
+            onReintentar={reintentarCanciones}
+            reintentando={consultaCanciones.isFetching || consultaEstrellas.isFetching}
+            style={styles.avisoCanciones}
+          />
         ) : null}
 
         <ScrollView contentContainerStyle={styles.grid}>
@@ -76,6 +92,8 @@ export function LogrosScreen({ navigation }) {
             </TouchableOpacity>
           ))}
         </ScrollView>
+        </>
+        )}
       </View>
       <DetalleLogroModal logro={elegido} onCerrar={() => setElegido(null)} onIr={irA} />
       <LoadingModal visible={loading} text="Buscando tus logros..." />
@@ -86,8 +104,8 @@ export function LogrosScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, width: '100%' },
   subtitulo: { color: '#fff', fontSize: 14, marginBottom: 12, fontWeight: '600' },
-  error: { alignItems: 'center', gap: 10, paddingVertical: 12 },
-  errorTexto: { color: '#ffb3bd', fontSize: 14, textAlign: 'center' },
+  centro: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  avisoCanciones: { flexDirection: 'row', justifyContent: 'center', paddingVertical: 0, gap: 12, marginBottom: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingBottom: 20 },
   card: { flexGrow: 1, flexBasis: 170, backgroundColor: 'rgba(178,140,255,0.15)', borderRadius: 16, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: '#b28cff' },
   cardBloqueada: { backgroundColor: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.12)' },

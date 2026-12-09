@@ -1,5 +1,5 @@
 import { useState, useContext } from 'react'; 
-import { View, Text, StyleSheet, Alert } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Background } from '../../components/ui/Background';
 import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';
@@ -8,6 +8,9 @@ import { FormScroll } from '../../components/form/FormScroll';
 import { AvisoConfirmarEmail } from '../../components/form/AvisoConfirmarEmail';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAuth, useServicioGoogleAuth } from '../../hooks/useServicios';
+import { useAvisos } from '../../hooks/useAvisos';
+import { esEmailValido } from '../../utils/email';
+
 
 export function LoginScreen({ navigation }) {
   const authService = useServicioAuth();
@@ -17,18 +20,20 @@ export function LoginScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
   const [loadingGoogle, setLoadingGoogle] = useState(false);
   const { login } = useContext(AuthContext);
+  const { mostrarAlerta } = useAvisos();
   // Email que el backend rechazó por no estar confirmado: mientras no se cambie, se ofrece reenviar el correo
   const [emailSinConfirmar, setEmailSinConfirmar] = useState(null);
 
   const handleLogin = async () => {
-    if (!email || !password) return Alert.alert('Error', 'Completá todo.');
+    if (!email || !password) return mostrarAlerta('Faltan datos', 'Completá tu email y tu contraseña.');
+    if (!esEmailValido(email)) return mostrarAlerta('Revisá los datos', 'El email no tiene un formato válido.');
     setLoading(true);
     try {
       const data = await authService.login(email.trim(), password);
       await login(data.token, data.cuenta, data.refreshToken, data.expiresAt);
     } catch (error) {
       if (error.codigo === 'EMAIL_NO_CONFIRMADO') setEmailSinConfirmar(email.trim());
-      else Alert.alert('Error', error.message);
+      else mostrarAlerta('No pudimos iniciar sesión', error.message);
     } finally {
       setLoading(false);
     }
@@ -40,7 +45,7 @@ export function LoginScreen({ navigation }) {
       const data = await googleAuthService.login();
       if (data) await login(data.token, data.cuenta, data.refreshToken, data.expiresAt);
     } catch (error) {
-      Alert.alert('Error', error.message);
+      mostrarAlerta('No pudimos iniciar sesión con Google', error.message);
     } finally {
       setLoadingGoogle(false);
     }

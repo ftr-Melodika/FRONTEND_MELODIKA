@@ -1,7 +1,7 @@
 // Archivo: src/services/cuenta/perfilesService.js
 import axiosClient from '../../api/axiosClient';
 import { ENDPOINTS } from '../../config/api';
-import { getErrorMessage } from '../../utils/errorUtils';
+import { crearErrorApp } from '../../utils/errorUtils';
 import { invalidar } from '../../api/queryClient';
 
 // El backend devuelve la entidad Perfil en camelCase (avatarUrl, fechaNacimiento...).
@@ -39,11 +39,8 @@ export const perfilesService = {
       const lista = response.data?.data || [];
       return lista.map(normalizarPerfil);
     } catch (error) {
-      if (error.response && (error.response.status === 401 || error.response.status === 403)) {
-        error.isAuthError = true;
-        throw error;
-      }
-      throw new Error(getErrorMessage(error));
+      const esDeSesion = error.response?.status === 401 || error.response?.status === 403;
+      throw Object.assign(crearErrorApp(error), { isAuthError: esDeSesion });
     }
   },
 
@@ -58,7 +55,7 @@ export const perfilesService = {
         const perfiles = await perfilesService.obtenerPerfiles();
         return perfiles.find((p) => p.id === id) || null;
       }
-      throw new Error(getErrorMessage(error));
+      throw crearErrorApp(error);
     }
   },
 
@@ -68,7 +65,7 @@ export const perfilesService = {
       invalidar('perfiles');
       return normalizarPerfil(response.data.data);
     } catch (error) {
-      throw new Error(getErrorMessage(error));
+      throw crearErrorApp(error);
     }
   },
 
@@ -78,7 +75,7 @@ export const perfilesService = {
       invalidar('perfiles');
       return normalizarPerfil(response.data.data);
     } catch (error) {
-      throw new Error(getErrorMessage(error));
+      throw crearErrorApp(error);
     }
   },
 
@@ -88,7 +85,7 @@ export const perfilesService = {
       invalidar('perfiles');
       return response.data;
     } catch (error) {
-      throw new Error(getErrorMessage(error));
+      throw crearErrorApp(error);
     }
   },
 };

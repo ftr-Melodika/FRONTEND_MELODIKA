@@ -1,6 +1,6 @@
 // Archivo: src/screens/social/AgregarAmigoScreen.js
 // Dos formas de sumar amigos: enviar una solicitud por username exacto o compartir mi link de invitación.
-import { useCallback, useContext, useState } from 'react';
+import { useCallback, useContext, useRef, useState } from 'react';
 import { View, Text, ScrollView, Share, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,37 +9,51 @@ import { Button } from '../../components/ui/Button';
 import { InputField } from '../../components/form/campos/InputField';
 import { FormScroll } from '../../components/form/FormScroll';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { EstadoError } from '../../components/avisos/EstadoError';
 import { AuthContext } from '../../context/AuthContext';
 import { mensajeInvitacion } from '../../utils/social/invitaciones';
 import { useServicioAmistades } from '../../hooks/useServicios';
+import { useAvisos } from '../../hooks/useAvisos';
+
+const ERROR_COMPARTIR = 'No pudimos abrir el menú para compartir. Copiá el link y mandalo vos.';
 
 export function AgregarAmigoScreen({ navigation }) {
   const amistadesService = useServicioAmistades();
   const insets = useSafeAreaInsets();
   const { perfil } = useContext(AuthContext);
   const miId = perfil?.id;
+  const { mostrarToast } = useAvisos();
 
   const [username, setUsername] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [resultado, setResultado] = useState(null); // { ok, texto }
 
   const [invitacion, setInvitacion] = useState(null);
-  const [errorLink, setErrorLink] = useState(null);
+  const [errorLink, setErrorLink] = useState(null); // Solo el error de cargar el link (tiene "Reintentar")
+  const [cargandoLink, setCargandoLink] = useState(false);
   const [regenerando, setRegenerando] = useState(false);
+
+  // Cada carga lleva un número: si se salió de la pantalla o empezó otra, la respuesta vieja se descarta
+  const pedidoLink = useRef(0);
+  const cargarLink = useCallback(async () => {
+    const pedido = ++pedidoLink.current;
+    setCargandoLink(true);
+    setErrorLink(null);
+    try {
+      const datos = await amistadesService.obtenerInvitacion(miId);
+      if (pedido === pedidoLink.current) setInvitacion(datos);
+    } catch (e) {
+      if (pedido === pedidoLink.current) setErrorLink(e.message);
+    } finally {
+      if (pedido === pedidoLink.current) setCargandoLink(false);
+    }
+  }, [amistadesService, miId]);
 
   useFocusEffect(
     useCallback(() => {
-      let cancelado = false;
-      (async () => {
-        try {
-          const datos = await amistadesService.obtenerInvitacion(miId);
-          if (!cancelado) { setInvitacion(datos); setErrorLink(null); }
-        } catch (e) {
-          if (!cancelado) setErrorLink(e.message);
-        }
-      })();
-      return () => { cancelado = true; };
-    }, [miId])
+      cargarLink();
+      return () => { pedidoLink.current += 1; };
+    }, [cargarLink])
   );
 
   const enviar = async () => {
@@ -65,18 +79,18 @@ export function AgregarAmigoScreen({ navigation }) {
     if (!invitacion?.url) return;
     try {
       await Share.share({ message: mensajeInvitacion(perfil?.nombre || 'Un músico', invitacion.url) });
-    } catch (e) {
-      setErrorLink(e.message);
+    } catch {
+      mostrarToast(ERROR_COMPARTIR, 'error');
     }
   };
 
   const regenerar = async () => {
     setRegenerando(true);
-    setErrorLink(null);
     try {
       setInvitacion(await amistadesService.regenerarInvitacion(miId));
+      mostrarToast('Generaste un link nuevo');
     } catch (e) {
-      setErrorLink(e.message);
+      mostrarToast(e.message, 'error');
     } finally {
       setRegenerando(false);
     }
@@ -108,10 +122,13 @@ export function AgregarAmigoScreen({ navigation }) {
           <ScrollView style={styles.columna} contentContainerStyle={styles.contenido}>
             <Text style={styles.titulo}>Mi link de invitación</Text>
             <Text style={styles.ayuda}>Quien lo abra te va a poder enviar una solicitud de amistad.</Text>
-            <View style={styles.linkCaja}>
-              <Text style={styles.link} selectable numberOfLines={2}>{invitacion?.url ?? 'Generando tu link...'}</Text>
-            </View>
-            {!!errorLink && <Text style={styles.error}>{errorLink}</Text>}
+            {errorLink && !invitacion ? (
+              <EstadoError mensaje={errorLink} onReintentar={cargarLink} reintentando={cargandoLink} />
+            ) : (
+              <View style={styles.linkCaja}>
+                <Text style={styles.link} selectable numberOfLines={2}>{invitacion?.url ?? 'Generando tu link...'}</Text>
+              </View>
+            )}
             <Button title="Compartir link" onPress={compartir} disabled={!invitacion?.url} />
             <Button title="Generar uno nuevo" variant="secondary" onPress={regenerar} loading={regenerando} disabled={!invitacion?.url} />
             <Text style={styles.ayuda}>Al generar uno nuevo, el link anterior deja de funcionar.</Text>

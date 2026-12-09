@@ -9,9 +9,14 @@ import { Button } from '../../components/ui/Button';
 import { LoadingModal } from '../../components/ui/LoadingModal';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
+import { EstadoError } from '../../components/avisos/EstadoError';
 import { AuthContext } from '../../context/AuthContext';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAmistades } from '../../hooks/useServicios';
+import { useAvisos } from '../../hooks/useAvisos';
+
+// La acción salió bien pero no se pudo volver a pedir la invitación: no se dice que la acción falló
+const ERROR_RECARGA = 'No pudimos actualizar la invitación.';
 
 export function InvitacionAmigoScreen({ route, navigation }) {
   const amistadesService = useServicioAmistades();
@@ -19,14 +24,18 @@ export function InvitacionAmigoScreen({ route, navigation }) {
   const { perfil: miPerfil } = useContext(AuthContext);
   const miId = miPerfil?.id;
   const token = route.params?.token;
+  const { mostrarToast } = useAvisos();
 
   const [datos, setDatos] = useState(null); // { perfil, relacion }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [procesando, setProcesando] = useState(false);
   const [errorAccion, setErrorAccion] = useState(null);
+  const [errorRecarga, setErrorRecarga] = useState(null);
+  const [actualizando, setActualizando] = useState(false);
+  const [intento, setIntento] = useState(0); // Sube con "Reintentar" para volver a pedir la invitación
 
-  const cargar = useCallback(() => amistadesService.resolverInvitacion(miId, token), [miId, token]);
+  const cargar = useCallback(() => amistadesService.resolverInvitacion(miId, token), [amistadesService, miId, token]);
 
   useFocusEffect(
     useCallback(() => {
@@ -44,24 +53,39 @@ export function InvitacionAmigoScreen({ route, navigation }) {
         }
       })();
       return () => { cancelado = true; };
-    }, [cargar])
+    }, [cargar, intento])
   );
 
-  const ejecutar = async (accion) => {
+  const recargar = async () => {
+    setActualizando(true);
+    setErrorRecarga(null);
+    try {
+      setDatos(await cargar());
+    } catch {
+      setErrorRecarga(ERROR_RECARGA);
+    } finally {
+      setActualizando(false);
+    }
+  };
+
+  // Primero la acción y después, aparte, la recarga: si solo falla la recarga, la solicitud igual se mandó
+  const ejecutar = async (accion, textoExito) => {
     setProcesando(true);
     setErrorAccion(null);
     try {
       await accion();
-      setDatos(await cargar());
     } catch (e) {
       setErrorAccion(e.message);
-    } finally {
       setProcesando(false);
+      return;
     }
+    setProcesando(false);
+    mostrarToast(textoExito);
+    await recargar();
   };
 
-  const enviar = () => ejecutar(() => amistadesService.enviarSolicitudPorToken(miId, token));
-  const aceptar = () => ejecutar(() => amistadesService.responderSolicitud(miId, datos.relacion.amistadId, 'aceptar'));
+  const enviar = () => ejecutar(() => amistadesService.enviarSolicitudPorToken(miId, token), 'Solicitud enviada');
+  const aceptar = () => ejecutar(() => amistadesService.responderSolicitud(miId, datos.relacion.amistadId, 'aceptar'), 'Solicitud aceptada');
 
   const salir = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'));
 
@@ -95,7 +119,7 @@ export function InvitacionAmigoScreen({ route, navigation }) {
           right={<Button title="Cerrar" icono="volver" variant="back" onPress={salir} />}
         />
 
-        {!!error && <Text style={styles.error}>{error}</Text>}
+        <EstadoError mensaje={error} onReintentar={() => setIntento((n) => n + 1)} reintentando={loading} />
 
         {!!datos && (
           <View style={styles.tarjeta}>
@@ -103,7 +127,10 @@ export function InvitacionAmigoScreen({ route, navigation }) {
             <Text style={styles.nombre}>{datos.perfil.nombre}</Text>
             <Text style={styles.username}>@{datos.perfil.username}</Text>
             <Text style={styles.invita}>te invita a ser su amigo en Melodika</Text>
-            <View style={styles.acciones}>{renderAcciones()}</View>
+            {/* Con datos viejos no se muestran los botones: se podría mandar dos veces lo mismo */}
+            <View style={styles.acciones}>
+              {errorRecarga ? <EstadoError mensaje={errorRecarga} onReintentar={recargar} reintentando={actualizando} /> : renderAcciones()}
+            </View>
             {!!errorAccion && <Text style={styles.error}>{errorAccion}</Text>}
             <Button
               title="Ver perfil"

@@ -6,7 +6,7 @@ import axios from 'axios';
 import * as WebBrowser from 'expo-web-browser';
 import { makeRedirectUri } from 'expo-auth-session';
 import { ENDPOINTS, SUPABASE_URL } from '../../config/api';
-import { getErrorMessage } from '../../utils/errorUtils';
+import { crearErrorApp } from '../../utils/errorUtils';
 
 // Cierra solo la ventana del navegador al volver a la app (hace falta en web)
 WebBrowser.maybeCompleteAuthSession();
@@ -63,7 +63,8 @@ export const googleAuthService = {
 
     const respuesta = leerRespuesta(resultado.url);
     if (respuesta.error) {
-      throw new Error(respuesta.error_description || 'No se pudo iniciar sesión con Google.');
+      // error_description viene de Supabase, en inglés y técnico: no se muestra
+      throw new Error('No se pudo iniciar sesión con Google. Probá de nuevo.');
     }
 
     const { access_token: token, refresh_token: refreshToken } = respuesta;
@@ -74,7 +75,7 @@ export const googleAuthService = {
       if (!cuenta) throw new Error('El servidor no devolvió los datos de la cuenta.');
       return { token, refreshToken, expiresAt: calcularVencimiento(respuesta), cuenta };
     } catch (error) {
-      throw new Error(getErrorMessage(error));
+      throw crearErrorApp(error);
     }
   },
 };

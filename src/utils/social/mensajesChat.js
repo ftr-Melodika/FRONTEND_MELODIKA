@@ -1,5 +1,6 @@
 // Archivo: src/utils/social/mensajesChat.js
 // Lógica pura del chat de grupos (sin React): unir listas de mensajes, textos y la hora.
+import { clasificarError, TIPOS_ERROR } from '../errorUtils.js';
 
 export const SOLICITUD_ENVIADA = 'Solicitud enviada. Falta que la acepte quien creó el ranking.';
 
@@ -24,9 +25,17 @@ export function vistaPrevia(ultimoMensaje) {
   return `${ultimoMensaje.remitenteNombre || 'Usuario'}: ${ultimoMensaje.contenido}`;
 }
 
-// El backend responde 403 al pedir un grupo (o sus mensajes) del que ya no sos miembro. El otro 403 de
-// esas rutas es "Acceso denegado al perfil"
-export const esExpulsion = (error) => error.status === 403 && !/acceso denegado/i.test(error.message);
+// El backend responde 403 con codigo NO_SOS_MIEMBRO al pedir un grupo (o sus mensajes) del que ya no sos
+// miembro. Los otros 403 de esas rutas (permisos de admin, chat cerrado) no son una expulsión.
+export const CODIGO_NO_SOS_MIEMBRO = 'NO_SOS_MIEMBRO';
+export const esExpulsion = (error) => error?.codigo === CODIGO_NO_SOS_MIEMBRO;
+
+// El aviso chico arriba del chat cuando falla la consulta periódica (se sigue intentando sola).
+// Solo dice "sin conexión" si de verdad no hubo conexión: si el que falla es el servidor, lo dice distinto.
+export const AVISO_CHAT_SIN_CONEXION = 'Sin conexión: reintentando...';
+export const AVISO_CHAT_SIN_ACTUALIZAR = 'No pudimos actualizar el chat: reintentando...';
+export const avisoFallaConsulta = (error) =>
+  clasificarError(error) === TIPOS_ERROR.CONEXION ? AVISO_CHAT_SIN_CONEXION : AVISO_CHAT_SIN_ACTUALIZAR;
 
 // "09:05" a partir de una fecha; texto vacío si la fecha no sirve
 export function horaDe(fecha) {

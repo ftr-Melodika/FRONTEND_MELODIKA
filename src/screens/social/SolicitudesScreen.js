@@ -8,15 +8,21 @@ import { Button } from '../../components/ui/Button';
 import { ListaSkeleton } from '../../components/ui/Skeleton';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
+import { EstadoError } from '../../components/avisos/EstadoError';
+import { EstadoVacio } from '../../components/avisos/EstadoVacio';
 import { AuthContext } from '../../context/AuthContext';
-import { useSolicitudes, useAmigos, useActualizarAlEnfocar } from '../../hooks/useConsultas';
+import { useSolicitudes, useAmigos, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { useServicioAmistades } from '../../hooks/useServicios';
+import { useAvisos } from '../../hooks/useAvisos';
 
 const VACIO = {
   recibidas: 'No tenés solicitudes pendientes.',
   enviadas: 'No enviaste solicitudes. Usá "Agregar amigo" o buscá músicos en tus grupos.',
   amigos: 'Todavía no tenés amigos. Usá "Agregar amigo" o buscá músicos en tus grupos.',
 };
+const SIN_PERFIL = 'Elegí un perfil para ver tus solicitudes y amigos.';
+
+const TOAST_ACCION = { aceptar: 'Solicitud aceptada', rechazar: 'Solicitud rechazada', cancelar: 'Solicitud cancelada' };
 
 const PESTANAS = [
   { id: 'recibidas', titulo: 'Recibidas' },
@@ -29,6 +35,7 @@ export function SolicitudesScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const { perfil } = useContext(AuthContext);
   const miId = perfil?.id;
+  const { mostrarToast } = useAvisos();
 
   const [pestana, setPestana] = useState('recibidas');
   // Con caché: si ya se vieron, aparecen al instante y se actualizan en segundo plano.
@@ -42,28 +49,31 @@ export function SolicitudesScreen({ navigation }) {
     enviadas: consultaSolicitudes.data?.enviadas ?? [],
     amigos: consultaAmigos.data ?? [],
   };
-  const loading = consultaSolicitudes.isPending || consultaAmigos.isPending;
-  const [errorAccion, setErrorAccion] = useState(null);
-  const errorConsulta = [consultaSolicitudes, consultaAmigos].find((c) => c.isError && c.data === undefined)?.error.message;
-  const error = errorAccion || errorConsulta || null;
+  // Sin datos (cargando o con error) la pestaña no muestra "(0)", que haría creer que está vacía
+  const hayDatos = { recibidas: !!consultaSolicitudes.data, enviadas: !!consultaSolicitudes.data, amigos: !!consultaAmigos.data };
+  // Cada pestaña muestra el error y el "Reintentar" de la consulta de la que salen sus datos
+  const consultaActiva = pestana === 'amigos' ? consultaAmigos : consultaSolicitudes;
+  const error = mensajeError(consultaActiva);
+  // Sin perfil las consultas no arrancan: no se deja el esqueleto para siempre
+  const loading = !!miId && consultaActiva.isPending;
   const [procesandoId, setProcesandoId] = useState(null);
 
-  const ejecutar = async (amistadId, accion) => {
+  const ejecutar = async (amistadId, accion, textoExito) => {
     setProcesandoId(amistadId);
-    setErrorAccion(null);
     try {
       await accion();
+      mostrarToast(textoExito);
     } catch (e) {
-      setErrorAccion(e.message);
+      mostrarToast(e.message, 'error');
     } finally {
       setProcesandoId(null);
     }
   };
 
   const responder = (amistadId, accion) =>
-    ejecutar(amistadId, () => amistadesService.responderSolicitud(miId, amistadId, accion));
+    ejecutar(amistadId, () => amistadesService.responderSolicitud(miId, amistadId, accion), TOAST_ACCION[accion]);
   const cancelar = (amistadId) =>
-    ejecutar(amistadId, () => amistadesService.eliminarAmistad(miId, amistadId));
+    ejecutar(amistadId, () => amistadesService.eliminarAmistad(miId, amistadId), TOAST_ACCION.cancelar);
 
   const renderItem = ({ item }) => {
     const ocupado = procesandoId === item.amistadId;
@@ -110,13 +120,13 @@ export function SolicitudesScreen({ navigation }) {
               onPress={() => setPestana(id)}
               activeOpacity={0.8}
             >
-              <Text style={styles.pestanaTexto}>{titulo} ({listas[id].length})</Text>
+              <Text style={styles.pestanaTexto}>{titulo}{hayDatos[id] ? ` (${listas[id].length})` : ''}</Text>
             </TouchableOpacity>
           ))}
         </View>
 
-        {!!error && <Text style={styles.error}>{error}</Text>}
-        {!loading && !error && listas[pestana].length === 0 && <Text style={styles.vacio}>{VACIO[pestana]}</Text>}
+        <EstadoError mensaje={error} onReintentar={() => consultaActiva.refetch()} reintentando={consultaActiva.isFetching} />
+        {!loading && !error && listas[pestana].length === 0 && <EstadoVacio mensaje={miId ? VACIO[pestana] : SIN_PERFIL} />}
 
         {loading && <ListaSkeleton cantidad={4} alto={60} />}
         <FlatList
@@ -136,8 +146,6 @@ const styles = StyleSheet.create({
   pestana: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
   pestanaActiva: { backgroundColor: 'rgba(178,140,255,0.3)', borderColor: '#b28cff' },
   pestanaTexto: { color: '#fff', fontSize: 14, fontWeight: 'bold' },
-  error: { color: '#ffb3bd', fontSize: 14, textAlign: 'center', marginBottom: 10 },
-  vacio: { color: 'rgba(255,255,255,0.8)', fontSize: 15, textAlign: 'center', marginTop: 20 },
   lista: { paddingBottom: 20 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, paddingVertical: 6, paddingHorizontal: 14, marginBottom: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   usuario: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 },

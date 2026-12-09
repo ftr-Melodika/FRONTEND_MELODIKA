@@ -4,8 +4,11 @@
 import { useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
-import { SOLICITUD_ENVIADA } from '../../utils/social/mensajesChat';
+import { EstadoError } from '../avisos/EstadoError';
+import { SIN_RANKING, SOLICITUD_ENVIADA } from '../../utils/social/mensajesChat';
 import { esAdmin, grupoLleno, permisosEnGrupo, MAXIMO_INTEGRANTES_GRUPO } from '../../utils/social/grupos';
+
+const ERROR_RANKING = 'No pudimos cargar el ranking.';
 
 const PESTANAS = [
   { id: 'miembros', titulo: 'Miembros' },
@@ -13,12 +16,14 @@ const PESTANAS = [
 ];
 
 export function PanelGrupo({
-  grupo, miId, ranking, accionRanking, confirmandoSalida, saliendo,
+  grupo, miId, ranking, rankingFallo, cargandoRanking, onReintentarRanking, accionRanking, confirmandoSalida, saliendo,
   onAbrirPerfil, onAdministrar, onAgregarAmigos, onModerar, onVerRanking, onAceptarRanking, onInvitarRanking, onPedirSalir, onConfirmarSalir,
 }) {
   const [pestana, setPestana] = useState('miembros');
   const permisos = permisosEnGrupo(grupo);
   const lleno = grupoLleno(grupo);
+  // Sin respuesta del servidor no se sabe si hay ranking: no se invita a crear uno que quizás ya existe
+  const sinDatosRanking = ranking === SIN_RANKING;
 
   return (
     <View style={styles.columnaMiembros}>
@@ -81,7 +86,15 @@ export function PanelGrupo({
         </>
       )}
 
-      {pestana === 'ranking' && (
+      {pestana === 'ranking' && sinDatosRanking && (
+        rankingFallo ? (
+          <EstadoError mensaje={ERROR_RANKING} onReintentar={onReintentarRanking} reintentando={cargandoRanking} style={styles.errorRanking} />
+        ) : (
+          <Text style={[styles.rankingAyuda, styles.flex]}>Cargando el ranking...</Text>
+        )
+      )}
+
+      {pestana === 'ranking' && !sinDatosRanking && (
         <>
           {!ranking.activo && (
             <Text style={styles.rankingAyuda}>Todavía no hay ranking. Invitá al grupo: cada uno entra al aceptar.</Text>
@@ -133,6 +146,7 @@ const styles = StyleSheet.create({
   pestana: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
   pestanaActiva: { backgroundColor: 'rgba(178,140,255,0.3)', borderColor: '#b28cff' },
   pestanaTexto: { color: '#fff', fontSize: 12, fontWeight: 'bold' },
+  errorRanking: { flex: 1, justifyContent: 'center', paddingHorizontal: 0 },
   rankingAyuda: { color: 'rgba(255,255,255,0.75)', fontSize: 12, textAlign: 'center', marginVertical: 6 },
   puesto: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
   puestoMio: { backgroundColor: 'rgba(178,140,255,0.15)', borderRadius: 6 },

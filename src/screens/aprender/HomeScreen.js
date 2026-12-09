@@ -1,13 +1,15 @@
 // Archivo: src/screens/aprender/HomeScreen.js
 // Primero se ven los cursos; al elegir uno, sus ejercicios. Al volver de una lección se queda en el curso.
-import { useState, useContext, useCallback, useEffect } from 'react';
-import { View, Text, StyleSheet, Alert, ActivityIndicator, BackHandler } from 'react-native';
+import { useState, useContext, useCallback, useEffect, useMemo } from 'react';
+import { View, Text, StyleSheet, BackHandler } from 'react-native';
 import { useIsFocused, useFocusEffect } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
 import { SideMenu } from '../../components/menu/SideMenu';
+import { EstadoError } from '../../components/avisos/EstadoError';
+import { EstadoVacio } from '../../components/avisos/EstadoVacio';
 import { AuthContext } from '../../context/AuthContext';
 
 import { HeaderHome } from '../../components/home/HeaderHome';
@@ -18,14 +20,18 @@ import { PrimeraCuerdaModal } from '../../components/microfono/PrimeraCuerdaModa
 import { PermisoMicrofonoModal } from '../../components/microfono/PermisoMicrofonoModal';
 import { usePermisoMicrofono } from '../../hooks/microfono/usePermisoMicrofono';
 
-import { useMapa, useSolicitudes, useActualizarAlEnfocar } from '../../hooks/useConsultas';
+import {
+  useMapa, useSolicitudes, useActualizarAlEnfocar, mensajeError, datosDesactualizados, TEXTO_DATOS_DESACTUALIZADOS,
+} from '../../hooks/useConsultas';
 import { useServicioLecciones } from '../../hooks/useServicios';
+import { useAvisos } from '../../hooks/useAvisos';
 
 const INTERVALO_NOTIFICACIONES_MS = 30000;
-const MAPA_VACIO = { cursos: [], curso: null, lecciones: [], esMock: false };
+const MAPA_VACIO = { cursos: [], curso: null, lecciones: [] };
 
 export function HomeScreen({ navigation, route }) {
   const leccionesService = useServicioLecciones();
+  const { mostrarAlerta } = useAvisos();
   // Nos traemos el perfil inyectado desde el contexto
   const { userData: cuenta, perfil, refrescarPerfil } = useContext(AuthContext);
   const insets = useSafeAreaInsets();
@@ -42,8 +48,14 @@ export function HomeScreen({ navigation, route }) {
 
   // Datos con caché: si ya se vieron, aparecen al instante y se actualizan en segundo plano
   const consultaMapa = useMapa(perfilId, cursoElegido);
-  const mapa = consultaMapa.data ?? (consultaMapa.isError ? leccionesService.mapaSinConexion() : MAPA_VACIO);
+  const datosMapa = consultaMapa.data ?? MAPA_VACIO;
+  const mapa = useMemo(
+    () => ({ ...datosMapa, cursos: datosMapa.cursos ?? [], lecciones: datosMapa.lecciones ?? [] }),
+    [datosMapa]
+  );
   const cargando = consultaMapa.isPending && !consultaMapa.isError;
+  // Sin datos guardados y con error: se explica qué pasó y se ofrece reintentar (nunca un curso inventado)
+  const errorMapa = mensajeError(consultaMapa);
 
   // La campanita: se actualiza al volver a esta pantalla y cada 30 s mientras está visible.
   // Si la consulta falla se mantiene el último número.
@@ -116,7 +128,7 @@ export function HomeScreen({ navigation, route }) {
 
   const handleSelectCurso = (curso) => {
     if (!curso.desbloqueado) {
-      Alert.alert('Curso bloqueado', 'Terminá el curso anterior para desbloquear este.');
+      mostrarAlerta('Curso bloqueado', 'Terminá el curso anterior para desbloquear este.');
       return;
     }
     setCursoElegido(curso.id);
@@ -124,7 +136,7 @@ export function HomeScreen({ navigation, route }) {
 
   const handleLeccionPress = useCallback((leccion) => {
     if (leccion.estado === 'bloqueada') {
-      Alert.alert('Ejercicio bloqueado', 'Completá los ejercicios anteriores para avanzar.');
+      mostrarAlerta('Ejercicio bloqueado', 'Completá los ejercicios anteriores para avanzar.');
       return;
     }
     navigation.navigate('Leccion', {
@@ -135,20 +147,26 @@ export function HomeScreen({ navigation, route }) {
       // Para que al terminar se pueda pasar directo al ejercicio siguiente
       lecciones: mapa.lecciones,
     });
-  }, [navigation, mapa]);
+  }, [navigation, mapa, mostrarAlerta]);
 
-  // Mientras llega el detalle del curso elegido no hay que mostrar los ejercicios del anterior
-  const cursoListo = cursoElegido !== null && mapa.curso?.id === cursoElegido;
+  // La consulta es por curso (la clave incluye su id): si llegó, el detalle es el del curso elegido
+  const cursoListo = cursoElegido !== null && !!mapa.curso;
   const completadas = mapa.lecciones.filter((l) => l.estado === 'completada').length;
 
   let contenido = null;
   if (cargando) {
     contenido = <View style={styles.centro}><TarjetasSkeleton /></View>;
+  } else if (errorMapa) {
+    contenido = (
+      <View style={styles.centro}>
+        <EstadoError mensaje={errorMapa} onReintentar={() => consultaMapa.refetch()} reintentando={consultaMapa.isFetching} />
+      </View>
+    );
   } else if (cursoElegido === null) {
-    contenido = <CourseList cursos={mapa.cursos} onSelect={handleSelectCurso} />;
-  } else if (!cursoListo) {
-    contenido = <View style={styles.centro}><ActivityIndicator color="#fff" size="large" /></View>;
-  } else if (mapa.lecciones.length === 0) {
+    contenido = mapa.cursos.length === 0
+      ? <View style={styles.centro}><EstadoVacio mensaje="Todavía no hay cursos disponibles. Volvé a fijarte en un rato." /></View>
+      : <CourseList cursos={mapa.cursos} onSelect={handleSelectCurso} />;
+  } else if (!cursoListo || mapa.lecciones.length === 0) {
     contenido = <View style={styles.centro}><Text style={styles.emptyText}>Este curso todavía no tiene ejercicios cargados.</Text></View>;
   } else {
     contenido = (
@@ -157,7 +175,6 @@ export function HomeScreen({ navigation, route }) {
         <Text style={styles.progressText}>
           {completadas} de {mapa.lecciones.length} ejercicios completados
           {mapa.curso?.completado ? '  •  ¡Curso terminado!' : ''}
-          {mapa.esMock ? '  •  (modo sin conexión)' : ''}
         </Text>
         <CourseMap lecciones={mapa.lecciones} onLeccionPress={handleLeccionPress} />
       </>
@@ -177,6 +194,7 @@ export function HomeScreen({ navigation, route }) {
           solicitudesPendientes={solicitudesPendientes}
           onOpenNotificaciones={() => navigation.navigate('Solicitudes')}
         />
+        {datosDesactualizados(consultaMapa) && <Text style={styles.textoDesactualizado}>{TEXTO_DATOS_DESACTUALIZADOS}</Text>}
         {contenido}
       </View>
 
@@ -202,4 +220,5 @@ const styles = StyleSheet.create({
   progressText: { color: '#fff', fontSize: 13, fontWeight: '600', textAlign: 'center', marginBottom: 10 },
   centro: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   emptyText: { color: '#fff', fontSize: 16 },
+  textoDesactualizado: { color: '#ffd35c', fontSize: 12, textAlign: 'center', marginBottom: 4 },
 });

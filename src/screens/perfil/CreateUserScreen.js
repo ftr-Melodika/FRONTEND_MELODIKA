@@ -1,6 +1,6 @@
 // Archivo: src/screens/perfil/CreateUserScreen.js
 import { useState, useContext } from 'react';
-import { View, Text, StyleSheet, Alert, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Dimensions } from 'react-native';
 import { Background } from '../../components/ui/Background';
 import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';
@@ -16,10 +16,12 @@ import { AvatarPicker } from '../../components/form/campos/AvatarPicker';
 // 👇 Importamos nuestro servicio especialista
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioPerfiles } from '../../hooks/useServicios';
+import { useAvisos } from '../../hooks/useAvisos';
 
 
 export function CreateUserScreen({ navigation }) {
   const perfilesService = useServicioPerfiles();
+  const { mostrarAlerta } = useAvisos();
   const { actualizarPerfil } = useContext(AuthContext);
 
   const [nombre, setNombre] = useState('');
@@ -32,10 +34,10 @@ export function CreateUserScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
   const [errorGuardado, setErrorGuardado] = useState(null);
 
-  // También queda escrito en la pantalla: el Alert no se ve en todas las plataformas
-  const mostrarError = (mensaje) => {
+  // También queda escrito en la pantalla, al lado del botón, para tenerlo a la vista mientras se corrige
+  const mostrarError = (titulo, mensaje) => {
     setErrorGuardado(mensaje);
-    Alert.alert('Error', mensaje);
+    mostrarAlerta(titulo, mensaje);
   };
 
   // Calcular ancho responsivo para la tarjeta para que nunca supere el ancho de pantalla
@@ -43,7 +45,7 @@ export function CreateUserScreen({ navigation }) {
   const cardWidth = Math.round(SCREEN_WIDTH * 0.94);
 
   const handleCreateUser = async () => {
-    if (!nombre || !username || !birthdayISO) return mostrarError('Por favor completá los campos clave.');
+    if (!nombre || !username || !birthdayISO) return mostrarError('Faltan datos', 'Completá el nombre, el nombre de usuario y la fecha de nacimiento.');
     setLoading(true);
     setErrorGuardado(null);
 
@@ -66,7 +68,7 @@ export function CreateUserScreen({ navigation }) {
 
     } catch (error) {
       // El servicio ya filtró el error a un mensaje legible
-      mostrarError(error.message);
+      mostrarError('No pudimos crear el perfil', error.message);
     } finally {
       setLoading(false);
     }

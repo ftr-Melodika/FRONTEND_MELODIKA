@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, Alert } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Background } from '../../components/ui/Background';
 import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';
@@ -8,6 +8,9 @@ import { REQUISITOS_PASSWORD, passwordValida } from '../../utils/password';
 import { FormScroll } from '../../components/form/FormScroll';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAuth } from '../../hooks/useServicios';
+import { useAvisos } from '../../hooks/useAvisos';
+import { esEmailValido } from '../../utils/email';
+
 
 export function RegisterScreen({ navigation }) {
   const authService = useServicioAuth();
@@ -19,26 +22,29 @@ export function RegisterScreen({ navigation }) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [loading, setLoading] = useState(false);
+  const { mostrarAlerta } = useAvisos();
 
   const handleRegister = async () => {
-    if (!nombre || !apellido || !telefono || !email || !password || !confirmPassword) return Alert.alert('Error', 'Faltan campos.');
-    if (!/^\+?\d{10,15}$/.test(telefono.trim())) return Alert.alert('Error', 'El teléfono debe tener entre 10 y 15 números (sin espacios ni guiones).');
+    if (!nombre || !apellido || !telefono || !email || !password || !confirmPassword) return mostrarAlerta('Faltan datos', 'Completá todos los campos.');
+    if (!/^\+?\d{10,15}$/.test(telefono.trim())) return mostrarAlerta('Revisá los datos', 'El teléfono debe tener entre 10 y 15 números (sin espacios ni guiones).');
+    if (!esEmailValido(email)) return mostrarAlerta('Revisá los datos', 'El email no tiene un formato válido.');
     // La contraseña se usa tal cual se escribió (el inicio de sesión tampoco la recorta)
-    if (password !== confirmPassword) return Alert.alert('Error', 'Las contraseñas no coinciden.');
-    if (!passwordValida(password)) return Alert.alert('Contraseña no válida', REQUISITOS_PASSWORD);
-    if (!acceptTerms) return Alert.alert('Error', 'Tenés que aceptar los términos y condiciones.');
+    if (password !== confirmPassword) return mostrarAlerta('Revisá los datos', 'Las contraseñas no coinciden.');
+    if (!passwordValida(password)) return mostrarAlerta('Contraseña no válida', REQUISITOS_PASSWORD);
+    if (!acceptTerms) return mostrarAlerta('Revisá los datos', 'Tenés que aceptar los términos y condiciones.');
 
     setLoading(true);
     try {
       await authService.registrar(nombre.trim(), apellido.trim(), telefono.trim(), email.trim(), password);
     } catch (error) {
       setLoading(false);
-      return Alert.alert('Error en Registro', error.message);
+      return mostrarAlerta('No pudimos crear tu cuenta', error.message);
     }
     // Cuenta creada: no se entra directo, primero hay que confirmar el correo
     setLoading(false);
-    Alert.alert('Revisá tu correo', 'Tu cuenta se creó. Te mandamos un mail: tocá el botón para confirmarla y después iniciá sesión. Si no lo ves, revisá el spam.');
-    navigation.popTo('Login');
+    mostrarAlerta('Revisá tu correo', 'Tu cuenta se creó. Te mandamos un mail: tocá el botón para confirmarla y después iniciá sesión. Si no lo ves, revisá el spam.', [
+      { text: 'OK', onPress: () => navigation.popTo('Login') },
+    ]);
   };
 
   return (

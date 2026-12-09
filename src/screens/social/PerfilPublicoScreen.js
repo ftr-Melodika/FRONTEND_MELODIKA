@@ -12,9 +12,16 @@ import { LoadingModal } from '../../components/ui/LoadingModal';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
 import { DenunciarBloquearModal } from '../../components/moderacion/DenunciarBloquearModal';
+import { EstadoError } from '../../components/avisos/EstadoError';
 import { AuthContext } from '../../context/AuthContext';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAmistades } from '../../hooks/useServicios';
+import { useAvisos } from '../../hooks/useAvisos';
+
+// 404: no existe o esa persona te bloqueó (no se dice cuál). Reintentar no cambiaría nada
+const NO_DISPONIBLE = 'Este perfil no está disponible.';
+// La acción salió bien pero no se pudo volver a pedir el perfil: no se dice que la acción falló
+const ERROR_RECARGA = 'No pudimos actualizar el perfil.';
 
 function Estadistica({ icono, acento, etiqueta, valor }) {
   return (
@@ -31,10 +38,14 @@ export function PerfilPublicoScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();
   const { perfil: miPerfil } = useContext(AuthContext);
   const otroId = route.params?.perfilId;
+  const { mostrarToast } = useAvisos();
 
   const [datos, setDatos] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(null); // { mensaje, reintentable }
+  const [intento, setIntento] = useState(0); // Sube con "Reintentar" para volver a pedir el perfil
+  const [errorRecarga, setErrorRecarga] = useState(null);
+  const [actualizando, setActualizando] = useState(false);
   const [procesando, setProcesando] = useState(false);
   const [errorAccion, setErrorAccion] = useState(null);
   const [confirmando, setConfirmando] = useState(false);
@@ -42,10 +53,17 @@ export function PerfilPublicoScreen({ route, navigation }) {
 
   const miId = miPerfil?.id;
 
-  const cargar = useCallback(async () => {
-    const respuesta = await amistadesService.obtenerPerfil(miId, otroId);
-    setDatos(respuesta);
-  }, [miId, otroId]);
+  const recargar = async () => {
+    setActualizando(true);
+    setErrorRecarga(null);
+    try {
+      setDatos(await amistadesService.obtenerPerfil(miId, otroId));
+    } catch {
+      setErrorRecarga(ERROR_RECARGA);
+    } finally {
+      setActualizando(false);
+    }
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -57,41 +75,46 @@ export function PerfilPublicoScreen({ route, navigation }) {
           const respuesta = await amistadesService.obtenerPerfil(miId, otroId);
           if (!cancelado) setDatos(respuesta);
         } catch (e) {
-          // 404: no existe o esa persona te bloqueó (no se dice cuál)
           if (!cancelado) {
             setDatos(null);
-            setError(e.status === 404 ? 'Este perfil no está disponible.' : e.message);
+            setError(e.status === 404 ? { mensaje: NO_DISPONIBLE, reintentable: false } : { mensaje: e.message, reintentable: true });
           }
         } finally {
           if (!cancelado) setLoading(false);
         }
       })();
       return () => { cancelado = true; };
-    }, [miId, otroId])
+    }, [amistadesService, miId, otroId, intento])
   );
 
-  // Hace la acción y vuelve a pedir el perfil: al aceptar, por ejemplo, ya se ven las estadísticas
-  const ejecutar = async (accion) => {
+  // Hace la acción y, aparte, vuelve a pedir el perfil (al aceptar, por ejemplo, ya se ven las estadísticas).
+  // Si solo falla la recarga, la acción igual se hizo: se avisa que salió bien y que no se pudo actualizar.
+  const ejecutar = async (accion, textoExito) => {
     setProcesando(true);
     setErrorAccion(null);
     setConfirmando(false);
     try {
       await accion();
-      await cargar();
     } catch (e) {
       setErrorAccion(e.message);
-    } finally {
       setProcesando(false);
+      return;
     }
+    setProcesando(false);
+    mostrarToast(textoExito);
+    await recargar();
   };
 
-  // Después de bloquear o desbloquear cambia la relación
-  const recargarPerfil = () => ejecutar(async () => {});
-
   const amistadId = datos?.relacion?.amistadId;
-  const agregarAmigo = () => ejecutar(() => amistadesService.enviarSolicitud(miId, otroId));
-  const responder = (accion) => ejecutar(() => amistadesService.responderSolicitud(miId, amistadId, accion));
-  const quitar = () => ejecutar(() => amistadesService.eliminarAmistad(miId, amistadId));
+  const agregarAmigo = () => ejecutar(() => amistadesService.enviarSolicitud(miId, otroId), 'Solicitud enviada');
+  const responder = (accion) => ejecutar(
+    () => amistadesService.responderSolicitud(miId, amistadId, accion),
+    accion === 'aceptar' ? 'Solicitud aceptada' : 'Solicitud rechazada'
+  );
+  const quitar = () => ejecutar(
+    () => amistadesService.eliminarAmistad(miId, amistadId),
+    datos?.relacion?.estado === 'amigos' ? 'Ya no son amigos' : 'Solicitud cancelada'
+  );
 
   const renderAcciones = () => {
     if (datos.esPropio) {
@@ -140,7 +163,11 @@ export function PerfilPublicoScreen({ route, navigation }) {
           right={<Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />}
         />
 
-        {!!error && <Text style={styles.error}>{error}</Text>}
+        <EstadoError
+          mensaje={error?.mensaje}
+          onReintentar={error?.reintentable ? () => setIntento((n) => n + 1) : undefined}
+          reintentando={loading}
+        />
 
         {!!datos && (
           <View style={styles.fila}>
@@ -152,7 +179,8 @@ export function PerfilPublicoScreen({ route, navigation }) {
                 {datos.esPublico ? 'Perfil público' : 'Perfil privado'}  •  {datos.totalAmigos ?? 0} {datos.totalAmigos === 1 ? 'amigo' : 'amigos'}
               </TextoConIcono>
               <View style={styles.acciones}>
-                {renderAcciones()}
+                {/* Con datos viejos no se muestran los botones: se podría mandar dos veces lo mismo */}
+                {errorRecarga ? <EstadoError mensaje={errorRecarga} onReintentar={recargar} reintentando={actualizando} /> : renderAcciones()}
                 {!datos.esPropio && (
                   <Button title={datos.bloqueado ? 'Desbloquear o denunciar' : 'Denunciar o bloquear'} variant="link" onPress={() => setModerando(true)} />
                 )}
@@ -203,8 +231,8 @@ export function PerfilPublicoScreen({ route, navigation }) {
           mensaje={null}
           bloqueado={datos.bloqueado}
           onCerrar={() => setModerando(false)}
-          onBloqueado={recargarPerfil}
-          onDesbloqueado={recargarPerfil}
+          onBloqueado={recargar}
+          onDesbloqueado={recargar}
         />
       )}
       <LoadingModal visible={loading} text="Cargando perfil..." />

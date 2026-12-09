@@ -9,7 +9,8 @@ import { FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDime
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from '../../components/ui/Background';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
-import { Button } from '../../components/ui/Button';
+import { EstadoError } from '../../components/avisos/EstadoError';
+import { EstadoVacio } from '../../components/avisos/EstadoVacio';
 import { ListaSkeleton } from '../../components/ui/Skeleton';
 import { CampoTexto } from '../../components/form/CampoTexto';
 import { TarjetaCancion } from '../../components/canciones/TarjetaCancion';
@@ -76,7 +77,15 @@ export function CancionesScreen({ navigation }) {
   const favoritas = consultaFavoritas.data ?? [];
   const alternarFavorita = useAlternarFavorita(perfil?.id);
   // Las estrellas son del perfil; si el pedido falla, las canciones se ven sin estrellas
-  const estrellas = useEstrellasCanciones(perfil?.id).data ?? {};
+  const consultaEstrellas = useEstrellasCanciones(perfil?.id);
+  const estrellas = consultaEstrellas.data ?? {};
+  // Si fallaron las favoritas o las estrellas (y no hay nada guardado) se avisa, en vez de mostrarlas vacías como si fuera cierto
+  const fallaronFavoritas = !!mensajeError(consultaFavoritas);
+  const fallaronEstrellas = !!mensajeError(consultaEstrellas);
+  const reintentarDelPerfil = () => {
+    if (fallaronFavoritas) consultaFavoritas.refetch();
+    if (fallaronEstrellas) consultaEstrellas.refetch();
+  };
 
   const generos = useMemo(() => generosDeCanciones(todas), [todas]);
   const canciones = useMemo(
@@ -107,21 +116,36 @@ export function CancionesScreen({ navigation }) {
   let vacio = null;
   if (cargando) vacio = <ListaSkeleton cantidad={2} alto={alto} style={styles.cargando} />;
   else if (error) {
+    vacio = <EstadoError mensaje={error} onReintentar={() => consulta.refetch()} reintentando={consulta.isFetching} style={styles.estado} />;
+  } else if (soloFavoritas && fallaronFavoritas) {
     vacio = (
-      <View style={styles.errorCaja}>
-        <Text style={styles.vacio}>{error}</Text>
-        <Button title="Reintentar" onPress={() => consulta.refetch()} />
-      </View>
+      <EstadoError
+        mensaje="No pudimos cargar tus favoritas."
+        onReintentar={() => consultaFavoritas.refetch()}
+        reintentando={consultaFavoritas.isFetching}
+        style={styles.estado}
+      />
     );
   } else if (canciones.length === 0) {
-    vacio = (
-      <Text style={styles.vacio}>
-        {!todas.length ? 'Todavía no hay canciones.'
-          : soloFavoritas && !favoritas.length ? 'Todavía no marcaste favoritas. Tocá el ♡ de una canción para guardarla.'
-            : 'No encontramos canciones con esos filtros.'}
-      </Text>
-    );
+    let texto = 'No encontramos canciones con esos filtros.';
+    if (!todas.length) texto = 'Todavía no hay canciones.';
+    else if (soloFavoritas && !favoritas.length) texto = 'Todavía no marcaste favoritas. Tocá el ♡ de una canción para guardarla.';
+    vacio = <EstadoVacio mensaje={texto} style={styles.estado} />;
   }
+
+  // Aviso chico arriba de la lista cuando las canciones se ven pero faltan tus favoritas o tus estrellas
+  let textoFallaPerfil = null;
+  if (fallaronFavoritas && fallaronEstrellas) textoFallaPerfil = 'No pudimos cargar tus favoritas ni tus estrellas.';
+  else if (fallaronFavoritas) textoFallaPerfil = 'No pudimos cargar tus favoritas.';
+  else if (fallaronEstrellas) textoFallaPerfil = 'No pudimos cargar tus estrellas.';
+  const avisoPerfil = !vacio && textoFallaPerfil ? (
+    <EstadoError
+      mensaje={textoFallaPerfil}
+      onReintentar={reintentarDelPerfil}
+      reintentando={consultaFavoritas.isFetching || consultaEstrellas.isFetching}
+      style={styles.avisoPerfil}
+    />
+  ) : null;
 
   return (
     <Background>
@@ -147,6 +171,8 @@ export function CancionesScreen({ navigation }) {
             <Filtro titulo={genero ?? 'Género'} ancho activo={!!genero} desplegable abierto={desplegado === 'genero'} onPress={() => alternar('genero')} />
           </View>
         </View>
+
+        {avisoPerfil}
 
         <View style={styles.zonaLista} onLayout={(e) => setAltoLista(e.nativeEvent.layout.height)}>
           {vacio ?? (
@@ -231,7 +257,7 @@ const styles = StyleSheet.create({
   tituloTexto: { color: '#fff', fontSize: 17, fontWeight: 'bold', textAlign: 'center' },
   tituloCantidad: { color: 'rgba(255,255,255,0.7)', fontSize: 13 },
   cargando: { marginTop: 10 },
-  errorCaja: { alignItems: 'center', gap: 12 },
-  vacio: { color: '#fff', textAlign: 'center', marginTop: 30, fontSize: 15 },
+  estado: { marginTop: 20 },
+  avisoPerfil: { flexDirection: 'row', justifyContent: 'center', paddingVertical: 0, gap: 12, marginBottom: 8 },
   nota: { width: 240, color: 'rgba(255,255,255,0.7)', fontSize: 12, alignSelf: 'center', paddingHorizontal: 6 },
 });

@@ -2,8 +2,8 @@
 // Chat de un grupo. Los mensajes nuevos se consultan cada 5 segundos mientras la pantalla está visible.
 // A la derecha, dos pestañas: los miembros y el ranking del grupo.
 // Solo se llega a los grupos propios: si te sacan con el chat abierto, se avisa y se vuelve a la lista.
-import { useCallback, useContext, useRef, useState } from 'react';
-import { View, Text, FlatList, TextInput, StyleSheet, Keyboard, Platform } from 'react-native';
+import { useCallback, useContext, useState } from 'react';
+import { View, Text, FlatList, StyleSheet } from 'react-native';
 import { useAlturaTeclado } from '../../hooks/ui/useAlturaTeclado';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,32 +12,36 @@ import { Button } from '../../components/ui/Button';
 import { LoadingModal } from '../../components/ui/LoadingModal';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
+import { EstadoError } from '../../components/avisos/EstadoError';
 import { permisosEnGrupo } from '../../utils/social/grupos';
 import { MensajeChat } from '../../components/grupos/MensajeChat';
 import { PanelGrupo } from '../../components/grupos/PanelGrupo';
+import { RedactorMensaje } from '../../components/grupos/RedactorMensaje';
 import { AdministrarGrupoModal } from '../../components/grupos/administrar/AdministrarGrupoModal';
 import { DenunciarBloquearModal } from '../../components/moderacion/DenunciarBloquearModal';
 import { AuthContext } from '../../context/AuthContext';
-import { useServicioGrupos, useServicioRankings } from '../../hooks/useServicios';
-import { SIN_RANKING, esExpulsion } from '../../utils/social/mensajesChat';
+import { useServicioGrupos } from '../../hooks/useServicios';
+import { useAvisos } from '../../hooks/useAvisos';
+import { TEXTO_DATOS_DESACTUALIZADOS } from '../../hooks/useConsultas';
+import { esExpulsion } from '../../utils/social/mensajesChat';
 import { invalidar } from '../../api/queryClient';
 import { useGrupoAlDia } from '../../hooks/social/useGrupoAlDia';
 import { useMensajesGrupo } from '../../hooks/social/useMensajesGrupo';
-
-const MAXIMO_CARACTERES = 1000;
+import { useRankingDeGrupo } from '../../hooks/social/useRankingDeGrupo';
 
 export function GrupoChatScreen({ route, navigation }) {
   const gruposService = useServicioGrupos();
-  const rankingsService = useServicioRankings();
   const insets = useSafeAreaInsets();
   const alturaTeclado = useAlturaTeclado();
   const { perfil } = useContext(AuthContext);
   const miId = perfil?.id;
+  const { mostrarToast } = useAvisos();
   const { grupoId, nombre: nombreInicial } = route.params;
 
   const [grupo, setGrupo] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [intento, setIntento] = useState(0); // Sube con "Reintentar" para volver a abrir el grupo
   const [errorEnvio, setErrorEnvio] = useState(null);
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -46,19 +50,12 @@ export function GrupoChatScreen({ route, navigation }) {
   // null: cerrada. 'inicio' o 'agregar' (directo al selector de amigos)
   const [administrando, setAdministrando] = useState(null);
   const [confirmandoSalida, setConfirmandoSalida] = useState(false);
-  const [ranking, setRanking] = useState(SIN_RANKING);
-  const [accionRanking, setAccionRanking] = useState(false);
   // Denunciar o bloquear: { perfil, mensaje } (mensaje es null si se abrió desde un miembro)
   const [moderando, setModerando] = useState(null);
 
-  // Si el ranking falla no tiramos abajo el chat: simplemente no se muestran las acciones de ranking
-  const cargarRanking = useCallback(async () => {
-    try {
-      setRanking(await rankingsService.deGrupo(miId, grupoId));
-    } catch (e) {
-      setRanking(SIN_RANKING);
-    }
-  }, [miId, grupoId]);
+  const {
+    ranking, rankingFallo, cargandoRanking, accionRanking, cargarRanking, invitar, aceptar: aceptarRanking,
+  } = useRankingDeGrupo({ miId, grupoId, onError: setErrorEnvio });
 
   // La lista de grupos guardada todavía lo incluye: se vuelve a pedir
   const marcarExpulsado = useCallback(() => {
@@ -71,7 +68,7 @@ export function GrupoChatScreen({ route, navigation }) {
   // Los mensajes nuevos se consultan recién con el grupo cargado, y nunca si ya no sos miembro
   const consultando = !!grupo && !expulsado;
   const {
-    mensajes, hayMasAnteriores, cargandoAnteriores, sinConexion,
+    mensajes, hayMasAnteriores, cargandoAnteriores, avisoConsulta,
     pedirUltimos, reemplazar, quitarDe, traerNuevos, cargarAnteriores, enviarMensaje,
   } = useMensajesGrupo({
     miId,
@@ -105,8 +102,13 @@ export function GrupoChatScreen({ route, navigation }) {
         }
       })();
       return () => { cancelado = true; };
-    }, [miId, grupoId, pedirUltimos, reemplazar, cargarRanking, marcarExpulsado])
+    }, [gruposService, miId, grupoId, pedirUltimos, reemplazar, cargarRanking, marcarExpulsado, intento])
   );
+
+  const reintentarAbrir = () => {
+    setLoading(true);
+    setIntento((n) => n + 1);
+  };
 
   const refrescarGrupo = useGrupoAlDia({
     activo: consultando,
@@ -158,30 +160,7 @@ export function GrupoChatScreen({ route, navigation }) {
     }
   };
 
-  // Crea el ranking y manda la invitación al grupo; quien invita queda adentro
-  const accionDeRanking = async (accion) => {
-    setAccionRanking(true);
-    setErrorEnvio(null);
-    try {
-      await accion();
-    } catch (e) {
-      setErrorEnvio(e.message);
-    } finally {
-      setAccionRanking(false);
-    }
-  };
-
-  const invitarARanking = () => accionDeRanking(async () => {
-    await rankingsService.invitar(miId, grupoId);
-    await cargarRanking();
-    // La invitación llega como mensaje del chat: la pedimos ya, sin esperar a la consulta periódica
-    await traerNuevos();
-  });
-
-  const aceptarRanking = () => accionDeRanking(async () => {
-    await rankingsService.aceptar(miId, grupoId);
-    await cargarRanking();
-  });
+  const invitarARanking = () => invitar(traerNuevos);
 
   const verRanking = () => navigation.navigate('RankingGrupo', { grupoId, nombre: grupo?.nombre || nombreInicial });
 
@@ -190,6 +169,7 @@ export function GrupoChatScreen({ route, navigation }) {
     setErrorEnvio(null);
     try {
       await gruposService.salir(miId, grupoId);
+      mostrarToast('Saliste del grupo');
       navigation.goBack();
     } catch (e) {
       setErrorEnvio(e.message);
@@ -228,7 +208,10 @@ export function GrupoChatScreen({ route, navigation }) {
             imagen={grupo ? <AvatarUsuario key={grupo.fotoUrl} nombre={grupo.nombre} foto={grupo.fotoUrl} tamano={40} /> : null}
           />
 
-          {!!error && <Text style={styles.error}>{error}</Text>}
+          {/* Sin grupo cargado no hay chat que mostrar: el error va con "Reintentar". Con el grupo ya
+              abierto (falló al volver a la pantalla) se sigue viendo lo último que se cargó */}
+          {!!error && !grupo && !expulsado && <EstadoError mensaje={error} onReintentar={reintentarAbrir} reintentando={loading} />}
+          {!!error && !!grupo && !expulsado && <Text style={styles.aviso}>{TEXTO_DATOS_DESACTUALIZADOS}</Text>}
 
           {expulsado && (
             <View style={styles.expulsado}>
@@ -240,7 +223,7 @@ export function GrupoChatScreen({ route, navigation }) {
           {!!grupo && !expulsado && (
             <View style={styles.fila}>
               <View style={styles.columnaChat}>
-                {sinConexion && <Text style={styles.aviso}>Sin conexión: reintentando...</Text>}
+                {!!avisoConsulta && <Text style={styles.aviso}>{avisoConsulta}</Text>}
 
                 <FlatList
                   style={styles.flex}
@@ -263,22 +246,7 @@ export function GrupoChatScreen({ route, navigation }) {
                 {!!errorEnvio && <Text style={styles.error}>{errorEnvio}</Text>}
 
                 {permisosEnGrupo(grupo).enviar ? (
-                  <View style={styles.redactor}>
-                    <TextInput
-                      style={styles.entrada}
-                      placeholder="Escribí un mensaje..."
-                      placeholderTextColor="rgba(255, 255, 255, 0.7)"
-                      value={texto}
-                      onChangeText={setTexto}
-                      maxLength={MAXIMO_CARACTERES}
-                      multiline
-                    />
-                    {/* En iPhone el campo de varios renglones no tiene tecla para cerrar el teclado */}
-                    {Platform.OS === 'ios' && alturaTeclado > 0 ? (
-                      <Button title="Listo" variant="link" onPress={Keyboard.dismiss} style={styles.botonListo} />
-                    ) : null}
-                    <Button title="Enviar" onPress={enviar} loading={enviando} disabled={!texto.trim()} style={styles.botonEnviar} />
-                  </View>
+                  <RedactorMensaje texto={texto} onCambiarTexto={setTexto} onEnviar={enviar} enviando={enviando} />
                 ) : (
                   <Text style={styles.soloAdmins}>En este grupo solo los admins pueden enviar mensajes.</Text>
                 )}
@@ -290,6 +258,9 @@ export function GrupoChatScreen({ route, navigation }) {
                 grupo={grupo}
                 miId={miId}
                 ranking={ranking}
+                rankingFallo={rankingFallo}
+                cargandoRanking={cargandoRanking}
+                onReintentarRanking={cargarRanking}
                 accionRanking={accionRanking}
                 confirmandoSalida={confirmandoSalida}
                 saliendo={saliendo}
@@ -336,10 +307,6 @@ const styles = StyleSheet.create({
   columnaChat: { flex: 1 },
   mensajes: { flexGrow: 1, paddingVertical: 6 },
   anteriores: { alignSelf: 'center', marginVertical: 8 },
-  redactor: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 6 },
-  entrada: { flex: 1, minHeight: 44, maxHeight: 100, backgroundColor: 'rgba(255, 255, 255, 0.15)', borderColor: 'rgba(255, 255, 255, 0.3)', borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: '#fff', fontSize: 15 },
-  botonListo: { width: 'auto', minHeight: 40, marginVertical: 0 },
-  botonEnviar: { width: 100, minHeight: 44, paddingVertical: 8, marginVertical: 0 },
   error: { color: '#ffb3bd', fontSize: 14, textAlign: 'center', marginVertical: 6 },
   aviso: { color: 'rgba(255,255,255,0.7)', fontSize: 12, textAlign: 'center', marginBottom: 4 },
   vacio: { color: 'rgba(255,255,255,0.8)', fontSize: 15, textAlign: 'center', marginTop: 20 },

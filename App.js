@@ -5,6 +5,8 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { queryClient, opcionesPersistencia } from './src/api/queryClient';
 // Importamos el Provider que acabamos de crear
 import { AuthProvider } from './src/context/AuthContext';
+// Alertas propias, cartelitos y el cartel de "Sin conexión": van afuera de AuthProvider porque él también avisa
+import { AvisosProvider } from './src/context/AvisosContext';
 // El StreakProvider va acá para que la animación de racha pueda aparecer desde cualquier pantalla.
 import { StreakProvider } from './src/context/StreakContext';
 // El permiso del micrófono va arriba de todo: su ventana puede aparecer sobre cualquier pantalla
@@ -20,15 +22,17 @@ export default function App() {
     // La caché de datos va afuera: la usan todas las pantallas y se guarda entre aperturas de la app
     <PersistQueryClientProvider client={queryClient} persistOptions={opcionesPersistencia}>
       {/* Envolvemos al Navigator. Ahora TODAS las pantallas pueden saber si hay sesión */}
-      <AuthProvider>
-        {/* La app es apaisada: escondemos la barra de arriba del celular (hora, batería) para ganar espacio */}
-        <StatusBar hidden />
-        <StreakProvider>
-          <PermisoMicrofonoProvider>
-            <AppNavigator />
-          </PermisoMicrofonoProvider>
-        </StreakProvider>
-      </AuthProvider>
+      <AvisosProvider>
+        <AuthProvider>
+          {/* La app es apaisada: escondemos la barra de arriba del celular (hora, batería) para ganar espacio */}
+          <StatusBar hidden />
+          <StreakProvider>
+            <PermisoMicrofonoProvider>
+              <AppNavigator />
+            </PermisoMicrofonoProvider>
+          </StreakProvider>
+        </AuthProvider>
+      </AvisosProvider>
     </PersistQueryClientProvider>
   );
 }

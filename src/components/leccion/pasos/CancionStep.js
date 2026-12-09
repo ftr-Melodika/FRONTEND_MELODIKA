@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../ui/Button';
+import { EstadoError } from '../../avisos/EstadoError';
 import { PracticaConDeteccion } from '../practica/PracticaConDeteccion';
 import { RiffStep } from './RiffStep';
 import { useCancion, mensajeError } from '../../../hooks/useConsultas';
@@ -32,11 +33,13 @@ export function CancionStep({ cancionId, fase, bpm, rasgueo, escalon, vueltas, o
   }, [cancion, fase, velocidad, vueltas]);
 
   if (!cancion) {
+    const error = mensajeError(consulta);
+    let aviso = <Text style={styles.texto}>No encontramos la canción de esta clase.</Text>;
+    if (consulta.isLoading) aviso = <ActivityIndicator color="#fff" size="large" />;
+    else if (error) aviso = <EstadoError mensaje={error} onReintentar={() => consulta.refetch()} reintentando={consulta.isFetching} />;
     return (
       <View style={styles.centro}>
-        {consulta.isLoading
-          ? <ActivityIndicator color="#fff" size="large" />
-          : <Text style={styles.texto}>{mensajeError(consulta) || 'No encontramos la canción de esta clase.'}</Text>}
+        {aviso}
         {!consulta.isLoading && onBack ? <Button title="Atrás" icono="volver" variant="secondary" onPress={onBack} /> : null}
       </View>
     );

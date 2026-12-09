@@ -6,8 +6,11 @@ import { Background } from '../../components/ui/Background';
 import { LoadingModal } from '../../components/ui/LoadingModal';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Button } from '../../components/ui/Button';
+import { EstadoError } from '../../components/avisos/EstadoError';
 import { AuthContext } from '../../context/AuthContext';
-import { useResumen, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
+import {
+  useResumen, useActualizarAlEnfocar, mensajeError, datosDesactualizados, TEXTO_DATOS_DESACTUALIZADOS,
+} from '../../hooks/useConsultas';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 
 export function ProgresoScreen({ navigation }) {
@@ -39,9 +42,14 @@ export function ProgresoScreen({ navigation }) {
         {/* HEADER */}
         <ScreenHeader title="Tu Progreso" />
 
-        {!!error && <Text style={styles.errorText}>{error}</Text>}
+        {datosDesactualizados(consulta) && <Text style={styles.textoDesactualizado}>{TEXTO_DATOS_DESACTUALIZADOS}</Text>}
 
-        {/* CONTENIDO A DOS COLUMNAS (Ideal para formato horizontal) */}
+        {/* Sin datos no se muestran las tarjetas en 0: parecería que no hiciste nada */}
+        {error ? (
+          <View style={styles.centro}>
+            <EstadoError mensaje={error} onReintentar={() => consulta.refetch()} reintentando={consulta.isFetching} />
+          </View>
+        ) : (
         <View style={styles.contentRow}>
 
           {/* COLUMNA IZQUIERDA: Estadísticas Globales */}
@@ -103,6 +111,7 @@ export function ProgresoScreen({ navigation }) {
           </View>
 
         </View>
+        )}
 
       </View>
       <LoadingModal visible={loading} text="Calculando tu progreso..." />
@@ -113,7 +122,8 @@ export function ProgresoScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, width: '100%' },
 
-  errorText: { color: '#ffb3bd', marginBottom: 10 },
+  textoDesactualizado: { color: '#ffd35c', fontSize: 12, textAlign: 'center', marginBottom: 8 },
+  centro: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 
   // Layout principal
   contentRow: { flex: 1, flexDirection: 'row', gap: 20 },

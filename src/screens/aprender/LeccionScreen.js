@@ -152,7 +152,7 @@ export function LeccionScreen({ route, navigation }) {
     const atajo = noMeSale ? destinoNoMeSale(leccion, lecciones) : null;
 
     try {
-      if (perfilId && !leccion.esMock) {
+      if (perfilId) {
         const resultado = await leccionesService.completarLeccion(perfilId, cursoId, leccion.id, { omitida });
         xpGanada = resultado.xpGanada || 0;
         yaCompletada = resultado.yaCompletada;

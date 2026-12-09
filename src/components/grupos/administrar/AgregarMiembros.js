@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Button } from '../../ui/Button';
 import { SelectorAmigos } from '../SelectorAmigos';
+import { EstadoError } from '../../avisos/EstadoError';
 import { alternarSeleccion } from '../../../utils/social/amigos';
 import { amigosParaAgregar } from '../../../utils/social/grupos';
 import { useServicioAmistades } from '../../../hooks/useServicios';
@@ -13,27 +14,25 @@ export function AgregarMiembros({ miId, miembros, agregando, onAgregar, onVolver
   const [amigos, setAmigos] = useState(null);
   const [error, setError] = useState(null);
   const [intento, setIntento] = useState(0);
+  const [cargando, setCargando] = useState(true);
   const [seleccionados, setSeleccionados] = useState(() => new Set());
 
   useEffect(() => {
     let cancelado = false;
-    setError(null);
+    setCargando(true);
+    // El error anterior queda a la vista mientras reintenta (con la ruedita en "Reintentar")
     amistadesService.obtenerAmigos(miId)
-      .then((lista) => { if (!cancelado) setAmigos(lista); })
-      .catch((e) => { if (!cancelado) setError(e.message); });
+      .then((lista) => { if (!cancelado) { setAmigos(lista); setError(null); } })
+      .catch((e) => { if (!cancelado) setError(e.message); })
+      .finally(() => { if (!cancelado) setCargando(false); });
     return () => { cancelado = true; };
-  }, [miId, intento]);
+  }, [amistadesService, miId, intento]);
 
   const disponibles = useMemo(() => amigosParaAgregar(amigos, miembros), [amigos, miembros]);
 
   let contenido;
   if (error) {
-    contenido = (
-      <>
-        <Text style={styles.error}>{error}</Text>
-        <Button title="Reintentar" variant="secondary" onPress={() => setIntento((n) => n + 1)} />
-      </>
-    );
+    contenido = <EstadoError mensaje={error} onReintentar={() => setIntento((n) => n + 1)} reintentando={cargando} />;
   } else if (!amigos) contenido = <Text style={styles.texto}>Cargando tus amigos...</Text>;
   else if (disponibles.length === 0) contenido = <Text style={styles.texto}>No tenés amigos para agregar: o ya están todos en el grupo o todavía no sumaste a nadie.</Text>;
   else {
@@ -61,7 +60,6 @@ const styles = StyleSheet.create({
   contenedor: { flex: 1 },
   contenido: { flex: 1 },
   texto: { color: 'rgba(255,255,255,0.8)', fontSize: 13, textAlign: 'center', marginTop: 10 },
-  error: { color: '#ffb3bd', fontSize: 13, textAlign: 'center', marginTop: 10 },
   botones: { flexDirection: 'row', gap: 10 },
   boton: { flex: 1, minHeight: 40, paddingVertical: 6, marginVertical: 0, marginTop: 8 },
 });

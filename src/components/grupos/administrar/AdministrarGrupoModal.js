@@ -55,8 +55,17 @@ export function AdministrarGrupoModal({ grupo, grupoId, miId, abrirAgregando = f
     }
   };
 
-  const guardar = async (cambios) => {
-    if (await ejecutar('guardar', () => gruposService.editar(miId, grupoId, cambios))) setAviso('Cambios guardados.');
+  // Los avisos de éxito van adentro de la ventana (en verde): un cartelito de la pantalla de atrás
+  // quedaría tapado por el Modal en iPhone y Android
+  const ejecutarYAvisar = async (clave, accion, textoExito) => {
+    if (await ejecutar(clave, accion)) setAviso(textoExito);
+  };
+
+  const guardar = (cambios) => ejecutarYAvisar('guardar', () => gruposService.editar(miId, grupoId, cambios), 'Cambios guardados.');
+
+  const arrobaDe = (id) => {
+    const miembro = grupo.miembros?.find((m) => m.id === id);
+    return miembro ? `@${miembro.username}` : 'Esa persona';
   };
 
   const agregar = async (ids) => {
@@ -88,9 +97,9 @@ export function AdministrarGrupoModal({ grupo, grupoId, miId, abrirAgregando = f
         miembros={grupo.miembros || []}
         miId={miId}
         enCurso={enCurso}
-        onNombrar={(id) => ejecutar(`admin-${id}`, () => gruposService.nombrarAdmin(miId, grupoId, id))}
-        onQuitar={(id) => ejecutar(`admin-${id}`, () => gruposService.quitarAdmin(miId, grupoId, id))}
-        onSacar={(id) => ejecutar(`sacar-${id}`, () => gruposService.sacarMiembro(miId, grupoId, id))}
+        onNombrar={(id) => ejecutarYAvisar(`admin-${id}`, () => gruposService.nombrarAdmin(miId, grupoId, id), `${arrobaDe(id)} ahora es admin.`)}
+        onQuitar={(id) => ejecutarYAvisar(`admin-${id}`, () => gruposService.quitarAdmin(miId, grupoId, id), `${arrobaDe(id)} ya no es admin.`)}
+        onSacar={(id) => ejecutarYAvisar(`sacar-${id}`, () => gruposService.sacarMiembro(miId, grupoId, id), `Sacaste a ${arrobaDe(id)} del grupo.`)}
         onAgregar={() => { limpiar(); setAgregando(true); }}
       />
     );
@@ -130,7 +139,7 @@ export function AdministrarGrupoModal({ grupo, grupoId, miId, abrirAgregando = f
             <AjustesGrupo
               grupo={grupo}
               ocupado={ocupado}
-              onCambiar={(ajustes) => ejecutar('ajustes', () => gruposService.cambiarAjustes(miId, grupoId, ajustes))}
+              onCambiar={(ajustes) => ejecutarYAvisar('ajustes', () => gruposService.cambiarAjustes(miId, grupoId, ajustes), 'Ajuste guardado.')}
             />
           )}
         </View>

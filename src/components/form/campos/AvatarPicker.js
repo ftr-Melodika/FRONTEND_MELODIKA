@@ -4,30 +4,39 @@
 // en el mismo campo avatarUrl, así no hace falta un servidor de archivos aparte.
 import { Icono } from '../../icono/Icono';
 import { useState } from 'react';
-import { View, Text, Image, TouchableOpacity, ActivityIndicator, Alert, StyleSheet } from 'react-native';
+import { View, Text, Image, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { useAvisos } from '../../../hooks/useAvisos';
 
 const TAMANO_FINAL = 256;
 const TEXTO_PERMISO = 'Necesitamos acceso a tus fotos para elegir la imagen de perfil.';
 
 export function AvatarPicker({ value, onChange, nombre, permitirQuitar = true, textoPermiso = TEXTO_PERMISO }) {
   const [procesando, setProcesando] = useState(false);
+  const { mostrarAlerta } = useAvisos();
   const inicial = nombre ? nombre.trim().charAt(0).toUpperCase() : null;
 
   const elegirFoto = async () => {
-    const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permiso.granted) {
-      Alert.alert('Permiso necesario', textoPermiso);
+    let resultado;
+    try {
+      const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permiso.granted) {
+        mostrarAlerta('Necesitamos permiso', textoPermiso);
+        return;
+      }
+
+      resultado = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 1,
+      });
+    } catch (error) {
+      console.log('Error abriendo la galería:', error);
+      mostrarAlerta('No pudimos abrir tus fotos', 'Probá de nuevo en un rato.');
       return;
     }
-
-    const resultado = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 1,
-    });
     if (resultado.canceled || !resultado.assets?.length) return;
 
     setProcesando(true);
@@ -41,7 +50,7 @@ export function AvatarPicker({ value, onChange, nombre, permitirQuitar = true, t
       onChange(`data:image/jpeg;base64,${guardada.base64.replace(/\s/g, '')}`);
     } catch (error) {
       console.log('Error procesando la foto:', error);
-      Alert.alert('Error', 'No pudimos procesar la imagen. Probá con otra.');
+      mostrarAlerta('No pudimos usar esa foto', 'Probá con otra imagen.');
     } finally {
       setProcesando(false);
     }

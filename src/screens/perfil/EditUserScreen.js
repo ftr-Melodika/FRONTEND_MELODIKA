@@ -1,6 +1,6 @@
 import { TextoConIcono } from '../../components/icono/Icono';
 import { useState, useContext, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Alert, Dimensions, Switch } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, Switch } from 'react-native';
 import { Background } from '../../components/ui/Background';
 import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';
@@ -15,10 +15,12 @@ import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AuthContext } from '../../context/AuthContext';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioPerfiles } from '../../hooks/useServicios';
+import { useAvisos } from '../../hooks/useAvisos';
 
 
 export function EditUserScreen({ route, navigation }) {
   const perfilesService = useServicioPerfiles();
+  const { mostrarAlerta, mostrarToast } = useAvisos();
   // Recibimos el perfil desde la navegación
   const { perfilAEditar } = route.params;
   const { perfil: perfilActivo, actualizarPerfil, quitarPerfil } = useContext(AuthContext);
@@ -73,7 +75,7 @@ export function EditUserScreen({ route, navigation }) {
   const cardWidth = Math.round(SCREEN_WIDTH * 0.94);
 
   const handleUpdate = async () => {
-    if (!nombre || !birthdayISO) return Alert.alert('Error', 'El nombre y la fecha de nacimiento son obligatorios.');
+    if (!nombre || !birthdayISO) return mostrarAlerta('Faltan datos', 'El nombre y la fecha de nacimiento son obligatorios.');
     
     setLoading(true);
     setErrorGuardado(null);
@@ -98,7 +100,7 @@ export function EditUserScreen({ route, navigation }) {
         throw new Error('No pudimos guardar la privacidad de tu perfil. Probá de nuevo.');
       }
 
-      Alert.alert('¡Excelente!', 'Perfil actualizado correctamente.');
+      mostrarToast('Guardamos los cambios del perfil.', 'exito');
 
       // Si es el perfil que está en uso, actualizamos también la sesión
       if (esPerfilActivo && perfilActualizado) await actualizarPerfil(perfilActualizado);
@@ -113,9 +115,9 @@ export function EditUserScreen({ route, navigation }) {
       // Volvemos a SelectUserScreen pasándole el perfil actualizado para optimizar el estado local
       navigation.popTo('SelectUser', { perfilActualizado: perfilActualizado }, { merge: true });
     } catch (error) {
-      // También queda escrito en la pantalla: el Alert no se ve en todas las plataformas
+      // También queda escrito en la pantalla, al lado del botón, para tenerlo a la vista mientras se corrige
       setErrorGuardado(error.message);
-      Alert.alert('Error al actualizar', error.message);
+      mostrarAlerta('No pudimos guardar el perfil', error.message);
     } finally {
       setLoading(false);
     }
@@ -127,9 +129,10 @@ export function EditUserScreen({ route, navigation }) {
   const handleDelete = () => {
     if (eliminandoRef.current) return;
     eliminandoRef.current = true;
-    Alert.alert(
-      'Eliminar Perfil',
-      `¿Estás seguro de que querés eliminar a ${nombre}? Se borran su progreso, amistades, favoritas y mensajes. En los grupos queda «Mensaje eliminado» en su lugar. Esta acción no se puede deshacer.`,
+    // Al cerrar la ventana sin elegir (atrás en Android) cuenta como "Cancelar"
+    mostrarAlerta(
+      'Eliminar perfil',
+      `¿Seguro que querés eliminar a ${nombre}? Se borran su progreso, amistades, favoritas y mensajes. En los grupos queda «Mensaje eliminado» en su lugar. Esta acción no se puede deshacer.`,
       [
         { text: 'Cancelar', style: 'cancel', onPress: () => { eliminandoRef.current = false; } },
         { 
@@ -139,7 +142,7 @@ export function EditUserScreen({ route, navigation }) {
             setLoading(true);
             try {
               await perfilesService.eliminarPerfil(perfilAEditar.id);
-              Alert.alert('Perfil eliminado', 'El perfil se eliminó correctamente.');
+              mostrarToast('Eliminamos el perfil.', 'exito');
 
               // Si borramos el perfil en uso, lo sacamos de la sesión y volvemos a elegir perfil
               if (esPerfilActivo) await quitarPerfil();
@@ -151,15 +154,14 @@ export function EditUserScreen({ route, navigation }) {
               // Volvemos pasándole el ID eliminado para quitarlo del estado local
               navigation.popTo('SelectUser', { perfilEliminadoId: perfilAEditar.id }, { merge: true });
             } catch (error) {
-              Alert.alert('Error', error.message);
+              mostrarAlerta('No pudimos eliminar el perfil', error.message);
             } finally {
               eliminandoRef.current = false;
               setLoading(false);
             }
           }
         }
-      ],
-      { cancelable: true, onDismiss: () => { eliminandoRef.current = false; } }
+      ]
     );
   };
 

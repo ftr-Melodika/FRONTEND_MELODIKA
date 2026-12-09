@@ -1,6 +1,6 @@
 // Archivo: src/context/AuthContext.js
 import React, { createContext, useState, useEffect, useRef } from 'react';
-import { Alert } from 'react-native';
+import { useAvisos } from '../hooks/useAvisos';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { perfilesService, normalizarPerfil } from '../services/cuenta/perfilesService';
 import { limpiarCache } from '../api/queryClient';
@@ -12,6 +12,7 @@ const TITULO_SESION_CERRADA = 'Tu sesión se cerró';
 const MENSAJE_SESION_CERRADA = 'Puede haber vencido o haberse cerrado porque se cambió la contraseña. Iniciá sesión de nuevo.';
 
 export const AuthProvider = ({ children }) => {
+  const { mostrarAlerta } = useAvisos();
   const [isLoading, setIsLoading] = useState(true);
   const [userToken, setUserToken] = useState(null);
   const [userData, setUserData] = useState(null);
@@ -153,7 +154,7 @@ export const AuthProvider = ({ children }) => {
   const cerrarSesionVencida = async () => {
     if (sesionYaCerrada.current) return;
     sesionYaCerrada.current = true;
-    Alert.alert(TITULO_SESION_CERRADA, MENSAJE_SESION_CERRADA);
+    mostrarAlerta(TITULO_SESION_CERRADA, MENSAJE_SESION_CERRADA);
     await logout();
   };
 
