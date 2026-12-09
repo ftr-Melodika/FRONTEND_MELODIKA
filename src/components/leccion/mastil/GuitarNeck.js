@@ -25,7 +25,7 @@ const ANCHO_AL_AIRE = TAMANO_PUNTO + 8;
 const ANCHO_CEJUELA = 6;
 const ANCHO_TRASTE = 3;
 
-const CUERDAS = [6, 5, 4, 3, 2, 1]; // De arriba hacia abajo: la 1ra (la más fina) queda abajo, como la ve quien toca
+const CUERDAS = [1, 2, 3, 4, 5, 6]; // De arriba hacia abajo: la 1ra (la más fina) queda arriba y la 6ta (la más gruesa) abajo
 // Grosor de cada cuerda; de la 4ta a la 6ta son entorchadas (color bronce)
 const GROSOR = { 1: 1.5, 2: 1.8, 3: 2.2, 4: 2.6, 5: 3.1, 6: 3.6 };
 const COLOR_LISA = ['#ffffff', '#c9cdd2', '#7d8288'];

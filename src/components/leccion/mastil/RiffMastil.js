@@ -21,8 +21,8 @@ const Nota = memo(function Nota({ nota, resultado, esProxima, medidas, pxPorMs, 
   const radio = Math.round(tamanoNota * RADIO_NOTA);
 
   if (nota.tipo === 'acorde') {
-    const arriba = centroCuerda(nota.cuerdaGrave) - tamanoNota / 2;
-    const abajo = centroCuerda(nota.cuerdaAguda) + tamanoNota / 2;
+    const arriba = centroCuerda(nota.cuerdaAguda) - tamanoNota / 2;
+    const abajo = centroCuerda(nota.cuerdaGrave) + tamanoNota / 2;
     const ancho = Math.min(anchoGolpe, (nota.msParte ?? Infinity) * pxPorMs - AIRE_ENTRE_GOLPES);
     const angosto = ancho < anchoGolpe;
     return (

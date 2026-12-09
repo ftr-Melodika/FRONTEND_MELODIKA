@@ -2,7 +2,7 @@
 // Las medidas del mástil del riff según su alto: todo crece parejo, así las notas se ven más
 // grandes cuando el mástil ocupa más pantalla. Es lógica pura: se prueba en medidasRiff.test.js.
 
-export const CUERDAS_RIFF = [6, 5, 4, 3, 2, 1]; // De arriba hacia abajo, como el mástil del resto de la app
+export const CUERDAS_RIFF = [1, 2, 3, 4, 5, 6]; // De arriba hacia abajo, como el mástil del resto de la app (la 1ra arriba, la 6ta abajo)
 
 export const ALTO_MASTIL_BASE = 186;
 const NOTA_BASE = 26; // Con este tamaño las medidas de abajo valen lo que dicen

@@ -87,7 +87,7 @@ function GuitarraAcustica() {
       {/* Cuerdas: del puente a la cejuela, y de ahí a cada clavija */}
       {CUERDAS.map((y, i) => (
         <G key={y}>
-          <Line x1={CEJUELA} y1={y} x2={846} y2={y} stroke={i < 3 ? '#d9b26f' : '#e6e6e6'} strokeWidth={i < 3 ? 1.8 - i * 0.2 : 1.2} />
+          <Line x1={CEJUELA} y1={y} x2={846} y2={y} stroke={i >= 3 ? '#d9b26f' : '#e6e6e6'} strokeWidth={i >= 3 ? 1.8 - (5 - i) * 0.2 : 1.2} />
           <Line x1={CEJUELA - 7} y1={y} x2={[45, 72, 99][i % 3]} y2={i < 3 ? 158 : 242} stroke="#bfbfbf" strokeWidth={1} />
         </G>
       ))}

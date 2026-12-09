@@ -2,6 +2,13 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-09 · Mástil invertido: la cuerda fina arriba y la gruesa abajo
+
+- En todos los mástiles (acordes, notas sueltas, quiz, riffs, canciones y la guitarra dibujada) ahora la 1ra cuerda (la más fina) queda arriba y la 6ta (la más gruesa) abajo.
+- Los puntos, las cejillas, las ✕ y los marcadores de nácar siguen coincidiendo con su cuerda; el modo zurdo no cambia.
+
+Archivos: `src/components/leccion/mastil/GuitarNeck.js`, `src/components/leccion/mastil/GuitarraIlustrada.js`, `src/utils/musica/medidasRiff.js` (+ test), `src/components/leccion/mastil/RiffMastil.js` (rectángulo de los acordes), `src/hooks/useZurdo.js` (comentario).
+
 ## 2026-12-09 · Registro de edad: perfiles solo para 13 años o más
 
 - Al crear un perfil con una fecha de nacimiento de menos de 13 años aparece: "Melodika es para personas de 13 años o más. No podés usar esta fecha de nacimiento." y no se crea.
