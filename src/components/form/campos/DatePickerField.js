@@ -14,7 +14,8 @@ function parsearISO(iso) {
 
 export function DatePickerField({ onDateChange, initialValue }) {
   const fechaInicial = parsearISO(initialValue);
-  const [date, setDate] = useState(fechaInicial || new Date(2008, 0, 1));
+  // Sin fecha guardada arranca en hoy: no se sugiere una edad (pedido de edad neutral, ver EDAD_MINIMA)
+  const [date, setDate] = useState(fechaInicial || new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [birthdayLabel, setBirthdayLabel] = useState(
     fechaInicial

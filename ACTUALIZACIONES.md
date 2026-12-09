@@ -2,6 +2,16 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-09 · Registro de edad: perfiles solo para 13 años o más
+
+- Al crear un perfil con una fecha de nacimiento de menos de 13 años aparece: "Melodika es para personas de 13 años o más. No podés usar esta fecha de nacimiento." y no se crea.
+- Al editar, lo mismo si se cambia la fecha a una de menos de 13. Si la fecha no se toca, ya no se manda al backend: los perfiles que ya existían pueden seguir guardando otros cambios.
+- El selector de fecha arranca en el día de hoy en vez de 01/01/2008 (pedido de edad "neutral": no sugiere una edad de adulto ni anuncia la edad mínima antes).
+- **"Crear cuenta" ahora pide la fecha de nacimiento** (mismo selector que los perfiles, debajo del apellido). Con menos de 13 años no se crea la cuenta. El backend la controla y no la guarda.
+- El backend aplica la misma regla (ver su `ACTUALIZACIONES.md`), así que no se puede saltear desde afuera de la app.
+
+Archivos: `src/screens/cuenta/RegisterScreen.js`, `src/services/cuenta/authService.js`, `src/utils/formularioPerfil.js` (+ test), `src/screens/perfil/CreateUserScreen.js`, `src/screens/perfil/EditUserScreen.js`, `src/components/form/campos/DatePickerField.js`, `CLAUDE.md`.
+
 ## 2026-12-08 18:10 · Optimización completa de la app y unión con `main`
 
 Sale de un análisis del código (errores, cosas sin uso, consumo y repeticiones). Los tests y la compilación para Android y iPhone pasan, pero **nada se probó todavía en un celular**.

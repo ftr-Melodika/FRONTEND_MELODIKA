@@ -7,7 +7,7 @@ import { PantallaTarjeta } from '../../components/ui/PantallaTarjeta';
 import { EncabezadoPerfil } from '../../components/perfil/EncabezadoPerfil';
 import { FormularioPerfil } from '../../components/perfil/FormularioPerfil';
 import { useFormularioPerfil } from '../../hooks/useFormularioPerfil';
-import { datosDePerfil } from '../../utils/formularioPerfil';
+import { datosDePerfil, cumpleEdadMinima, MENSAJE_MENOR_DE_EDAD } from '../../utils/formularioPerfil';
 
 // 👇 Importamos nuestro servicio especialista
 import { useServicioPerfiles } from '../../hooks/useServicios';
@@ -32,6 +32,7 @@ export function CreateUserScreen({ navigation }) {
 
   const handleCreateUser = async () => {
     if (!valores.nombre || !valores.username || !valores.fechaNacimiento) return mostrarError('Por favor completá los campos clave.');
+    if (!cumpleEdadMinima(valores.fechaNacimiento)) return mostrarError(MENSAJE_MENOR_DE_EDAD);
     setLoading(true);
     setErrorGuardado(null);
 

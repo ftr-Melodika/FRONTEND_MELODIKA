@@ -50,7 +50,8 @@ export const authService = {
     await pedir(() => axiosClient.delete(ENDPOINTS.eliminarCuenta, { data: password ? { password } : {} }));
   },
 
-  registrar: async (nombre, apellido, telefono, email, password) => {
+  // fechaNacimiento (AAAA-MM-DD): el backend solo la usa para controlar la edad mínima, no la guarda
+  registrar: async (nombre, apellido, telefono, email, password, fechaNacimiento) => {
     try {
       const response = await axiosClient.post(ENDPOINTS.register, {
         nombre: nombre,
@@ -58,6 +59,7 @@ export const authService = {
         telefono: telefono,
         email: email,
         password: password,
+        fecha_nacimiento: fechaNacimiento,
       });
       return response.data;
     } catch (error) {

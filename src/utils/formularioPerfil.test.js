@@ -1,16 +1,33 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { valoresInicialesPerfil, datosDePerfil, cambiosDePerfil } from './formularioPerfil.js';
+import { valoresInicialesPerfil, datosDePerfil, cambiosDePerfil, cumpleEdadMinima } from './formularioPerfil.js';
 
 const INICIALES = { nombre: 'Ana', fechaNacimiento: '2008-01-02', pais: 'Argentina', fotoUrl: 'data:x', genero: 'F', esZurdo: false };
-const SIEMPRE = { nombre: 'Ana', fecha_nacimiento: '2008-01-02', esZurdo: false };
+const SIEMPRE = { nombre: 'Ana', esZurdo: false };
 
-test('al editar, lo que no se tocó (foto, género y país) no viaja', () => {
+test('al editar, lo que no se tocó (foto, género, país y fecha) no viaja', () => {
   assert.deepStrictEqual(cambiosDePerfil(INICIALES, INICIALES), SIEMPRE);
 });
 
 test('al editar viaja solo lo cambiado', () => {
   assert.deepStrictEqual(cambiosDePerfil({ ...INICIALES, pais: 'Chile' }, INICIALES), { ...SIEMPRE, pais: 'Chile' });
+});
+
+test('al editar, la fecha cambiada sí viaja', () => {
+  assert.deepStrictEqual(cambiosDePerfil({ ...INICIALES, fechaNacimiento: '2000-05-06' }, INICIALES), { ...SIEMPRE, fecha_nacimiento: '2000-05-06' });
+});
+
+test('edad mínima: 13 años cumplidos hasta hoy', () => {
+  const hoy = new Date(2026, 11, 9);
+  assert.ok(cumpleEdadMinima('2013-12-09', hoy));
+  assert.ok(cumpleEdadMinima('2000-01-31', hoy));
+  assert.ok(!cumpleEdadMinima('2013-12-10', hoy));
+  assert.ok(!cumpleEdadMinima('2020-05-05', hoy));
+});
+
+test('edad mínima: quien nació un 29/2 cumple el 1/3 en años no bisiestos', () => {
+  assert.ok(!cumpleEdadMinima('2012-02-29', new Date(2025, 1, 28)));
+  assert.ok(cumpleEdadMinima('2012-02-29', new Date(2025, 2, 1)));
 });
 
 test('al vaciar un campo va en quitar, no como null', () => {

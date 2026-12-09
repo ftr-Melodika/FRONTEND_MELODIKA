@@ -4,6 +4,8 @@ import { Background } from '../../components/ui/Background';
 import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';
 import { Checkbox } from '../../components/form/campos/Checkbox'; // 👈 Checkbox importado
+import { DatePickerField } from '../../components/form/campos/DatePickerField';
+import { cumpleEdadMinima, MENSAJE_MENOR_DE_EDAD } from '../../utils/formularioPerfil';
 import { REQUISITOS_PASSWORD, passwordValida } from '../../utils/password';
 import { FormScroll } from '../../components/form/FormScroll';
 import { TarjetaVidrio } from '../../components/ui/TarjetaVidrio';
@@ -15,6 +17,7 @@ export function RegisterScreen({ navigation }) {
   const [nombre, setNombre] = useState('');
   const [apellido, setApellido] = useState('');
   const [telefono, setTelefono] = useState('');
+  const [fechaNacimiento, setFechaNacimiento] = useState(''); // AAAA-MM-DD
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -22,7 +25,8 @@ export function RegisterScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async () => {
-    if (!nombre || !apellido || !telefono || !email || !password || !confirmPassword) return Alert.alert('Error', 'Faltan campos.');
+    if (!nombre || !apellido || !fechaNacimiento || !telefono || !email || !password || !confirmPassword) return Alert.alert('Error', 'Faltan campos.');
+    if (!cumpleEdadMinima(fechaNacimiento)) return Alert.alert('Error', MENSAJE_MENOR_DE_EDAD);
     if (!/^\+?\d{10,15}$/.test(telefono.trim())) return Alert.alert('Error', 'El teléfono debe tener entre 10 y 15 números (sin espacios ni guiones).');
     // La contraseña se usa tal cual se escribió (el inicio de sesión tampoco la recorta)
     if (password !== confirmPassword) return Alert.alert('Error', 'Las contraseñas no coinciden.');
@@ -31,7 +35,7 @@ export function RegisterScreen({ navigation }) {
 
     setLoading(true);
     try {
-      await authService.registrar(nombre.trim(), apellido.trim(), telefono.trim(), email.trim(), password);
+      await authService.registrar(nombre.trim(), apellido.trim(), telefono.trim(), email.trim(), password, fechaNacimiento);
     } catch (error) {
       setLoading(false);
       return Alert.alert('Error en Registro', error.message);
@@ -56,6 +60,7 @@ export function RegisterScreen({ navigation }) {
           <Text style={styles.title}>Crear cuenta</Text>
           <InputField placeholder="Nombre" value={nombre} onChangeText={setNombre} />
           <InputField placeholder="Apellido" value={apellido} onChangeText={setApellido} />
+          <DatePickerField onDateChange={setFechaNacimiento} />
           <InputField placeholder="Teléfono (ej: 1123456789)" value={telefono} onChangeText={setTelefono} keyboardType="phone-pad" />
           <InputField placeholder="Correo electrónico" value={email} onChangeText={setEmail} keyboardType="email-address" />
           <InputField placeholder="Contraseña" secureTextEntry={true} value={password} onChangeText={setPassword} />

@@ -14,6 +14,17 @@ export function valoresInicialesPerfil(perfil) {
   };
 }
 
+// Edad mínima para tener un perfil (el backend aplica la misma regla)
+export const EDAD_MINIMA = 13;
+export const MENSAJE_MENOR_DE_EDAD = `Melodika es para personas de ${EDAD_MINIMA} años o más. No podés usar esta fecha de nacimiento.`;
+
+// Fecha AAAA-MM-DD: ¿la persona cumplió EDAD_MINIMA años hasta `hoy`? (quien nació un 29/2 cumple el 1/3)
+export function cumpleEdadMinima(fecha, hoy = new Date()) {
+  const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+  const dia = String(hoy.getDate()).padStart(2, '0');
+  return fecha <= `${hoy.getFullYear() - EDAD_MINIMA}-${mes}-${dia}`;
+}
+
 // Campos opcionales que se pueden borrar. Al editar solo viajan si la persona los cambió.
 const CAMPOS_BORRABLES = ['avatarUrl', 'genero', 'pais'];
 
@@ -28,6 +39,8 @@ export function cambiosDePerfil(valores, iniciales) {
     if (cambio && datos[campo] === null) quitar.push(campo);
     if (!cambio || datos[campo] === null) delete datos[campo];
   }
+  // La fecha sin tocar no viaja: así un perfil viejo puede guardar otros cambios aunque no cumpla la edad mínima
+  if (datos.fecha_nacimiento === antes.fecha_nacimiento) delete datos.fecha_nacimiento;
   return quitar.length ? { ...datos, quitar } : datos;
 }
 

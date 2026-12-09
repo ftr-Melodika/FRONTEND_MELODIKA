@@ -126,6 +126,7 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 
 ### Reglas de las tiendas y borrado de datos
 - Cuando las guías de Apple o Google Play digan cómo tiene que funcionar algo, se hace según la más exigente. Revisar el texto oficial antes de decidir y mostrármelo.
+- **Edad mínima: 13 años** (`EDAD_MINIMA` en `src/utils/formularioPerfil.js` y en el backend). Se pide la fecha al crear la cuenta (el backend la controla y no la guarda) y al crear cada perfil. No se crea una cuenta ni un perfil, ni se cambia la fecha, con menos de 13; el backend también lo rechaza. El pedido de fecha es neutral: no se anuncia la edad mínima de antemano ni se arranca con una fecha de adulto puesta. Los perfiles que ya existían no se tocan.
 - Al eliminar una cuenta o un perfil se borra también lo compartido con otros. En el chat de grupos el mensaje queda vacío en su lugar ("Usuario eliminado" / "Mensaje eliminado"; el backend manda `eliminado: true`). Los avisos de confirmación dicen qué se borra y que no se puede deshacer.
 
 ## 11. Tareas largas: dividir en subagentes

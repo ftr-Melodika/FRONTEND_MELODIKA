@@ -8,7 +8,7 @@ import { FilaInterruptor } from '../../components/form/campos/FilaInterruptor';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AuthContext } from '../../context/AuthContext';
 import { useFormularioPerfil } from '../../hooks/useFormularioPerfil';
-import { cambiosDePerfil, valoresInicialesPerfil } from '../../utils/formularioPerfil';
+import { cambiosDePerfil, valoresInicialesPerfil, cumpleEdadMinima, MENSAJE_MENOR_DE_EDAD } from '../../utils/formularioPerfil';
 import { useServicioPerfiles } from '../../hooks/useServicios';
 import { COLORES } from '../../theme/colores';
 
@@ -66,6 +66,11 @@ export function EditUserScreen({ route, navigation }) {
 
   const handleUpdate = async () => {
     if (!valores.nombre || !valores.fechaNacimiento) return Alert.alert('Error', 'El nombre y la fecha de nacimiento son obligatorios.');
+    // Solo si la cambió: un perfil que ya existía puede seguir guardando otros datos
+    if (valores.fechaNacimiento !== iniciales.fechaNacimiento && !cumpleEdadMinima(valores.fechaNacimiento)) {
+      setErrorGuardado(MENSAJE_MENOR_DE_EDAD);
+      return Alert.alert('Error', MENSAJE_MENOR_DE_EDAD);
+    }
     
     setLoading(true);
     setErrorGuardado(null);
