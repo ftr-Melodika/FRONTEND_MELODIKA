@@ -1,7 +1,7 @@
 // Archivo: src/components/perfil/FormularioPerfil.js
 // Los campos del perfil, al crearlo y al editarlo (estado: useFormularioPerfil).
 // Los botones y lo propio de cada pantalla van después, en la pantalla.
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { InputField } from '../form/campos/InputField';
 import { AvatarPicker } from '../form/campos/AvatarPicker';
 import { DatePickerField } from '../form/campos/DatePickerField';
@@ -20,8 +20,9 @@ export function FormularioPerfil({ valores, onCambiar, editando = false }) {
 
   return (
     <>
+      <Text style={styles.aviso}>Cuantos más datos completes, mejor va a ser tu experiencia en Melodika.</Text>
       <AvatarPicker value={valores.fotoUrl} onChange={alCambiar('fotoUrl')} nombre={valores.nombre} />
-      <InputField placeholder="Nombre completo" value={valores.nombre} onChangeText={alCambiar('nombre')} />
+      <InputField placeholder="Nombre" value={valores.nombre} onChangeText={alCambiar('nombre')} />
       <InputField
         placeholder="Nombre de usuario"
         value={valores.username}
@@ -31,7 +32,7 @@ export function FormularioPerfil({ valores, onCambiar, editando = false }) {
       />
       <DatePickerField onDateChange={alCambiar('fechaNacimiento')} initialValue={valores.fechaNacimiento} />
       <PaisField value={valores.pais} onSelect={alCambiar('pais')} />
-      <DropdownField label="Género" options={opcionesGenero} value={valores.genero} onSelect={alCambiar('genero')} />
+      <DropdownField label="Género (opcional)" options={opcionesGenero} value={valores.genero} onSelect={alCambiar('genero')} />
       <ModoZurdoField value={valores.esZurdo} onChange={alCambiar('esZurdo')} />
     </>
   );
@@ -39,4 +40,5 @@ export function FormularioPerfil({ valores, onCambiar, editando = false }) {
 
 const styles = StyleSheet.create({
   soloLectura: { opacity: 0.6 },
+  aviso: { color: 'rgba(255, 255, 255, 0.85)', fontSize: 13, textAlign: 'center', marginBottom: 8 },
 });

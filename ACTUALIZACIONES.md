@@ -2,6 +2,14 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-09 · "(opcional)" en los campos no obligatorios del perfil
+
+- En el formulario de perfil (crear y editar) ahora dice "(opcional)" en Género. País y foto ya lo decían. Modo zurdo no lleva la etiqueta (es uno u otro). Nombre, usuario y fecha de nacimiento siguen siendo obligatorios.
+- El campo "Nombre completo" ahora dice "Nombre".
+- Arriba del formulario hay un aviso: "Cuantos más datos completes, mejor va a ser tu experiencia en Melodika."
+
+Archivos: `src/components/perfil/FormularioPerfil.js`, `src/components/form/campos/ModoZurdoField.js`.
+
 ## 2026-12-09 · "Términos y condiciones" es un link a la web
 
 - En "Crear cuenta", las palabras "términos y condiciones" ahora son un link (lila y subrayado) que abre https://melodika.app/terminos en el navegador. Tocar el resto de la frase sigue marcando la casilla.
