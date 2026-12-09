@@ -12,7 +12,7 @@ import { MenuItem } from './MenuItem';
 import { AccordotionItem } from './AccordotionItem';
 
 const DRAWER_WIDTH = 300;
-const URL_SITIO_WEB = 'https://melodika.netlify.app';
+const URL_SITIO_WEB = 'https://melodika.app';
 
 // El menú se dibuja dentro de un Modal: así queda por encima de cualquier pantalla
 // y tocar en cualquier lugar fuera del panel lo cierra.

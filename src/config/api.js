@@ -7,6 +7,9 @@ const SERVER_URL = 'https://corroding-confused-polka.ngrok-free.dev/api'; // ngr
 export const BASE_URL = `${SERVER_URL}`;
 
 // Dirección pública del proyecto de Supabase (no es un secreto): de acá sale la pantalla de Google
+// Página de términos y condiciones en la web
+export const URL_TERMINOS = 'https://melodika.app/terminos';
+
 export const SUPABASE_URL = 'https://vfjyxlggrwqwavokuqfe.supabase.co';
 
 export const ENDPOINTS = {

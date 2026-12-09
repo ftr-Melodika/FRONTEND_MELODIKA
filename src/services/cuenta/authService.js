@@ -51,12 +51,10 @@ export const authService = {
   },
 
   // fechaNacimiento (AAAA-MM-DD): el backend solo la usa para controlar la edad mínima, no la guarda
-  registrar: async (nombre, apellido, telefono, email, password, fechaNacimiento) => {
+  registrar: async (nombre, email, password, fechaNacimiento) => {
     try {
       const response = await axiosClient.post(ENDPOINTS.register, {
         nombre: nombre,
-        apellido: apellido,
-        telefono: telefono,
         email: email,
         password: password,
         fecha_nacimiento: fechaNacimiento,

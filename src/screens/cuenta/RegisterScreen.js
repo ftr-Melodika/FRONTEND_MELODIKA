@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, Alert } from 'react-native';
+import { View, Text, StyleSheet, Alert, Linking } from 'react-native';
+import { COLORES } from '../../theme/colores';
+import { URL_TERMINOS } from '../../config/api';
 import { Background } from '../../components/ui/Background';
 import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';
@@ -15,8 +17,6 @@ import { useServicioAuth } from '../../hooks/useServicios';
 export function RegisterScreen({ navigation }) {
   const authService = useServicioAuth();
   const [nombre, setNombre] = useState('');
-  const [apellido, setApellido] = useState('');
-  const [telefono, setTelefono] = useState('');
   const [fechaNacimiento, setFechaNacimiento] = useState(''); // AAAA-MM-DD
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,9 +25,8 @@ export function RegisterScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async () => {
-    if (!nombre || !apellido || !fechaNacimiento || !telefono || !email || !password || !confirmPassword) return Alert.alert('Error', 'Faltan campos.');
+    if (!nombre || !fechaNacimiento || !email || !password || !confirmPassword) return Alert.alert('Error', 'Faltan campos.');
     if (!cumpleEdadMinima(fechaNacimiento)) return Alert.alert('Error', MENSAJE_MENOR_DE_EDAD);
-    if (!/^\+?\d{10,15}$/.test(telefono.trim())) return Alert.alert('Error', 'El teléfono debe tener entre 10 y 15 números (sin espacios ni guiones).');
     // La contraseña se usa tal cual se escribió (el inicio de sesión tampoco la recorta)
     if (password !== confirmPassword) return Alert.alert('Error', 'Las contraseñas no coinciden.');
     if (!passwordValida(password)) return Alert.alert('Contraseña no válida', REQUISITOS_PASSWORD);
@@ -35,7 +34,7 @@ export function RegisterScreen({ navigation }) {
 
     setLoading(true);
     try {
-      await authService.registrar(nombre.trim(), apellido.trim(), telefono.trim(), email.trim(), password, fechaNacimiento);
+      await authService.registrar(nombre.trim(), email.trim(), password, fechaNacimiento);
     } catch (error) {
       setLoading(false);
       return Alert.alert('Error en Registro', error.message);
@@ -59,16 +58,29 @@ export function RegisterScreen({ navigation }) {
           />
           <Text style={styles.title}>Crear cuenta</Text>
           <InputField placeholder="Nombre" value={nombre} onChangeText={setNombre} />
-          <InputField placeholder="Apellido" value={apellido} onChangeText={setApellido} />
           <DatePickerField onDateChange={setFechaNacimiento} />
-          <InputField placeholder="Teléfono (ej: 1123456789)" value={telefono} onChangeText={setTelefono} keyboardType="phone-pad" />
           <InputField placeholder="Correo electrónico" value={email} onChangeText={setEmail} keyboardType="email-address" />
           <InputField placeholder="Contraseña" secureTextEntry={true} value={password} onChangeText={setPassword} />
           <Text style={styles.requisitos}>{REQUISITOS_PASSWORD}</Text>
           <InputField placeholder="Confirmar contraseña" secureTextEntry={true} value={confirmPassword} onChangeText={setConfirmPassword} />
 
           {/* 👇 Checkbox limpio */}
-          <Checkbox label="Acepto los términos y condiciones" checked={acceptTerms} onChange={setAcceptTerms} />
+          <Checkbox
+            label={
+              <>
+                Acepto los{' '}
+                <Text
+                  style={styles.linkTerminos}
+                  accessibilityRole="link"
+                  onPress={() => Linking.openURL(URL_TERMINOS).catch(() => {})}
+                >
+                  términos y condiciones
+                </Text>
+              </>
+            }
+            checked={acceptTerms}
+            onChange={setAcceptTerms}
+          />
 
           {/* 👇 Botón de carga */}
           <Button title="Crear cuenta" onPress={handleRegister} loading={loading} style={{ marginTop: 10 }} />
@@ -87,6 +99,7 @@ const styles = StyleSheet.create({
   backButtonInside: { alignSelf: 'flex-start' },
   tarjeta: { maxHeight: '90%', paddingVertical: 2 },
   scrollContent: { paddingVertical: 16 },
+  linkTerminos: { color: COLORES.lila, textDecorationLine: 'underline' },
   requisitos: { color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: -4, marginBottom: 10 },
   title: { fontSize: 26, color: '#fff', textAlign: 'center', marginBottom: 15, fontFamily: FUENTE_TITULO, fontWeight: 'bold' },
 });

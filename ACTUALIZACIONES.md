@@ -2,6 +2,20 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-09 · "Términos y condiciones" es un link a la web
+
+- En "Crear cuenta", las palabras "términos y condiciones" ahora son un link (lila y subrayado) que abre https://melodika.app/terminos en el navegador. Tocar el resto de la frase sigue marcando la casilla.
+
+- El botón de la web del menú lateral ahora abre https://melodika.app (antes melodika.netlify.app).
+
+Archivos: `src/screens/cuenta/RegisterScreen.js`, `src/config/api.js` (`URL_TERMINOS`), `src/components/menu/SideMenu.js`.
+
+## 2026-12-09 · Registro sin apellido ni teléfono
+
+- "Crear cuenta" ya no pide apellido ni teléfono (el backend dejó de exigirlos y de guardarlos). Quedan nombre, fecha de nacimiento (sigue obligatoria, con el control de 13 años), correo y contraseña.
+
+Archivos: `src/screens/cuenta/RegisterScreen.js`, `src/services/cuenta/authService.js`.
+
 ## 2026-12-09 · Mástil invertido: la cuerda fina arriba y la gruesa abajo
 
 - En todos los mástiles (acordes, notas sueltas, quiz, riffs, canciones y la guitarra dibujada) ahora la 1ra cuerda (la más fina) queda arriba y la 6ta (la más gruesa) abajo.
