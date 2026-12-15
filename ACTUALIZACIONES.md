@@ -2,6 +2,13 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-15 13:03 · Skills para Claude (sin cambios en la app)
+- **Qué es:** dos recetas paso a paso que Claude abre solo cuando hace esa tarea, para no saltearse pasos.
+- **Archivos nuevos:** `.claude/skills/pantalla-con-datos/SKILL.md` (endpoint en `api.js` → service → hook → pantalla con cargando/error/vacío → invalidar caché) y `.claude/skills/mover-archivos/SKILL.md` (git mv, imports, cabecera, tests en `package.json`, `npm test` y `npx expo export`).
+- **Subagentes:** la receta de §11 (cuándo y cómo repartir una tarea larga) pasó a `.claude/skills/dividir-en-subagentes/SKILL.md`. En el CLAUDE.md queda una sola línea que la nombra.
+- **CLAUDE.md:** en §12 se listan las skills y se pide mantenerlas al día cuando cambie una regla.
+- **Backend:** se agregaron las skills `endpoint-nuevo` y `dividir-en-subagentes` en su `.claude/skills/`, y su §12 también quedó en una línea.
+
 ## 2026-12-09 14:52 · Backend apagado: "problema de nuestro lado" en vez de "revisá tu conexión"
 - **Antes:** con internet andando pero el backend apagado, la app decía "No pudimos conectarnos. Revisá tu conexión a internet…", como si la culpa fuera del alumno.
 - **Ahora:** si el servidor no responde y el celular tiene internet (según NetInfo), dice "Tuvimos un problema de nuestro lado. Probá de nuevo en un rato.". Sin internet sigue diciendo "No pudimos conectarnos…". El chat de grupo también lo distingue: "No pudimos actualizar el chat" o "Sin conexión".

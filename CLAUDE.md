@@ -130,25 +130,7 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 - Al eliminar una cuenta o un perfil se borra también lo compartido con otros. En el chat de grupos el mensaje queda vacío en su lugar ("Usuario eliminado" / "Mensaje eliminado"; el backend manda `eliminado: true`). Los avisos de confirmación dicen qué se borra y que no se puede deshacer.
 
 ## 11. Tareas largas: dividir en subagentes
-Si una tarea es larga o pesada (toca muchos archivos, tiene partes independientes o exige revisar mucho código), dividirla y delegar las partes en subagentes con la herramienta Agent (o Task). Si es corta o se resuelve en pocos archivos, hacerla directamente: un subagente arranca de cero y tarda más.
-
-**Cuándo usarlos**
-- Pantallas o funciones nuevas que tocan varias capas a la vez (pantalla, hook, service, `utils` y tests).
-- Cambios que se repiten en muchas pantallas o componentes (por ejemplo, un ajuste de estilo en todas las pantallas).
-- Revisiones o búsquedas grandes: un subagente revisa `screens/`, otro `components/`, otro `utils/`.
-- Si la tarea también necesita cambios en el backend, un subagente se encarga de definir qué tiene que pedir el frontend y el principal avisa qué falta del lado del backend.
-
-**Cómo dividir**
-- Antes de lanzar nada, armar un plan corto con las partes y quién hace cada una, y contarlo en lenguaje simple.
-- Lanzar en paralelo las partes que no dependen entre sí (en el mismo mensaje). Las que dependen de otra van después.
-- Nunca dos subagentes editando el mismo archivo a la vez: repartir por archivo o por carpeta.
-- Para buscar o entender código sin editar, usar el subagente `Explore`. Para diseñar un cambio grande antes de tocar código, `Plan`.
-
-**Qué darle a cada subagente**
-El subagente no ve esta conversación. Su pedido tiene que traer todo: qué hacer, qué archivos tocar y cuáles no, las reglas de este CLAUDE.md que aplican y qué tiene que devolver (un resumen de los cambios y cómo probarlos).
-
-**Al terminar**
-El agente principal es el responsable del resultado: revisa lo que hizo cada subagente, verifica que las partes encajen (y corre los tests si corresponde) y responde con el formato de la sección 1, contando cómo se dividió el trabajo.
+Si una tarea es larga o pesada (toca muchos archivos, tiene partes independientes o exige revisar mucho código), dividirla entre subagentes siguiendo la skill `dividir-en-subagentes` (`.claude/skills/`). Si es corta o se resuelve en pocos archivos, hacerla directamente: un subagente arranca de cero y tarda más.
 
 ## 12. Flujo de trabajo
 - Leer el código existente antes de editar y seguir su estilo.
@@ -157,6 +139,7 @@ El agente principal es el responsable del resultado: revisa lo que hizo cada sub
 - No hacer commits ni instalar paquetes salvo que se pida. Si hace falta un paquete de Expo, usar `npx expo install <paquete>` para que quede en la versión compatible con el SDK.
 - No crear a mano las carpetas `ios/` ni `android/` (están en `.gitignore`). `npm run android` e `npm run ios` usan `expo run:*`, que compila la app nativa y las genera solo: es necesario porque el plugin `withModalEnRecorte` y el micrófono continuo no funcionan en Expo Go. iOS no se puede compilar en Windows: para iOS y para publicar se usa EAS Build.
 - Ante ambigüedad, preguntar.
+- **Skills del repo** (`.claude/skills/`, recetas paso a paso que se abren al hacer esa tarea): `pantalla-con-datos` (pantalla o función que pide datos al backend), `mover-archivos` (mover o renombrar archivos) y `dividir-en-subagentes` (repartir una tarea larga). Si cambia una regla de este CLAUDE.md que la skill repite, actualizar también la skill.
 
 ## 13. Buenas prácticas senior de React (frontend)
 Aplican siempre que se piense, diseñe o escriba código de la app:
