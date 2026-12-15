@@ -2,6 +2,12 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-15 13:20 · Reglas para Claude: explicar todo y plugins (sin cambios en la app)
+- **CLAUDE.md §1:** nueva regla "Qué explicar y qué no": programación y entorno se dan por sabidos; se explica lo propio de Claude Code (skills, plugins, subagentes, hooks, MCP) y lo nuevo del proyecto.
+- **CLAUDE.md §12:** nueva regla "Skills nuevas: buscar, escanear y después instalar": cuando una tarea se puede volver skill, primero se busca una hecha con `find-skills`, se lee, Claude me pide que la escanee en Snyk Agent Scan y, si no tiene hallazgos críticos ni altos, se instala y se avisa. Si no hay ninguna buena, se propone crear una propia.
+- **CLAUDE.md §12:** las skills de plugins (claude-mem, expo) siguen este CLAUDE.md; `do`, `build`, `release` y `babysit` de claude-mem se usan solo si se piden.
+- **Backend:** las mismas dos reglas en su CLAUDE.md.
+
 ## 2026-12-15 13:03 · Skills para Claude (sin cambios en la app)
 - **Qué es:** dos recetas paso a paso que Claude abre solo cuando hace esa tarea, para no saltearse pasos.
 - **Archivos nuevos:** `.claude/skills/pantalla-con-datos/SKILL.md` (endpoint en `api.js` → service → hook → pantalla con cargando/error/vacío → invalidar caché) y `.claude/skills/mover-archivos/SKILL.md` (git mv, imports, cabecera, tests en `package.json`, `npm test` y `npx expo export`).
