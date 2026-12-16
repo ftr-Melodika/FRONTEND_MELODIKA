@@ -2,6 +2,15 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-15 22:00 · La campanita pide solo el número de solicitudes
+- **Antes:** cada 30 s, mientras la pantalla de inicio estaba visible, se bajaba la lista entera de solicitudes (con las fotos de cada persona) solo para contarlas.
+- **Ahora:** usa `GET /perfiles/:id/solicitudes/conteo`, que responde `{ recibidas: n }`. La pantalla de Solicitudes sigue pidiendo la lista completa.
+- **Archivos:** `config/api.js` (`solicitudesConteo`), `services/social/amistadesService.js` (`obtenerConteoSolicitudes`), `hooks/useConsultas.js` (`useConteoSolicitudes`; `useSolicitudes` ya no tiene intervalo) y `screens/aprender/HomeScreen.js`.
+- **Caché:** la clave es `['solicitudes', perfilId, 'conteo']`. Como empieza con `solicitudes`, al aceptar, rechazar, enviar o bloquear el número se actualiza solo.
+- **Fotos:** las fotos pasan a Supabase Storage del lado del backend (las listas van a traer una dirección en vez de la foto entera). La app ya muestra los avatares con `expo-image`, que guarda las fotos en el celular, así que no necesita cambios para eso. Paginar las listas queda para más adelante.
+- **Vista previa de la foto:** `components/form/campos/AvatarPicker.js` pasa a usar el `Image` de `expo-image`, como el resto de los avatares.
+- **Probar:** desde otra cuenta, mandar una solicitud y ver que la campanita la cuente en menos de 30 s; aceptarla y ver que baje.
+
 ## 2026-12-15 21:10 · El menú abre el sitio web nuevo
 - **Qué cambió:** el botón del sitio web del menú lateral abre `https://melodika.app` en vez de `https://melodika.netlify.app`.
 - **Archivo:** `components/menu/SideMenu.js` (`URL_SITIO_WEB`).

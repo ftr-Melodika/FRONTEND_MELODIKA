@@ -34,6 +34,7 @@ export const ENDPOINTS = {
   // Social (id = perfil activo)
   perfilSocial: (id, otroId) => `${BASE_URL}/perfiles/${id}/social/${otroId}`,
   solicitudes: (id) => `${BASE_URL}/perfiles/${id}/solicitudes`,
+  solicitudesConteo: (id) => `${BASE_URL}/perfiles/${id}/solicitudes/conteo`,
   solicitud: (id, amistadId) => `${BASE_URL}/perfiles/${id}/solicitudes/${amistadId}`,
   amistad: (id, amistadId) => `${BASE_URL}/perfiles/${id}/amistades/${amistadId}`,
   amigos: (id) => `${BASE_URL}/perfiles/${id}/amigos`,

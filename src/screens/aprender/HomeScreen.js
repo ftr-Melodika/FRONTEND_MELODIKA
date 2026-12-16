@@ -21,7 +21,7 @@ import { PermisoMicrofonoModal } from '../../components/microfono/PermisoMicrofo
 import { usePermisoMicrofono } from '../../hooks/microfono/usePermisoMicrofono';
 
 import {
-  useMapa, useSolicitudes, useActualizarAlEnfocar, mensajeError, datosDesactualizados, TEXTO_DATOS_DESACTUALIZADOS,
+  useMapa, useConteoSolicitudes, useActualizarAlEnfocar, mensajeError, datosDesactualizados, TEXTO_DATOS_DESACTUALIZADOS,
 } from '../../hooks/useConsultas';
 import { useServicioLecciones } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
@@ -59,8 +59,8 @@ export function HomeScreen({ navigation, route }) {
 
   // La campanita: se actualiza al volver a esta pantalla y cada 30 s mientras está visible.
   // Si la consulta falla se mantiene el último número.
-  const { data: solicitudes } = useSolicitudes(perfilId, { intervalo: enfocada ? INTERVALO_NOTIFICACIONES_MS : false });
-  const solicitudesPendientes = solicitudes?.recibidas?.length ?? 0;
+  const { data: conteoSolicitudes } = useConteoSolicitudes(perfilId, { intervalo: enfocada ? INTERVALO_NOTIFICACIONES_MS : false });
+  const solicitudesPendientes = conteoSolicitudes ?? 0;
 
   useActualizarAlEnfocar(consultaMapa);
 

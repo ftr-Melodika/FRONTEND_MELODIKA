@@ -40,11 +40,20 @@ export const useResumen = (perfilId) =>
     enabled: !!perfilId,
   });
 
-// La campanita: se actualiza cada 30 s mientras la pantalla está visible
-export const useSolicitudes = (perfilId, { intervalo = false } = {}) =>
+export const useSolicitudes = (perfilId) =>
   useQuery({
     queryKey: ['solicitudes', perfilId],
     queryFn: () => amistadesService.obtenerSolicitudes(perfilId),
+    enabled: !!perfilId,
+  });
+
+// La campanita: solo el número de solicitudes recibidas (sin la lista ni las fotos), cada `intervalo` ms
+// mientras la pantalla está visible. La clave empieza con 'solicitudes': al invalidar las solicitudes
+// (aceptar, rechazar, bloquear…) el número también se actualiza.
+export const useConteoSolicitudes = (perfilId, { intervalo = false } = {}) =>
+  useQuery({
+    queryKey: ['solicitudes', perfilId, 'conteo'],
+    queryFn: () => amistadesService.obtenerConteoSolicitudes(perfilId),
     enabled: !!perfilId,
     refetchInterval: intervalo || false,
   });

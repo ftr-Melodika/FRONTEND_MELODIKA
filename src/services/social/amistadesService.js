@@ -38,6 +38,12 @@ export const amistadesService = {
     return { recibidas: data?.recibidas || [], enviadas: data?.enviadas || [] };
   },
 
+  // Solo cuántas solicitudes recibidas hay (para la campanita): el backend responde { recibidas: n }
+  obtenerConteoSolicitudes: async (miPerfilId) => {
+    const data = await pedir(() => axiosClient.get(ENDPOINTS.solicitudesConteo(miPerfilId)));
+    return Number.isInteger(data?.recibidas) ? data.recibidas : 0;
+  },
+
   // accion: 'aceptar' | 'rechazar'
   responderSolicitud: (miPerfilId, amistadId, accion) =>
     modificar(() => axiosClient.put(ENDPOINTS.solicitud(miPerfilId, amistadId), { accion })),

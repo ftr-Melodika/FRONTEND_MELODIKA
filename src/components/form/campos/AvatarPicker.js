@@ -4,7 +4,8 @@
 // en el mismo campo avatarUrl, así no hace falta un servidor de archivos aparte.
 import { Icono } from '../../icono/Icono';
 import { useState } from 'react';
-import { View, Text, Image, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
+import { Image } from 'expo-image'; // Igual que el resto de los avatares: decodifica fuera del hilo principal y guarda en caché
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useAvisos } from '../../../hooks/useAvisos';
