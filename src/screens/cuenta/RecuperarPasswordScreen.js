@@ -10,7 +10,7 @@ import { FormScroll } from '../../components/form/FormScroll';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAuth } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
-import { esEmailValido } from '../../utils/email';
+import { esEmailValido } from '../../utils/cuenta/email';
 
 const MENSAJE_ENVIADO = 'Si hay una cuenta con ese email, te mandamos un link para elegir una contraseña nueva.';
 

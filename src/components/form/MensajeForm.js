@@ -12,7 +12,7 @@ import { CampoTexto } from './CampoTexto';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { AuthContext } from '../../context/AuthContext';
 import { useServicioMensajes } from '../../hooks/useServicios';
-import { esEmailValido } from '../../utils/email';
+import { esEmailValido } from '../../utils/cuenta/email';
 
 const MINIMO_CARACTERES = 10;
 const MAXIMO_CARACTERES = 2000;

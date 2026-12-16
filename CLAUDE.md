@@ -59,7 +59,8 @@ La app se ordena en dos niveles: primero por tipo de archivo (pantalla, componen
 | `src/components/` | Piezas reutilizables. No hay archivos sueltos en la raíz. | `ui/` (piezas generales), `avisos/` (error, vacío, alerta, cartelito, sin conexión), `form/` (con `campos/`), `menu/`, `microfono/`, `perfil/`, `leccion/` (con `pasos/`, `practica/`, `mastil/`), `grupos/` (con `administrar/`), `moderacion/`, `home/`, `canciones/`, `afinador/`, `ranking/`, `icono/` |
 | `src/hooks/` | Lógica con estado. Sueltos, los de datos y generales (`useConsultas`, `useServicios`, `useZurdo`…). | `microfono/` (todo lo que escucha), `social/` (chat, grupos, invitaciones), `ui/` (teclado, márgenes, desplegables) |
 | `src/services/` | Llamadas al backend, una por módulo. | `aprender/`, `cuenta/`, `social/` |
-| `src/utils/` | Lógica pura sin React, cada una con su test al lado. Sueltas, las generales. | `musica/`, `leccion/`, `social/` |
+| `src/utils/` | Lógica pura sin React, cada una con su test en `tests/`. Sueltas, las generales. | `cuenta/`, `musica/`, `leccion/`, `social/` |
+| `tests/` | Los tests, con las mismas carpetas que `src/` (`tests/utils/musica/ritmo.test.js` prueba `src/utils/musica/ritmo.js`). Los datos de ejemplo para pruebas (`*.fixture.js`) también van acá. | `utils/` (con las mismas subcarpetas) |
 | `src/api/` | Cliente axios con tokens (`axiosClient`, `tokenSesion`) y caché (`queryClient`). | |
 | `src/config/api.js` | URL del backend y todos los `ENDPOINTS`. | |
 | `src/context/` | Estado global: sesión (`AuthContext`), racha (`StreakContext`), permiso de micrófono (`PermisoMicrofonoContext`), vista de la lección (`VistaLeccionContext`) y avisos (`AvisosContext`: alerta propia, cartelito y cartel de sin conexión). | |
@@ -73,13 +74,13 @@ No crear carpetas nuevas si ya existe una para eso.
 ### Regla para subdividir carpetas
 - **3 o más archivos del mismo tema o estilo, en una carpeta que mezcla temas, van a una subcarpeta propia.** Ejemplos: los `XxxStep` en `leccion/pasos/`, los campos de formulario en `form/campos/`.
 - **Una carpeta con más de 8 módulos se revisa**: si adentro hay grupos de 3 o más, se separan.
-- Los tests no cuentan como módulos aparte: van siempre al lado de su archivo.
+- Los tests no van al lado de su archivo: van en `tests/`, en la misma ruta que el archivo que prueban.
 - No crear una subcarpeta para 1 o 2 archivos: quedan en la carpeta de su capa hasta que haya un tercero.
 - Máximo dos niveles de subcarpetas debajo de la capa (`components/leccion/pasos/`).
 - Usar los mismos nombres de tema en todas las capas (`social/`, `cuenta/`, `microfono/`, `leccion/`…).
 - Sin archivos `index.js` que solo reexporten: se importa directo el archivo.
-- Antes de crear un archivo, elegir su carpeta con esta regla. Si al agregarlo se cumple la condición, avisarme y proponer la subdivisión.
-- Al mover un archivo: usar `git mv`, actualizar los `import`, la cabecera `// Archivo:`, las rutas de tests en `package.json` y las menciones en este CLAUDE.md. Después correr `npm test` y compilar la app (`npx expo export`).
+- **Antes de crear un archivo, contar los archivos de la carpeta destino y elegir dónde va con esta regla.** Si es una carpeta que mezcla temas, no dejarlo suelto sin revisar si con él ya hay 3 del mismo tema; si se cumple la condición, avisarme y proponer la subdivisión en la misma respuesta. Lo mismo al revisar código: si una carpeta ya no cumple la regla, avisar.
+- Al mover un archivo: usar `git mv`, actualizar los `import`, la cabecera `// Archivo:`, el test en `tests/` (que se mueve a la ruta equivalente) y las menciones en este CLAUDE.md. Después correr `npm test` y compilar la app (`npx expo export`).
 
 ## 6. Cómo se piden datos al backend
 Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` → backend**.
@@ -93,8 +94,7 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 
 ## 7. Lógica, tests y modularización
 - La lógica que se pueda separar de React va en `src/utils/` como funciones puras (ej. `ritmo.js`, `acordes.js`), y se usa desde un hook.
-- Cada archivo de `utils` con lógica tiene su test `nombre.test.js` con `node:test` y `node:assert` (ver `src/utils/musica/ritmo.test.js`).
-- **Al crear un test nuevo, agregarlo a mano al script `test` de `package.json`**: la lista es explícita y un test que no está ahí nunca corre.
+- Cada archivo de `utils` con lógica tiene su test `nombre.test.js` con `node:test` y `node:assert`, en la misma ruta dentro de `tests/` (ver `tests/utils/musica/ritmo.test.js`). `npm test` corre todo lo que haya en `tests/` que termine en `.test.js`: no hace falta anotarlo en `package.json`.
 - Correr `npm test` antes de dar una tarea por terminada si se tocó algo de `utils`.
 - Una responsabilidad por archivo y por función, nombres en español como el resto del código, y constantes en vez de números mágicos.
 

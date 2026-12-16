@@ -12,7 +12,7 @@ import { SelectField } from './SelectField';
 import { CampoTexto } from '../CampoTexto';
 import { BarraTeclado } from '../BarraTeclado';
 import { ALTO_BARRA_TECLADO } from '../../../utils/campoActivo';
-import { filtrarPaises } from '../../../utils/paises';
+import { filtrarPaises } from '../../../utils/cuenta/paises';
 
 const ALTO_OPCION = 44;
 

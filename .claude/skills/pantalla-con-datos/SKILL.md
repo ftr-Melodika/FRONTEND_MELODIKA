@@ -42,6 +42,6 @@ Camino fijo: **pantalla → hook → service → `axiosClient` → backend** (CL
 - Si es una pantalla nueva: registrarla en `src/navigation/AppNavigator.js`.
 
 ## 5. Cerrar
-- `npm test` si se tocó `src/utils/` (y agregar el test nuevo al script `test` de `package.json`).
+- `npm test` si se tocó `src/utils/` (el test va en `tests/`, en la misma ruta que el archivo de `utils`).
 - Si el cambio afecta al backend (campo nuevo que se manda, ruta nueva que se usa), avisarle al chat del backend.
 - Entrada en `ACTUALIZACIONES.md` y respuesta en dos bloques (CLAUDE.md §1), diciendo en qué pantalla probar y qué tocar: con datos, sin datos, con el backend apagado y sin internet.

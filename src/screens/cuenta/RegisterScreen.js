@@ -4,12 +4,12 @@ import { Background } from '../../components/ui/Background';
 import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';
 import { Checkbox } from '../../components/form/campos/Checkbox'; // 👈 Checkbox importado
-import { REQUISITOS_PASSWORD, passwordValida } from '../../utils/password';
+import { REQUISITOS_PASSWORD, passwordValida } from '../../utils/cuenta/password';
 import { FormScroll } from '../../components/form/FormScroll';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAuth } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
-import { esEmailValido } from '../../utils/email';
+import { esEmailValido } from '../../utils/cuenta/email';
 
 
 export function RegisterScreen({ navigation }) {

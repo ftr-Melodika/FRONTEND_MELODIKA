@@ -9,7 +9,7 @@ import { AvisoConfirmarEmail } from '../../components/form/AvisoConfirmarEmail';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAuth, useServicioGoogleAuth } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
-import { esEmailValido } from '../../utils/email';
+import { esEmailValido } from '../../utils/cuenta/email';
 
 
 export function LoginScreen({ navigation }) {

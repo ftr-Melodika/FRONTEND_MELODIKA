@@ -11,13 +11,13 @@ description: Receta para mover o renombrar archivos o carpetas en la app de Melo
 - `git status` limpio o, si no, saber qué cambios ya había, para no mezclarlos.
 
 ## 1. Mover
-- Siempre `git mv origen destino` (conserva el historial). Un archivo y su `.test.js` se mueven juntos.
+- Siempre `git mv origen destino` (conserva el historial). Si el archivo tiene test, mover también su test a la ruta equivalente dentro de `tests/`.
 
 ## 2. Arreglar referencias (buscar con Grep, no de memoria)
 1. **Imports que apuntan al archivo movido**: buscar el nombre del archivo sin extensión en `src/`, `App.js`, `index.js`, `plugins/` y `scripts/`. Recalcular cada ruta relativa (`../`).
 2. **Imports dentro del archivo movido**: sus rutas relativas cambian si cambió de profundidad.
 3. **Cabecera** `// Archivo: src/...` en la primera línea del archivo: poner la ruta nueva.
-4. **Tests en `package.json`**: el script `test` lista cada test a mano; actualizar la ruta.
+4. **Tests en `tests/`**: sus `import` apuntan a `src/` con rutas relativas; recalcularlas (y las del test hacia otros archivos, como `assets/`).
 5. **Menciones en `CLAUDE.md`** (tabla de §5 y ejemplos) y en comentarios de otros archivos que nombren la ruta vieja.
 6. Si se movió algo de `assets/` o un plugin: revisar `app.json` y los `require()` de imágenes y sonidos.
 

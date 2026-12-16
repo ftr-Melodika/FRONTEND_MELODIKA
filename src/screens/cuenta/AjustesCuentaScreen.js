@@ -11,7 +11,7 @@ import { Button } from '../../components/ui/Button';
 import { PerfilesBloqueados } from '../../components/moderacion/PerfilesBloqueados';
 import { AuthContext } from '../../context/AuthContext';
 import { FormScroll } from '../../components/form/FormScroll';
-import { REQUISITOS_PASSWORD, passwordValida } from '../../utils/password';
+import { REQUISITOS_PASSWORD, passwordValida } from '../../utils/cuenta/password';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAuth } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
