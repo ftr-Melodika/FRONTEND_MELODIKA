@@ -1,5 +1,5 @@
 // Archivo: src/components/form/campos/DatePickerField.js
-import { useState } from 'react';
+import { createElement, useState } from 'react';
 import { View, Platform, TouchableOpacity, Text, StyleSheet, Modal, Pressable } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SelectField } from './SelectField';
@@ -11,7 +11,35 @@ function parsearISO(iso) {
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
 }
 
-export function DatePickerField({ onDateChange, initialValue }) {
+const aISO = (fecha) =>
+  `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+
+const FECHA_MINIMA_WEB = '1900-01-01';
+
+// Web: DateTimePicker no existe ahí (no dibuja nada), así que se usa el selector de fecha del navegador.
+// Mientras se escribe, el navegador manda fechas a medias (año 0002): se avisa solo si es válida.
+function FechaWeb({ onDateChange, initialValue }) {
+  const [valor, setValor] = useState((initialValue || '').slice(0, 10));
+  return createElement('input', {
+    type: 'date',
+    'aria-label': 'Fecha de nacimiento',
+    value: valor,
+    min: FECHA_MINIMA_WEB,
+    max: aISO(new Date()),
+    onChange: (evento) => {
+      const { value, validity } = evento.target;
+      setValor(value);
+      onDateChange(validity.valid ? value : '');
+    },
+    style: ESTILO_FECHA_WEB,
+  });
+}
+
+export function DatePickerField(props) {
+  return Platform.OS === 'web' ? <FechaWeb {...props} /> : <FechaNativa {...props} />;
+}
+
+function FechaNativa({ onDateChange, initialValue }) {
   const fechaInicial = parsearISO(initialValue);
   const [date, setDate] = useState(fechaInicial || new Date(2008, 0, 1));
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -109,6 +137,22 @@ export function DatePickerField({ onDateChange, initialValue }) {
     </View>
   );
 }
+
+// Es un <input> del navegador, no un componente de React Native: mismo aspecto que SelectField
+const ESTILO_FECHA_WEB = {
+  width: '100%',
+  minHeight: 44,
+  boxSizing: 'border-box',
+  padding: '0 12px',
+  marginBottom: 10,
+  color: '#fff',
+  colorScheme: 'dark',
+  fontSize: 15,
+  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+  backgroundColor: 'rgba(255, 255, 255, 0.15)',
+  border: '1px solid rgba(255, 255, 255, 0.3)',
+  borderRadius: 10,
+};
 
 const styles = StyleSheet.create({
   iosFondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 16 },

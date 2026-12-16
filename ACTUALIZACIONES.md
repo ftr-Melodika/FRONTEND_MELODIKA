@@ -2,8 +2,59 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-16 18:45 · Guitarra simulada, unión con main y correos (solo pruebas, sin cambios en la app)
+Todo desde la PC, en la versión web. **En un celular no se probó nada.**
+
+**Anduvo bien**
+- [x] Guitarra con sonido generado por computadora: las 58 lecciones se completan tocando bien. En una muestra de 4 lecciones, tocando mal o sin tocar no avanzan, y con ruido suave de fondo se completan.
+- [x] Permiso del micrófono (simulado): aceptar, negar y bloqueado. Afinador (se probaron las primeras cuerdas). Pausar y reanudar una canción.
+- [x] Correos reales: confirmar cuenta, reenviar, recuperar contraseña y eliminar la cuenta desde la web. Cada enlace sirve una sola vez. Las páginas se abrieron en el backend local.
+- [x] Unión con `main` en una copia aparte: tests 396/396, compila para web y Android, y pasan perfil, grupos, chat, ranking y 5 lecciones. El registro nuevo frena a menores de 13, y el backend unido lo acepta (39 de 40 pruebas contra la base real: solo falla el correo de contacto, por Avast). Quedó en la rama `union-main` de los dos repos.
+
+**Hay que resolver antes de publicar**
+- [ ] **Los enlaces de los correos no abren:** van a `https://api.melodika.app`, que todavía no existe. Falta publicar el backend en Render y crear el registro `api` en el dominio (`docs/despliegue.md` del backend).
+- [ ] `src/config/api.js`: `main` apunta al ngrok de un compañero y esta rama a la IP de Fede. Para publicar tiene que ser `https://api.melodika.app/api`.
+- [ ] El correo de recuperar contraseña llega con el asunto en inglés, "Reset your password" (se cambia en Supabase → Authentication → Email Templates).
+
+**Pendiente para cuando haya celular**
+- [ ] Recompilar la app (trae NetInfo) y repetir las prácticas, el ritmo, el afinador y una canción con guitarra y micrófono reales.
+- [ ] "Atrás" de Android, modo avión, teclado y pantallas en iPhone.
+- [ ] Entrar con Google, y eliminar desde la web una cuenta de Google.
+
+**Pendiente de configuración**
+- [ ] Render: `SUPABASE_SERVICE_KEY`, y probar desde ahí los correos de contacto y denuncia.
+- [ ] Supabase: Email OTP Expiration en 70 minutos o menos.
+
+## 2026-12-16 16:45 · Prueba en el navegador y arreglos
+Se probó la app en versión web (Chromium, tamaño de celular apaisado): primero con respuestas simuladas y después **contra el backend y la base reales**, con cuentas de prueba ya borradas y dos navegadores a la vez. Lo tildado en la lista de abajo se probó así; **en un celular todavía no**.
+
+**Falla sin resolver**
+- [ ] **Los correos de contacto y denuncia no salen desde la PC de Fede**: Avast intercepta la conexión con Gmail y la firma con un certificado no confiable. La denuncia se guarda igual; el formulario de contacto muestra error. Probar desde otra PC o con el análisis de correo saliente de Avast apagado, y otra vez en Render antes de publicar.
+
+**Corregido**
+- **Al crear un perfil y después editarlo, volvía a "¿Quién va a tocar hoy?" sin el perfil nuevo** (también en el celular; los datos estaban bien). Ahora vuelve a Cursos (`CreateUserScreen.js`).
+- Después de crear un grupo, "Volver" lleva a "Mis grupos" y no al formulario vacío (`GruposScreen.js`).
+- **Web: no se podía crear un perfil.** El campo de fecha de nacimiento no abría nada. Ahora usa el selector de fecha del navegador (`DatePickerField.js`). Android e iPhone siguen igual.
+- **Web: el cartel "Sin conexión" no aparecía** al cortarse internet. En web ya no se usa NetInfo, sino los avisos del navegador (`api/queryClient.js`).
+- **Ranking de grupo en pantallas angostas:** el título quedaba en "R.". Con menos de 820 de ancho, los botones van en una fila debajo (`RankingGrupoScreen.js`).
+- "Nuevo perfil" salía cortado en la elección de perfil (`ProfileAvatar.js`).
+- El mapa del curso decía "Practica", sin tilde (`leccionesService.js`).
+- El lector de pantalla decía "1 solicitudes pendientes" (`HeaderHome.js`).
+
+**Anduvo bien con datos simulados**
+- Editar perfil: solo foto, solo país, solo zurdo y privacidad (manda solo lo que cambió); quitar foto, país y género; "Guardar" apagado sin cambios; si falla, no se pierde lo escrito.
+- Crear perfil con y sin género, y con foto. Eliminar perfil.
+- Campanita: cuenta, baja al aceptar y se actualiza sola pidiendo solo el número. Sitio web: abre melodika.app.
+- Chat: no duplica, llegan solos los mensajes ajenos, trae los anteriores y conserva el texto si falla el envío. La lista dice "Usuario eliminado: Mensaje eliminado".
+- Errores del servidor, sin conexión y cuenta nueva sin datos.
+
+**Para decidir (sin tocar)**
+- [ ] Web: al crear un perfil aparece "Tocá cualquier cuerda para comenzar" con el aviso de que no se puede usar el micrófono. Convendría no mostrar esa ventana en web.
+- [ ] Chat de grupo: en un celular apaisado la lista de miembros casi no se ve, porque los tres botones ocupan el panel.
+- [ ] Web: en Canciones, el corazón es un botón dentro de otro botón (HTML no válido, aviso en consola).
+
 ## 2026-12-15 22:30 · PUNTO DE CORTE: probar antes de seguir
-Acá se frena el código nuevo y se prueba todo. Ramas sin push: `editar-perfil-y-tests` en la app; en el backend, `fotos-storage` (sale de `editar-perfil-y-tests` y suma las fotos en Supabase Storage). Usar solo cuentas de prueba.
+Acá se frena el código nuevo y se prueba todo. Ramas: `editar-perfil-y-tests` en la app (ya subida a GitHub, falta unirla a `main`); en el backend, `fotos-storage` (sale de `editar-perfil-y-tests` y suma las fotos en Supabase Storage). Usar solo cuentas de prueba.
 
 **Antes de probar**
 - [ ] Recompilar la app (`npm run android`): la app instalada vieja no tiene NetInfo.
@@ -13,35 +64,36 @@ Acá se frena el código nuevo y se prueba todo. Ramas sin push: `editar-perfil-
 - [ ] `SUPABASE_SERVICE_KEY` en Render, antes de publicar: sin ella, toda foto nueva da "No pudimos guardar la foto…".
 
 **Editar perfil**
-- [ ] Cambiar solo la foto, solo el país, solo zurdo: guarda.
-- [ ] Quitar la foto, vaciar el país y poner "Sin especificar" en Género; salir y volver a entrar: quedan vacíos.
-- [ ] Abrir sin tocar nada: "Guardar" apagado.
-- [ ] Cambiar la privacidad: se guarda.
-- [ ] Perfil con nombre ofensivo viejo (cargado en la base): cambiar la foto y que guarde.
-- [ ] Crear un perfil nuevo con y sin género.
+- [x] Cambiar solo la foto, solo el país, solo zurdo: guarda.
+- [x] Quitar la foto, vaciar el país y poner "Sin especificar" en Género; salir y volver a entrar: quedan vacíos.
+- [x] Abrir sin tocar nada: "Guardar" apagado.
+- [x] Cambiar la privacidad: se guarda.
+- [x] Perfil con nombre ofensivo viejo (cargado en la base): cambiar la foto y que guarde.
+- [x] Crear un perfil nuevo con y sin género.
 
 **Fotos** (ahora se guardan como archivos en Supabase Storage; las listas traen la dirección)
-- [ ] Crear un perfil con foto: se ve, y en Supabase → Storage → `fotos/perfiles` aparece el archivo.
-- [ ] Cambiar la foto del perfil: se ve la nueva y el archivo viejo desaparece del depósito.
-- [ ] Quitar la foto ("Quitar"): queda la inicial y el archivo desaparece.
-- [ ] Editar otro dato sin tocar la foto: la foto sigue y no se sube nada nuevo.
-- [ ] Cambiar y quitar la foto de un grupo: lo mismo que con el perfil.
-- [ ] Amigos, solicitudes, ranking del grupo, grupos y menú lateral muestran las fotos.
-- [ ] Los 6 perfiles que tenían foto antes del pase a Storage la siguen mostrando.
-- [ ] Eliminar un perfil y una cuenta con foto: sus archivos desaparecen del depósito.
-- [ ] Sin la clave (sacarla un momento del `.env` y reiniciar): al cambiar la foto aparece "No pudimos guardar la foto. Probá de nuevo en un rato." y no cambia nada más.
+- [x] Crear un perfil con foto: se ve, y en Supabase → Storage → `fotos/perfiles` aparece el archivo.
+- [x] Cambiar la foto del perfil: se ve la nueva y el archivo viejo desaparece del depósito.
+- [x] Quitar la foto ("Quitar"): queda la inicial y el archivo desaparece.
+- [x] Editar otro dato sin tocar la foto: la foto sigue y no se sube nada nuevo.
+- [x] Cambiar y quitar la foto de un grupo: lo mismo que con el perfil.
+- [x] Amigos, solicitudes, ranking del grupo, grupos y menú lateral muestran las fotos.
+- [x] Los 6 perfiles que tenían foto antes del pase a Storage la siguen mostrando.
+- [x] Eliminar un perfil y una cuenta con foto: sus archivos desaparecen del depósito.
+- [x] Sin la clave (sacarla un momento del `.env` y reiniciar): al cambiar la foto aparece "No pudimos guardar la foto. Probá de nuevo en un rato." y no cambia nada más.
 
 **Campanita y menú**
-- [ ] Desde otra cuenta, mandar una solicitud: la campanita la cuenta en menos de 30 s; al aceptarla, baja.
-- [ ] Menú lateral → sitio web: abre melodika.app.
+- [x] Desde otra cuenta, mandar una solicitud: la campanita la cuenta en menos de 30 s; al aceptarla, baja.
+- [x] Menú lateral → sitio web: abre melodika.app.
 
 **Eliminar cuenta desde la web**
 - [x] Con su propio enlace, borra (probado el 15/12).
-- [ ] Un enlace de "confirmar cuenta" o de "recuperar contraseña" en `/eliminar-cuenta`: no borra.
+- [x] Un enlace de "confirmar cuenta" o de "recuperar contraseña" en `/eliminar-cuenta`: no borra.
 - [ ] Cuenta de Google y cuenta sin confirmar.
 
 **Correos**
-- [ ] Confirmar cuenta, recuperar contraseña, denuncia y contacto.
+- [x] Confirmar cuenta y recuperar contraseña (desde la PC, ver 2026-12-16 18:45).
+- [ ] Correos de denuncia y contacto.
 
 **Con dos celulares** (ver también la entrada "PENDIENTE: probar antes de lanzar" del 07/12)
 - [ ] Chat de grupo, mensajes de quien elimina su perfil o cuenta, denunciar y bloquear (y que llegue el mail).
@@ -145,7 +197,8 @@ Lo que salga mal se anota acá debajo de cada punto y se arregla antes de seguir
 - **Necesita el backend con las rutas nuevas y la migración 018** (todavía no está en su `main`).
 - Archivos nuevos: `components/moderacion/`, `services/social/moderacionService.js`, `utils/social/moderacion.js` y su test. Cambiados: `api.js`, `useServicios.js`, `useMensajesGrupo.js`, `MensajeChat.js`, `PanelGrupo.js`, `GrupoChatScreen.js`, `PerfilPublicoScreen.js`, `AjustesCuentaScreen.js`, `package.json`, `CLAUDE.md`.
 - [x] Probado en iPhone el 2026-12-07.
-- [ ] Pendiente para publicar: texto de términos de uso y política de privacidad (hoy hay una casilla sin texto) y filtro de contenido ofensivo.
+- [ ] Pendiente para publicar: texto de términos de uso y política de privacidad (hoy hay una casilla sin texto).
+- [x] Filtro de contenido ofensivo (ya está en el backend).
 
 ## 2026-12-07 · Rama de prueba `pruebas-2026-12-07`
 - Junta los cambios de abajo para probarlos. **Antes de unirla a `main`, devolver `SERVER_URL` en `src/config/api.js`**: tiene la IP local de Fede.
@@ -168,18 +221,18 @@ Lo que salga mal se anota acá debajo de cada punto y se arregla antes de seguir
 - El ranking del grupo tiene botón "Volver" (`src/screens/social/RankingGrupoScreen.js`).
 - Al guardar la Configuración, si no hay pantalla anterior se va a Cursos (`src/screens/perfil/EditUserScreen.js`).
 - [x] Los dos arreglos, probados en iPhone el 2026-12-07.
-- [ ] Sin probar: el ancho del encabezado del ranking en pantallas angostas.
+- [x] El ancho del encabezado del ranking en pantallas angostas: fallaba, corregido el 2026-12-16 (probado en el navegador).
 - [ ] Sin comprobar: si en Android el botón "Atrás" cierra la app desde las pantallas del menú.
 
 ## 2026-12-07 00:31 · PENDIENTE: probar antes de lanzar
 No se pudo probar todavía. Los tests y la compilación pasan, pero no reemplazan estas pruebas.
 
 **Con dos celulares y dos cuentas de prueba (A y B), en el mismo grupo**
-- [ ] A y B se mandan mensajes: llegan solos, sin repetirse, y "Ver mensajes anteriores" trae los viejos.
-- [ ] B escribe el último mensaje, A deja el chat abierto y B elimina su perfil: en A no aparece "Sin conexión" y puede seguir enviando.
+- [x] A y B se mandan mensajes: llegan solos, sin repetirse, y "Ver mensajes anteriores" trae los viejos.
+- [x] B escribe el último mensaje, A deja el chat abierto y B elimina su perfil: en A no aparece "Sin conexión" y puede seguir enviando.
 - [x] A sale del chat y vuelve: donde escribió B dice "Usuario eliminado / Mensaje eliminado".
-- [ ] Si el de B era el último mensaje, la lista de grupos dice "Usuario eliminado: Mensaje eliminado".
-- [ ] Repetir eliminando la cuenta de B.
+- [x] Si el de B era el último mensaje, la lista de grupos dice "Usuario eliminado: Mensaje eliminado".
+- [x] Repetir eliminando la cuenta de B.
 
 **Con una guitarra**
 - [ ] Práctica, ritmo, afinador y tocar una canción reconocen bien notas, acordes y golpes.

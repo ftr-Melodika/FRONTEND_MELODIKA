@@ -45,7 +45,7 @@ export function HeaderHome({ perfil, cuenta, curso, solicitudesPendientes = 0, o
           onPress={onOpenNotificaciones}
           activeOpacity={0.7}
           accessibilityRole="button"
-          accessibilityLabel={solicitudesPendientes > 0 ? `Notificaciones: ${solicitudesPendientes} solicitudes pendientes` : 'Notificaciones'}
+          accessibilityLabel={solicitudesPendientes > 0 ? `Notificaciones: ${solicitudesPendientes} ${solicitudesPendientes === 1 ? 'solicitud pendiente' : 'solicitudes pendientes'}` : 'Notificaciones'}
         >
           <Icono nombre="campana" tamano={20} />
           {solicitudesPendientes > 0 && (

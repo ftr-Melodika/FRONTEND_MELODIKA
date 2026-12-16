@@ -103,6 +103,11 @@ export function GruposScreen({ navigation }) {
   const miId = perfil?.id;
 
   const abrirGrupo = (grupo) => navigation.navigate('GrupoChat', { grupoId: grupo.id, nombre: grupo.nombre });
+  // Al volver del chat se ve la lista con el grupo nuevo, no el formulario vacío
+  const alCrearGrupo = (grupo) => {
+    setApartado('mios');
+    abrirGrupo(grupo);
+  };
 
   return (
     <Background>
@@ -123,7 +128,7 @@ export function GruposScreen({ navigation }) {
         </View>
 
         {apartado === 'mios' && <MisGrupos miId={miId} onAbrir={abrirGrupo} onCrear={() => setApartado('crear')} />}
-        {apartado === 'crear' && <CrearGrupo miId={miId} onCreado={abrirGrupo} />}
+        {apartado === 'crear' && <CrearGrupo miId={miId} onCreado={alCrearGrupo} />}
       </View>
     </Background>
   );

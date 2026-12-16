@@ -34,5 +34,5 @@ const styles = StyleSheet.create({
   avatarImage: { width: '100%', height: '100%' },
   avatarText: { fontSize: 48, color: '#fff', fontWeight: 'bold' },
   addIconText: { fontSize: 54, fontWeight: '300', marginTop: -4 },
-  profileName: { fontSize: 18, color: '#fff', fontWeight: '600', textAlign: 'center' },
+  profileName: { fontSize: 16, color: '#fff', fontWeight: '600', textAlign: 'center' },
 });

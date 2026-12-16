@@ -1,6 +1,7 @@
 // Archivo: src/api/queryClient.js
 // Caché de datos del servidor (React Query). Muestra al instante lo último que se vio y lo actualiza
 // en segundo plano. Parte de la caché se guarda en el celular para que al reabrir la app ya haya algo.
+import { Platform } from 'react-native';
 import { QueryClient, onlineManager } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
@@ -11,7 +12,10 @@ import { debeReintentar, registrarDetectorInternet } from '../utils/errorUtils';
 // Al volver la conexión, recarga sola las consultas de las pantallas abiertas (refetchOnReconnect).
 // "Sin dato todavía" (null) cuenta como conectado, para no mostrar el cartel por error al abrir la app.
 const estaConectado = (estado) => estado.isConnected !== false && estado.isInternetReachable !== false;
-onlineManager.setEventListener((setOnline) => NetInfo.addEventListener((estado) => setOnline(estaConectado(estado))));
+// En web no se usa NetInfo: no siempre se entera de los cortes, y React Query ya escucha los avisos del navegador.
+if (Platform.OS !== 'web') {
+  onlineManager.setEventListener((setOnline) => NetInfo.addEventListener((estado) => setOnline(estaConectado(estado))));
+}
 // Con internet, si el backend no responde (apagado o caído), el error dice "problema de nuestro lado"
 // y no "revisá tu conexión", porque la conexión del alumno anda bien.
 registrarDetectorInternet(() => onlineManager.isOnline());

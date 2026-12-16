@@ -64,7 +64,8 @@ export function CreateUserScreen({ navigation }) {
       // Guardamos en contexto global y navegamos. En Cursos lo recibe "Tocá cualquier cuerda para
       // comenzar" (ver PrimeraCuerdaModal), que hace de bienvenida: no hace falta otra alerta.
       await actualizarPerfil(nuevoPerfil);
-      navigation.replace('Home', { bienvenida: true });
+      // Home queda como única pantalla: si SelectUser siguiera debajo, mostraría la lista vieja, sin este perfil
+      navigation.reset({ index: 0, routes: [{ name: 'Home', params: { bienvenida: true } }] });
 
     } catch (error) {
       // El servicio ya filtró el error a un mensaje legible

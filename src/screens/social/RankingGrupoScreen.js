@@ -2,7 +2,7 @@
 // Ranking de XP entre los miembros de un grupo que aceptaron la invitación.
 import { Icono, TextoConIcono, COLORES_ICONO } from '../../components/icono/Icono';
 import { useContext, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
@@ -17,6 +17,9 @@ import { useRankingGrupo, useActualizarAlEnfocar, mensajeError } from '../../hoo
 import { useServicioRankings } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
 
+// Con menos ancho que esto, los botones no dejan lugar para el título: van en una fila debajo
+const ANCHO_MINIMO_UNA_FILA = 820;
+
 const MEDALLAS = [
   { nombre: 'medalla1', acento: COLORES_ICONO.oro },
   { nombre: 'medalla2', acento: COLORES_ICONO.plata },
@@ -27,6 +30,7 @@ export function RankingGrupoScreen({ route, navigation }) {
   const rankingsService = useServicioRankings();
   const { grupoId, nombre: nombreGrupo } = route.params;
   const margenes = useMargenesSeguros();
+  const enDosFilas = useWindowDimensions().width < ANCHO_MINIMO_UNA_FILA;
   const { perfil } = useContext(AuthContext);
   const { mostrarToast } = useAvisos();
   // Con caché: si ya se vio, aparece al instante y se actualiza en segundo plano
@@ -84,9 +88,9 @@ export function RankingGrupoScreen({ route, navigation }) {
         />
       )}
       {botonSalir}
-      <Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />
     </View>
   );
+  const volver = <Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />;
 
   const renderItem = ({ item, index }) => {
     const posicion = item.posicion ?? index + 1;
@@ -120,7 +124,8 @@ export function RankingGrupoScreen({ route, navigation }) {
   return (
     <Background>
       <View style={[styles.container, margenes]}>
-        <ScreenHeader title={titulo ? `Ranking · ${titulo}` : 'Ranking del grupo'} right={acciones} />
+        <ScreenHeader title={titulo ? `Ranking · ${titulo}` : 'Ranking del grupo'} right={enDosFilas ? volver : <View style={styles.acciones}>{acciones}{volver}</View>} />
+        {enDosFilas && (esCreador || !!botonSalir) && <View style={styles.accionesAbajo}>{acciones}</View>}
 
         <EstadoError mensaje={error} onReintentar={() => consulta.refetch()} reintentando={consulta.isFetching} />
         {!!errorSalida && <Text style={styles.errorSalida}>{errorSalida}</Text>}
@@ -163,6 +168,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, width: '100%' },
   errorSalida: { color: '#ffb3bd', textAlign: 'center', marginBottom: 8 },
   acciones: { flexDirection: 'row', gap: 8 },
+  accionesAbajo: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: -6, marginBottom: 12 },
   confirmacion: { flexDirection: 'row', gap: 8 },
   botonSalir: { width: 'auto', minHeight: 40, paddingVertical: 6, marginVertical: 0 },
   row: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 15, marginBottom: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },

@@ -35,9 +35,13 @@ function parsearPractica(valor) {
   }
 }
 
-// "video" -> "Video" (la BD guarda tipos y niveles en minúscula)
-function capitalizar(texto) {
+// La BD guarda los tipos en minúscula y sin tildes
+const TIPOS_CON_TILDE = { practica: 'Práctica', teoria: 'Teoría' };
+
+// "video" -> "Video", "practica" -> "Práctica"
+function nombreDelTipo(texto) {
   if (!texto) return texto;
+  if (TIPOS_CON_TILDE[texto]) return TIPOS_CON_TILDE[texto];
   return String(texto).charAt(0).toUpperCase() + String(texto).slice(1);
 }
 
@@ -49,7 +53,7 @@ function mapearLeccion(ejercicio) {
     orden: ejercicio.orden,
     titulo: ejercicio.titulo,
     descripcion: ejercicio.descripcion,
-    tipo: capitalizar(ejercicio.tipo) || 'Lección',
+    tipo: nombreDelTipo(ejercicio.tipo) || 'Lección',
     xp: ejercicio.xpRecompensa ?? 0,
     videoId: ejercicio.youtubeId || null,
     textoTeoria: ejercicio.textoTeoria || ejercicio.descripcion || null,
