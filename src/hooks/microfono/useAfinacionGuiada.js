@@ -14,7 +14,8 @@ export function useAfinacionGuiada({ cuerdas, toleranciaCents = CENTS_AFINADA_PO
   const [terminado, setTerminado] = useState(false);
 
   const objetivo = cuerdas.find((c) => c.cuerda === cuerdaElegida) ?? null;
-  const { estado, frecuencia } = useAfinador(objetivo?.frecuencia ?? null);
+  // Con todo afinado ("¡Listo!") ya no hace falta escuchar
+  const { estado, frecuencia } = useAfinador(objetivo?.frecuencia ?? null, !terminado);
   const resultado = frecuencia && objetivo
     ? { cuerda: objetivo.cuerda, nota: objetivo.nota, ...compararAfinacion(frecuencia, objetivo.frecuencia, toleranciaCents) }
     : null;

@@ -5,7 +5,7 @@ import { ENDPOINTS } from '../../config/api';
 import { pedir, modificar } from '../../api/pedir';
 
 // Bloquear corta la amistad y las solicitudes, y cambia lo que se ve en grupos y rankings
-const CLAVES_AFECTADAS = ['misGrupos', 'solicitudes', 'amigos', 'rankings', 'rankingGrupo'];
+const CLAVES_AFECTADAS = ['misGrupos', 'solicitudes', 'amigos', 'perfilSocial', 'invitacionRecibida', 'rankings', 'rankingGrupo'];
 
 export const moderacionService = {
   // motivo: uno de MOTIVOS_DENUNCIA (utils/social/moderacion). detalle: texto opcional

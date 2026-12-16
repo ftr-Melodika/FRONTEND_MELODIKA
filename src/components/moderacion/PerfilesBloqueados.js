@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
-import { EstadoError } from '../avisos/EstadoError';
-import { EstadoVacio } from '../avisos/EstadoVacio';
+import { EstadoError } from '../ui/EstadoError';
+import { EstadoVacio } from '../ui/EstadoLista';
 import { useServicioModeracion } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
 import { nombreDeBloqueado } from '../../utils/social/moderacion';
@@ -53,9 +53,9 @@ export function PerfilesBloqueados({ miId }) {
 
   return (
     <View>
-      {bloqueados === null && <EstadoError mensaje={error} onReintentar={cargar} reintentando={cargando} />}
+      {!!error && bloqueados === null && <EstadoError mensaje={error} onReintentar={cargar} reintentando={cargando} />}
       {!error && bloqueados === null && <Text style={styles.texto}>Cargando...</Text>}
-      {bloqueados?.length === 0 && <EstadoVacio mensaje="No bloqueaste a nadie." />}
+      {bloqueados?.length === 0 && <EstadoVacio texto="No bloqueaste a nadie." />}
       {bloqueados?.map((persona) => (
         <View key={persona.id} style={styles.fila}>
           <Text style={styles.nombre} numberOfLines={1}>{nombreDeBloqueado(persona)}</Text>

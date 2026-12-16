@@ -2,6 +2,7 @@
 import axiosClient from '../../api/axiosClient';
 import { ENDPOINTS } from '../../config/api';
 import { crearErrorApp } from '../../utils/errorUtils';
+import { pedir } from '../../api/pedir';
 
 export const authService = {
   login: async (email, password) => {
@@ -13,7 +14,7 @@ export const authService = {
       return { token, refreshToken, expiresAt, cuenta };
     } catch (error) {
       // Atrapamos el error crudo, lo traducimos y lo volvemos a lanzar.
-      // crearErrorApp conserva el codigo del backend (ej: EMAIL_NO_CONFIRMADO) para que la pantalla lo reconozca.
+      // Se conserva el codigo del backend (ej: EMAIL_NO_CONFIRMADO) para que la pantalla lo reconozca.
       throw crearErrorApp(error);
     }
   },
@@ -30,11 +31,7 @@ export const authService = {
   },
 
   cambiarPassword: async (passwordActual, passwordNueva) => {
-    try {
-      await axiosClient.put(ENDPOINTS.cambiarPassword, { passwordActual, passwordNueva });
-    } catch (error) {
-      throw crearErrorApp(error);
-    }
+    await pedir(() => axiosClient.put(ENDPOINTS.cambiarPassword, { passwordActual, passwordNueva }));
   },
 
   // Pide el mail de recuperación. El backend responde lo mismo exista o no la cuenta:
@@ -50,21 +47,17 @@ export const authService = {
 
   // Borra la cuenta con todos sus perfiles y datos. Con email hace falta la contraseña; con Google no.
   eliminarCuenta: async (password) => {
-    try {
-      await axiosClient.delete(ENDPOINTS.eliminarCuenta, { data: password ? { password } : {} });
-    } catch (error) {
-      throw crearErrorApp(error);
-    }
+    await pedir(() => axiosClient.delete(ENDPOINTS.eliminarCuenta, { data: password ? { password } : {} }));
   },
 
-  registrar: async (nombre, apellido, telefono, email, password) => {
+  // fechaNacimiento (AAAA-MM-DD): el backend solo la usa para controlar la edad mínima, no la guarda
+  registrar: async (nombre, email, password, fechaNacimiento) => {
     try {
       const response = await axiosClient.post(ENDPOINTS.register, {
         nombre: nombre,
-        apellido: apellido,
-        telefono: telefono,
         email: email,
         password: password,
+        fecha_nacimiento: fechaNacimiento,
       });
       return response.data;
     } catch (error) {

@@ -3,9 +3,9 @@
 // - fase 'aprender' (anteúltima clase): cada acorde y después los cambios entre acordes.
 // - fase 'tocar' (última clase): la canción a tempo, con los acordes avanzando por el mástil.
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Button } from '../../ui/Button';
-import { EstadoError } from '../../avisos/EstadoError';
+import { EstadoError } from '../../ui/EstadoError';
 import { PracticaConDeteccion } from '../practica/PracticaConDeteccion';
 import { RiffStep } from './RiffStep';
 import { useCancion, mensajeError } from '../../../hooks/useConsultas';
@@ -16,7 +16,13 @@ import { opcionesConEscalon } from '../../../utils/musica/riff';
 // (siempre se empieza a velocidad original), pero la clase solo se aprueba a velocidad original.
 export function CancionStep({ cancionId, fase, bpm, rasgueo, escalon, vueltas, onBack, onFinish, finishing }) {
   const consulta = useCancion(cancionId);
-  const cancionBase = consulta.data;
+  // La canción se fija con la primera que haya (aunque sea la guardada): una respuesta posterior no
+  // cambia el ejercicio a mitad; lo nuevo se ve la próxima vez
+  const [fijada, setFijada] = useState(null);
+  if (consulta.data && fijada?.cancionId !== cancionId) {
+    setFijada({ cancionId, datos: consulta.data });
+  }
+  const cancionBase = fijada?.cancionId === cancionId ? fijada.datos : consulta.data;
   const cancion = useMemo(() => {
     if (!cancionBase) return cancionBase;
     const conTempo = bpm ? { ...cancionBase, bpm } : cancionBase;
@@ -33,13 +39,11 @@ export function CancionStep({ cancionId, fase, bpm, rasgueo, escalon, vueltas, o
   }, [cancion, fase, velocidad, vueltas]);
 
   if (!cancion) {
-    const error = mensajeError(consulta);
-    let aviso = <Text style={styles.texto}>No encontramos la canción de esta clase.</Text>;
-    if (consulta.isLoading) aviso = <ActivityIndicator color="#fff" size="large" />;
-    else if (error) aviso = <EstadoError mensaje={error} onReintentar={() => consulta.refetch()} reintentando={consulta.isFetching} />;
     return (
       <View style={styles.centro}>
-        {aviso}
+        {consulta.isLoading
+          ? <ActivityIndicator color="#fff" size="large" />
+          : <EstadoError mensaje={mensajeError(consulta) || 'No encontramos la canción de esta clase.'} onReintentar={() => consulta.refetch()} reintentando={consulta.isFetching} />}
         {!consulta.isLoading && onBack ? <Button title="Atrás" icono="volver" variant="secondary" onPress={onBack} /> : null}
       </View>
     );
@@ -90,5 +94,4 @@ export function CancionStep({ cancionId, fase, bpm, rasgueo, escalon, vueltas, o
 
 const styles = StyleSheet.create({
   centro: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
-  texto: { color: '#fff', fontSize: 14, textAlign: 'center' },
 });

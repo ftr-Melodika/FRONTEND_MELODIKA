@@ -7,10 +7,16 @@
 // instalada, no en Expo Go). En iOS y web sigue la cortina propia.
 import { Platform } from 'react-native';
 
-export const CORTINA_DEL_SISTEMA = Platform.OS === 'android';
+const CORTINA_DEL_SISTEMA = Platform.OS === 'android';
 
 // Para pasarle al <Modal> en lugar de `transparent`
-export const PROPS_CORTINA = { transparent: !CORTINA_DEL_SISTEMA, backdropColor: 'transparent' };
+// La app es apaisada, pero iOS cierra con un error si el cartel no admite la orientación actual
+export const ORIENTACIONES_MODAL = ['landscape', 'landscape-left', 'landscape-right', 'portrait'];
+export const PROPS_CORTINA = {
+  transparent: !CORTINA_DEL_SISTEMA,
+  backdropColor: 'transparent',
+  supportedOrientations: ORIENTACIONES_MODAL,
+};
 
 // El color de la cortina propia: en Android, transparente (la pone el sistema)
 export const colorCortina = (color) => (CORTINA_DEL_SISTEMA ? 'transparent' : color);

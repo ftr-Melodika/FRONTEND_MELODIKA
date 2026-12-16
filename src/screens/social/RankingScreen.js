@@ -5,12 +5,11 @@ import { useContext } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
-import { ListaSkeleton } from '../../components/ui/Skeleton';
+import { EstadoLista } from '../../components/ui/EstadoLista';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
-import { EstadoError } from '../../components/avisos/EstadoError';
-import { EstadoVacio } from '../../components/avisos/EstadoVacio';
 import { AuthContext } from '../../context/AuthContext';
 import { useMisRankings, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
+import { COLORES } from '../../theme/colores';
 
 const textoParticipantes = (n) => `${n ?? 0} ${n === 1 ? 'participante' : 'participantes'}`;
 
@@ -21,8 +20,7 @@ export function RankingScreen({ navigation }) {
   const consulta = useMisRankings(perfil?.id);
   useActualizarAlEnfocar(consulta);
   const rankings = consulta.data ?? [];
-  // Sin perfil la consulta no arranca: no se deja el esqueleto para siempre
-  const loading = !!perfil?.id && consulta.isPending;
+  const loading = !!perfil?.id && consulta.isPending; // Sin perfil la consulta no arranca
   const error = mensajeError(consulta);
 
   const abrir = (item) => navigation.navigate('RankingGrupo', { grupoId: item.grupoId, nombre: item.rankingNombre || item.grupoNombre });
@@ -32,16 +30,18 @@ export function RankingScreen({ navigation }) {
       <View style={[styles.container, margenes]}>
         <ScreenHeader title="Mis rankings" />
 
-        <EstadoError mensaje={error} onReintentar={() => consulta.refetch()} reintentando={consulta.isFetching} />
-        {!loading && !error && rankings.length === 0 && (
-          <EstadoVacio
-            mensaje="Todavía no estás en ningún ranking. Invitá a tus amigos desde el chat de un grupo, o aceptá una invitación."
-            textoAccion="Ir a mis grupos"
-            onAccion={() => navigation.navigate('Grupos')}
-          />
-        )}
-
-        {loading && <ListaSkeleton cantidad={4} alto={62} />}
+        <EstadoLista
+          cargando={loading}
+          error={error}
+          onReintentar={() => consulta.refetch()}
+          reintentando={consulta.isFetching}
+          esqueleto={{ cantidad: 4, alto: 62 }}
+          vacia={rankings.length === 0}
+          vacio={{
+            texto: 'Todavía no estás en ningún ranking. Invitá a tus amigos desde el chat de un grupo, o aceptá una invitación.',
+            accion: { titulo: 'Ir a mis grupos', onPress: () => navigation.navigate('Grupos') },
+          }}
+        />
         <FlatList
           data={rankings}
           keyExtractor={(item) => String(item.grupoId)}
@@ -69,5 +69,5 @@ const styles = StyleSheet.create({
   textos: { flex: 1, minWidth: 0 },
   nombre: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   detalle: { color: 'rgba(255,255,255,0.6)', fontSize: 12, marginTop: 2 },
-  posicion: { color: '#a3fba3', fontSize: 18, fontWeight: 'bold' },
+  posicion: { color: COLORES.verde, fontSize: 18, fontWeight: 'bold' },
 });

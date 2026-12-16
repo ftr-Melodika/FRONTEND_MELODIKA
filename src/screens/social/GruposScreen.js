@@ -4,17 +4,18 @@
 // por el nombre del grupo o de otro integrante.
 import { useContext, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
+import { EstadoError } from '../../components/ui/EstadoError';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { InputField } from '../../components/form/campos/InputField';
 import { useTextoDemorado } from '../../hooks/ui/useTextoDemorado';
 import { CrearGrupo } from '../../components/grupos/CrearGrupo';
 import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
-import { EstadoError } from '../../components/avisos/EstadoError';
-import { EstadoVacio } from '../../components/avisos/EstadoVacio';
 import { AuthContext } from '../../context/AuthContext';
 import { ListaSkeleton } from '../../components/ui/Skeleton';
+import { EstadoVacio } from '../../components/ui/EstadoLista';
+import { Pestanas } from '../../components/ui/Pestanas';
 import { useMisGrupos, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { vistaPrevia } from '../../utils/social/mensajesChat';
 
@@ -23,7 +24,7 @@ const APARTADOS = [
   { id: 'crear', titulo: 'Crear grupo' },
 ];
 
-const fotoDeGrupo = (grupo) => <AvatarUsuario key={grupo.fotoUrl} nombre={grupo.nombre} foto={grupo.fotoUrl} />;
+const fotoDeGrupo = (grupo) => <AvatarUsuario nombre={grupo.nombre} foto={grupo.fotoUrl} />;
 
 const MAXIMO_BUSQUEDA = 100; // El backend no acepta textos más largos
 
@@ -36,8 +37,7 @@ function MisGrupos({ miId, onAbrir, onCrear }) {
   const consulta = useMisGrupos(miId, buscado);
   useActualizarAlEnfocar(consulta);
   const grupos = consulta.data ?? [];
-  // Sin perfil la consulta no arranca: no se deja el esqueleto para siempre
-  const cargando = !!miId && consulta.isPending;
+  const cargando = !!miId && consulta.isPending; // Sin perfil la consulta no arranca
   const error = mensajeError(consulta);
 
   const sinGrupos = !cargando && !error && grupos.length === 0 && !buscado;
@@ -45,9 +45,8 @@ function MisGrupos({ miId, onAbrir, onCrear }) {
   if (sinGrupos && !texto) {
     return (
       <EstadoVacio
-        mensaje="Todavía no estás en ningún grupo. Creá uno o pedile a un amigo que te agregue."
-        textoAccion="Crear grupo"
-        onAccion={onCrear}
+        texto="Todavía no estás en ningún grupo. Creá uno o pedile a un amigo que te agregue."
+        accion={{ titulo: 'Crear grupo', onPress: onCrear }}
       />
     );
   }
@@ -56,7 +55,7 @@ function MisGrupos({ miId, onAbrir, onCrear }) {
   if (error) {
     contenido = <EstadoError mensaje={error} onReintentar={() => consulta.refetch()} reintentando={consulta.isFetching} />;
   } else if (cargando) contenido = <ListaSkeleton cantidad={4} alto={62} />;
-  else if (grupos.length === 0) contenido = <EstadoVacio mensaje={`Ningún grupo coincide con “${buscado}”.`} />;
+  else if (grupos.length === 0) contenido = <EstadoVacio texto={`Ningún grupo coincide con “${buscado}”.`} />;
   else {
     contenido = (
       <FlatList
@@ -67,7 +66,7 @@ function MisGrupos({ miId, onAbrir, onCrear }) {
         initialNumToRender={10}
         windowSize={5}
         renderItem={({ item }) => (
-          <TouchableOpacity style={styles.fila} onPress={() => onAbrir(item)} activeOpacity={0.7}>
+          <TouchableOpacity style={styles.fila} onPress={() => onAbrir(item)} activeOpacity={0.7} accessibilityRole="button">
             {fotoDeGrupo(item)}
             <View style={styles.textos}>
               <Text style={styles.nombre} numberOfLines={1}>{item.nombre}</Text>
@@ -97,7 +96,7 @@ function MisGrupos({ miId, onAbrir, onCrear }) {
 }
 
 export function GruposScreen({ navigation }) {
-  const insets = useSafeAreaInsets();
+  const margenes = useMargenesSeguros();
   const { perfil } = useContext(AuthContext);
   const [apartado, setApartado] = useState('mios');
   const miId = perfil?.id;
@@ -111,21 +110,10 @@ export function GruposScreen({ navigation }) {
 
   return (
     <Background>
-      <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20), paddingRight: Math.max(insets.right, 20) }]}>
+      <View style={[styles.container, margenes]}>
         <ScreenHeader title="Grupos" />
 
-        <View style={styles.pestanas}>
-          {APARTADOS.map(({ id, titulo }) => (
-            <TouchableOpacity
-              key={id}
-              style={[styles.pestana, apartado === id && styles.pestanaActiva]}
-              onPress={() => setApartado(id)}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.pestanaTexto}>{titulo}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <Pestanas opciones={APARTADOS} activa={apartado} onElegir={setApartado} />
 
         {apartado === 'mios' && <MisGrupos miId={miId} onAbrir={abrirGrupo} onCrear={() => setApartado('crear')} />}
         {apartado === 'crear' && <CrearGrupo miId={miId} onCreado={alCrearGrupo} />}
@@ -137,10 +125,6 @@ export function GruposScreen({ navigation }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { flex: 1, padding: 20 },
-  pestanas: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  pestana: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  pestanaActiva: { backgroundColor: 'rgba(178,140,255,0.3)', borderColor: '#b28cff' },
-  pestanaTexto: { color: '#fff', fontSize: 14, fontWeight: 'bold' },
   lista: { paddingBottom: 20 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, marginBottom: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   textos: { flex: 1, minWidth: 0 },

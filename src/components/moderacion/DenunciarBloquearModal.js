@@ -60,7 +60,7 @@ export function DenunciarBloquearModal({ miId, grupoId, perfil, mensaje, bloquea
   });
 
   return (
-    <Modal visible {...PROPS_CORTINA} animationType="fade" supportedOrientations={['landscape']} onRequestClose={onCerrar}>
+    <Modal visible {...PROPS_CORTINA} animationType="fade" onRequestClose={onCerrar}>
       <View style={styles.fondo}>
         <View style={styles.tarjeta} accessibilityViewIsModal>
           <View style={styles.encabezado}>

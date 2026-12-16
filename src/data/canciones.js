@@ -27,5 +27,3 @@ export const FORMAS = {
   Dsus4: [p(4, 0), p(3, 2, 1), p(2, 3, 3), p(1, 3, 4)],
   A7sus4: [p(5, 0), p(4, 2, 1), p(3, 0), p(2, 3, 3), p(1, 3, 4)],
 };
-
-export const REFERENCIAS_RASGUEO = '↓ = abajo  ·  ↑ = arriba  ·  · = la mano pasa sin tocar  ·  X = golpe apagado';

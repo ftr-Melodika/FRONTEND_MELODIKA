@@ -1,15 +1,13 @@
 // Archivo: src/screens/aprender/HomeScreen.js
 // Primero se ven los cursos; al elegir uno, sus ejercicios. Al volver de una lección se queda en el curso.
 import { useState, useContext, useCallback, useEffect, useMemo } from 'react';
-import { View, Text, StyleSheet, BackHandler } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, BackHandler } from 'react-native';
 import { useIsFocused, useFocusEffect } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
 import { SideMenu } from '../../components/menu/SideMenu';
-import { EstadoError } from '../../components/avisos/EstadoError';
-import { EstadoVacio } from '../../components/avisos/EstadoVacio';
 import { AuthContext } from '../../context/AuthContext';
 
 import { HeaderHome } from '../../components/home/HeaderHome';
@@ -17,14 +15,14 @@ import { CourseMap } from '../../components/home/CourseMap';
 import { CourseList } from '../../components/home/CourseList';
 import { TarjetasSkeleton } from '../../components/ui/Skeleton';
 import { PrimeraCuerdaModal } from '../../components/microfono/PrimeraCuerdaModal';
-import { PermisoMicrofonoModal } from '../../components/microfono/PermisoMicrofonoModal';
-import { usePermisoMicrofono } from '../../hooks/microfono/usePermisoMicrofono';
+import { useMicrofonoEnInicio } from '../../hooks/microfono/useMicrofonoEnInicio';
 
-import {
-  useMapa, useConteoSolicitudes, useActualizarAlEnfocar, mensajeError, datosDesactualizados, TEXTO_DATOS_DESACTUALIZADOS,
-} from '../../hooks/useConsultas';
+import { useMapa, useCantidadSolicitudes, useActualizarAlEnfocar, mensajeError, datosDesactualizados, TEXTO_DATOS_DESACTUALIZADOS } from '../../hooks/useConsultas';
 import { useServicioLecciones } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
+import { EstadoError } from '../../components/ui/EstadoError';
+import { EstadoVacio } from '../../components/ui/EstadoLista';
+import { cursoDestacado } from '../../utils/leccion/cursos';
 
 const INTERVALO_NOTIFICACIONES_MS = 30000;
 const MAPA_VACIO = { cursos: [], curso: null, lecciones: [] };
@@ -53,18 +51,20 @@ export function HomeScreen({ navigation, route }) {
     () => ({ ...datosMapa, cursos: datosMapa.cursos ?? [], lecciones: datosMapa.lecciones ?? [] }),
     [datosMapa]
   );
-  const cargando = consultaMapa.isPending && !consultaMapa.isError;
-  // Sin datos guardados y con error: se explica qué pasó y se ofrece reintentar (nunca un curso inventado)
+  const cargando = consultaMapa.isPending;
+  // Solo cuando no hay nada para mostrar: con datos guardados se sigue viendo lo último
   const errorMapa = mensajeError(consultaMapa);
 
   // La campanita: se actualiza al volver a esta pantalla y cada 30 s mientras está visible.
   // Si la consulta falla se mantiene el último número.
-  const { data: conteoSolicitudes } = useConteoSolicitudes(perfilId, { intervalo: enfocada ? INTERVALO_NOTIFICACIONES_MS : false });
-  const solicitudesPendientes = conteoSolicitudes ?? 0;
+  const consultaSolicitudes = useCantidadSolicitudes(perfilId, { intervalo: enfocada ? INTERVALO_NOTIFICACIONES_MS : false });
+  const solicitudesPendientes = consultaSolicitudes.data ?? 0;
 
   useActualizarAlEnfocar(consultaMapa);
+  useActualizarAlEnfocar(consultaSolicitudes);
 
-  const permisoMicrofono = usePermisoMicrofono();
+  // El permiso del micrófono: la primera vez y, para la bienvenida (que escucha una cuerda), antes de mostrarla
+  const bienvenidaLista = useMicrofonoEnInicio({ activo: enfocada && !cargando, bienvenida });
 
   useEffect(() => {
     if (!perfilId) navigation.replace('SelectUser');
@@ -80,15 +80,21 @@ export function HomeScreen({ navigation, route }) {
 
   // Con la lista de cursos a la vista, se pide de antemano el curso actual: al tocarlo ya está
   const cursos = consultaMapa.data?.cursos;
+  const actualizando = consultaMapa.isFetching;
   useEffect(() => {
-    if (!perfilId || cursoElegido !== null || !cursos?.length) return;
-    const actual = cursos.find((c) => c.desbloqueado && !c.completado) || cursos.find((c) => c.desbloqueado);
+    // Mientras la lista se está actualizando se espera, para no armar el curso con datos viejos
+    if (!perfilId || cursoElegido !== null || !cursos?.length || actualizando) return;
+    const actual = cursoDestacado(cursos);
     if (!actual) return;
     queryClient.prefetchQuery({
       queryKey: ['mapa', perfilId, actual.id],
-      queryFn: () => leccionesService.obtenerMapa(perfilId, actual.id),
+      // La lista de cursos ya está: solo se pide el detalle (mismo formato que obtenerMapa)
+      queryFn: async () => {
+        const detalle = await leccionesService.obtenerDetalleCurso(perfilId, actual.id);
+        return { cursos, curso: { ...actual, ...detalle }, lecciones: detalle.lecciones };
+      },
     });
-  }, [cursos, cursoElegido, perfilId, queryClient]);
+  }, [cursos, actualizando, cursoElegido, perfilId, queryClient, leccionesService]);
 
   const cerrarBienvenida = useCallback(() => {
     setBienvenida(false);
@@ -116,15 +122,18 @@ export function HomeScreen({ navigation, route }) {
     navigation.setParams({ cursoId: undefined });
   }, [cursoPedido, navigation]);
 
-  // En Android, el botón "atrás" desde los ejercicios vuelve a la lista de cursos
-  useEffect(() => {
-    if (!cursoElegido) return undefined;
-    const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
-      volverACursos();
-      return true;
-    });
-    return () => suscripcion.remove();
-  }, [cursoElegido, volverACursos]);
+  // En Android, el botón "atrás" desde los ejercicios vuelve a la lista de cursos. Solo con Inicio a la
+  // vista: con otra pantalla encima (una lección, Solicitudes), "atrás" es de esa pantalla.
+  useFocusEffect(
+    useCallback(() => {
+      if (!cursoElegido) return undefined;
+      const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
+        volverACursos();
+        return true;
+      });
+      return () => suscripcion.remove();
+    }, [cursoElegido, volverACursos])
+  );
 
   const handleSelectCurso = (curso) => {
     if (!curso.desbloqueado) {
@@ -149,24 +158,22 @@ export function HomeScreen({ navigation, route }) {
     });
   }, [navigation, mapa, mostrarAlerta]);
 
-  // La consulta es por curso (la clave incluye su id): si llegó, el detalle es el del curso elegido
-  const cursoListo = cursoElegido !== null && !!mapa.curso;
+  // Mientras llega el detalle del curso elegido no hay que mostrar los ejercicios del anterior
+  const cursoListo = cursoElegido !== null && mapa.curso?.id === cursoElegido;
   const completadas = mapa.lecciones.filter((l) => l.estado === 'completada').length;
 
   let contenido = null;
   if (cargando) {
     contenido = <View style={styles.centro}><TarjetasSkeleton /></View>;
   } else if (errorMapa) {
-    contenido = (
-      <View style={styles.centro}>
-        <EstadoError mensaje={errorMapa} onReintentar={() => consultaMapa.refetch()} reintentando={consultaMapa.isFetching} />
-      </View>
-    );
+    contenido = <View style={styles.centro}><EstadoError mensaje={errorMapa} onReintentar={() => consultaMapa.refetch()} reintentando={consultaMapa.isFetching} /></View>;
   } else if (cursoElegido === null) {
     contenido = mapa.cursos.length === 0
-      ? <View style={styles.centro}><EstadoVacio mensaje="Todavía no hay cursos disponibles. Volvé a fijarte en un rato." /></View>
+      ? <View style={styles.centro}><EstadoVacio texto="Todavía no hay cursos disponibles. Volvé a fijarte en un rato." /></View>
       : <CourseList cursos={mapa.cursos} onSelect={handleSelectCurso} />;
-  } else if (!cursoListo || mapa.lecciones.length === 0) {
+  } else if (!cursoListo) {
+    contenido = <View style={styles.centro}><ActivityIndicator color="#fff" size="large" /></View>;
+  } else if (mapa.lecciones.length === 0) {
     contenido = <View style={styles.centro}><Text style={styles.emptyText}>Este curso todavía no tiene ejercicios cargados.</Text></View>;
   } else {
     contenido = (
@@ -202,23 +209,18 @@ export function HomeScreen({ navigation, route }) {
         visible={isMenuOpen}
         onClose={() => setIsMenuOpen(false)}
       />
-      {/* Después de la carga y de a uno (primero el permiso): dos modales a la vez no se ven bien */}
-      <PermisoMicrofonoModal
-        visible={enfocada && !cargando && permisoMicrofono.preguntando}
-        onPermitir={permisoMicrofono.permitir}
-        onOmitir={permisoMicrofono.omitir}
-      />
-      <PrimeraCuerdaModal visible={bienvenida && !cargando && permisoMicrofono.resuelto} onCerrar={cerrarBienvenida} />
+      {/* Solo con Inicio a la vista: usa el micrófono y puede haber una invitación encima */}
+      <PrimeraCuerdaModal visible={bienvenidaLista} onCerrar={cerrarBienvenida} />
     </Background>
   );
 }
 
 const styles = StyleSheet.create({
+  textoDesactualizado: { color: '#ffd35c', fontSize: 12, textAlign: 'center', marginBottom: 4 },
   mainContainer: { flex: 1, padding: 15 },
   botonVolver: { alignSelf: 'flex-start', width: 'auto', minHeight: 40, paddingVertical: 8, paddingHorizontal: 16, marginTop: 0, marginBottom: 6 },
   botonVolverTexto: { fontSize: 14 },
   progressText: { color: '#fff', fontSize: 13, fontWeight: '600', textAlign: 'center', marginBottom: 10 },
   centro: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   emptyText: { color: '#fff', fontSize: 16 },
-  textoDesactualizado: { color: '#ffd35c', fontSize: 12, textAlign: 'center', marginBottom: 4 },
 });

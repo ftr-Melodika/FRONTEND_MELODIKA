@@ -7,12 +7,14 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-nati
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { LoadingModal } from '../../components/ui/LoadingModal';
-import { EstadoError } from '../../components/avisos/EstadoError';
+import { EstadoError } from '../../components/ui/EstadoError';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { DetalleLogroModal } from '../../components/perfil/DetalleLogroModal';
 import { AuthContext } from '../../context/AuthContext';
 import { useResumen, useCanciones, useEstrellasCanciones, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { armarLogros } from '../../utils/logros';
+import { estadoDesdeMenu } from '../../utils/navegacion';
+import { COLORES } from '../../theme/colores';
 
 const ACENTO_BLOQUEADO = 'rgba(255,255,255,0.25)';
 
@@ -47,7 +49,8 @@ export function LogrosScreen({ navigation }) {
 
   const irA = (pantalla) => {
     setElegido(null);
-    navigation.popTo(pantalla); // Si ya está abierta vuelve a ella, no apila otra copia
+    // Igual que desde el menú: "atrás" lleva a Inicio
+    navigation.reset(estadoDesdeMenu(navigation.getState().routes, pantalla));
   };
 
   return (
@@ -107,12 +110,12 @@ const styles = StyleSheet.create({
   centro: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   avisoCanciones: { flexDirection: 'row', justifyContent: 'center', paddingVertical: 0, gap: 12, marginBottom: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingBottom: 20 },
-  card: { flexGrow: 1, flexBasis: 170, backgroundColor: 'rgba(178,140,255,0.15)', borderRadius: 16, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: '#b28cff' },
+  card: { flexGrow: 1, flexBasis: 170, backgroundColor: 'rgba(178,140,255,0.15)', borderRadius: 16, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: COLORES.lila },
   cardBloqueada: { backgroundColor: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.12)' },
   icono: { marginBottom: 6 },
   titulo: { color: '#fff', fontSize: 15, fontWeight: 'bold', textAlign: 'center' },
   descripcion: { color: 'rgba(255,255,255,0.65)', fontSize: 12, textAlign: 'center', marginTop: 4, minHeight: 32 },
   barraBg: { width: '100%', height: 6, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.35)', marginTop: 8, overflow: 'hidden' },
-  barraFill: { height: '100%', backgroundColor: '#a3fba3' },
+  barraFill: { height: '100%', backgroundColor: COLORES.verde },
   contador: { color: 'rgba(255,255,255,0.7)', fontSize: 11, marginTop: 4 },
 });

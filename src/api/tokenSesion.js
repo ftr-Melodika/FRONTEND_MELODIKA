@@ -13,6 +13,7 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { ENDPOINTS } from '../config/api';
+import { ENCABEZADO_NGROK } from './encabezados';
 
 const CLAVE_TOKEN = 'userToken';
 const CLAVE_VENCE = 'userTokenVence';
@@ -62,7 +63,10 @@ export function cargarSesion() {
         refreshToken = refresh;
       }
       return { token, refreshToken, venceEn };
-    })();
+    })().catch((error) => {
+      cargando = null; // Que un fallo del almacenamiento no quede guardado: el próximo pedido vuelve a leer
+      throw error;
+    });
   }
   return cargando;
 }
@@ -94,7 +98,7 @@ export async function cerrarSesionEnServidor() {
       {
         timeout: 5000,
         headers: {
-          'ngrok-skip-browser-warning': 'true',
+          ...ENCABEZADO_NGROK,
           ...(tokenActual ? { Authorization: `Bearer ${tokenActual}` } : {}),
         },
       }
@@ -119,7 +123,7 @@ export async function borrarSesion() {
 // Un error de red o del servidor no: la sesión sigue y se vuelve a intentar más adelante.
 export function refrescarSesion() {
   if (!refrescando) {
-    refrescando = (async () => {
+    const enCurso = (async () => {
       await cargarSesion();
       if (!refreshToken) throw Object.assign(new Error('No hay refresh token'), { sesionMuerta: true });
       const usado = refreshToken;
@@ -127,7 +131,7 @@ export function refrescarSesion() {
         // axios directo y no axiosClient: sus interceptores volverían a llamar acá
         const respuesta = await axios.post(ENDPOINTS.refresh, { refreshToken: usado }, {
           timeout: 10000,
-          headers: { 'ngrok-skip-browser-warning': 'true' },
+          headers: ENCABEZADO_NGROK,
         });
         const datos = respuesta.data?.data || respuesta.data || {};
         if (!datos.token) throw new Error('El servidor no devolvió un token');
@@ -137,12 +141,15 @@ export function refrescarSesion() {
         return datos.token;
       } catch (error) {
         const estado = error.response?.status;
-        if (estado === 401 || estado === 400) error.sesionMuerta = true;
+        // Si mientras tanto se inició otra sesión, que falle el refresh token viejo no la cierra
+        if ((estado === 401 || estado === 400) && refreshToken === usado) error.sesionMuerta = true;
         throw error;
       }
     })().finally(() => {
-      refrescando = null;
+      // Solo si sigue siendo la actual: tras cerrar sesión puede haber empezado otra
+      if (refrescando === enCurso) refrescando = null;
     });
+    refrescando = enCurso;
   }
   return refrescando;
 }

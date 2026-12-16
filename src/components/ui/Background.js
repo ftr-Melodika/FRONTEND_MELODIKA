@@ -5,9 +5,9 @@ import { BarraTeclado } from '../form/BarraTeclado';
 
 // ImageBackground está deprecado desde React Native 0.88 (SDK 58):
 // se reemplaza por un View con una Image posicionada en absoluto detrás del contenido.
-export function Background({ children, style }) {
+export function Background({ children }) {
   return (
-    <View style={[styles.background, style]}>
+    <View style={styles.background}>
       <Image
         source={IMAGEN_FONDO}
         style={styles.image}
@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
     height: '105%',
   },
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: '#715AB6',
     opacity: 0.4,
   },
@@ -53,5 +53,3 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
 });
-
-export default Background;

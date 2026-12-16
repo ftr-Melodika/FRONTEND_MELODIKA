@@ -1,28 +1,25 @@
 // Archivo: src/screens/social/SolicitudesScreen.js
 // Portal social: aceptar o rechazar solicitudes, ver las enviadas y la lista de amigos.
-import { useContext, useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
-import { ListaSkeleton } from '../../components/ui/Skeleton';
+import { EstadoLista } from '../../components/ui/EstadoLista';
+import { Pestanas } from '../../components/ui/Pestanas';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
-import { EstadoError } from '../../components/avisos/EstadoError';
-import { EstadoVacio } from '../../components/avisos/EstadoVacio';
 import { AuthContext } from '../../context/AuthContext';
 import { useSolicitudes, useAmigos, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { useServicioAmistades } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
+import { useAccion } from '../../hooks/ui/useAccion';
 
 const VACIO = {
   recibidas: 'No tenés solicitudes pendientes.',
   enviadas: 'No enviaste solicitudes. Usá "Agregar amigo" o buscá músicos en tus grupos.',
   amigos: 'Todavía no tenés amigos. Usá "Agregar amigo" o buscá músicos en tus grupos.',
 };
-const SIN_PERFIL = 'Elegí un perfil para ver tus solicitudes y amigos.';
-
-const TOAST_ACCION = { aceptar: 'Solicitud aceptada', rechazar: 'Solicitud rechazada', cancelar: 'Solicitud cancelada' };
 
 const PESTANAS = [
   { id: 'recibidas', titulo: 'Recibidas' },
@@ -30,9 +27,12 @@ const PESTANAS = [
   { id: 'amigos', titulo: 'Amigos' },
 ];
 
+const SIN_PERFIL = 'Elegí un perfil para ver tus solicitudes y amigos.';
+const TOAST_ACCION = { aceptar: 'Solicitud aceptada', rechazar: 'Solicitud rechazada', cancelar: 'Solicitud cancelada' };
+
 export function SolicitudesScreen({ navigation }) {
   const amistadesService = useServicioAmistades();
-  const insets = useSafeAreaInsets();
+  const margenes = useMargenesSeguros();
   const { perfil } = useContext(AuthContext);
   const miId = perfil?.id;
   const { mostrarToast } = useAvisos();
@@ -49,31 +49,24 @@ export function SolicitudesScreen({ navigation }) {
     enviadas: consultaSolicitudes.data?.enviadas ?? [],
     amigos: consultaAmigos.data ?? [],
   };
-  // Sin datos (cargando o con error) la pestaña no muestra "(0)", que haría creer que está vacía
-  const hayDatos = { recibidas: !!consultaSolicitudes.data, enviadas: !!consultaSolicitudes.data, amigos: !!consultaAmigos.data };
-  // Cada pestaña muestra el error y el "Reintentar" de la consulta de la que salen sus datos
-  const consultaActiva = pestana === 'amigos' ? consultaAmigos : consultaSolicitudes;
-  const error = mensajeError(consultaActiva);
-  // Sin perfil las consultas no arrancan: no se deja el esqueleto para siempre
-  const loading = !!miId && consultaActiva.isPending;
-  const [procesandoId, setProcesandoId] = useState(null);
+  const consultas = { recibidas: consultaSolicitudes, enviadas: consultaSolicitudes, amigos: consultaAmigos };
+  const consulta = consultas[pestana];
+  const loading = !!miId && consulta.isPending; // Sin perfil las consultas no arrancan
+  const errorCarga = mensajeError(consulta);
+  const avisarError = useCallback((mensaje) => { if (mensaje) mostrarToast(mensaje, 'error'); }, [mostrarToast]);
+  const { enCurso: procesandoId, ejecutar } = useAccion(avisarError);
 
-  const ejecutar = async (amistadId, accion, textoExito) => {
-    setProcesandoId(amistadId);
-    try {
-      await accion();
-      mostrarToast(textoExito);
-    } catch (e) {
-      mostrarToast(e.message, 'error');
-    } finally {
-      setProcesandoId(null);
-    }
-  };
+  const hacer = (amistadId, accion, textoExito) => ejecutar(async () => {
+    await accion();
+    mostrarToast(textoExito);
+    // Los botones siguen ocupados hasta que llegan las listas nuevas
+    await Promise.all([consultaSolicitudes, consultaAmigos].map((c) => c.refetch({ cancelRefetch: false })));
+  }, { clave: amistadId });
 
   const responder = (amistadId, accion) =>
-    ejecutar(amistadId, () => amistadesService.responderSolicitud(miId, amistadId, accion), TOAST_ACCION[accion]);
+    hacer(amistadId, () => amistadesService.responderSolicitud(miId, amistadId, accion), TOAST_ACCION[accion]);
   const cancelar = (amistadId) =>
-    ejecutar(amistadId, () => amistadesService.eliminarAmistad(miId, amistadId), TOAST_ACCION.cancelar);
+    hacer(amistadId, () => amistadesService.eliminarAmistad(miId, amistadId), TOAST_ACCION.cancelar);
 
   const renderItem = ({ item }) => {
     const ocupado = procesandoId === item.amistadId;
@@ -83,6 +76,8 @@ export function SolicitudesScreen({ navigation }) {
           style={styles.usuario}
           onPress={() => navigation.navigate('PerfilPublico', { perfilId: item.perfil.id })}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={`Ver el perfil de ${item.perfil.nombre}, @${item.perfil.username}`}
         >
           <AvatarUsuario nombre={item.perfil.nombre} foto={item.perfil.avatarUrl} />
           <View style={styles.textos}>
@@ -106,29 +101,28 @@ export function SolicitudesScreen({ navigation }) {
 
   return (
     <Background>
-      <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20), paddingRight: Math.max(insets.right, 20) }]}>
+      <View style={[styles.container, margenes]}>
         <ScreenHeader
           title="Solicitudes y amigos"
-          right={<Button title="Agregar amigo" onPress={() => navigation.navigate('AgregarAmigo')} style={styles.botonAgregar} />}
+          right={<Button title="Agregar amigo" onPress={() => navigation.navigate('AgregarAmigo')} tamano="chico" style={styles.botonAgregar} />}
         />
 
-        <View style={styles.pestanas}>
-          {PESTANAS.map(({ id, titulo }) => (
-            <TouchableOpacity
-              key={id}
-              style={[styles.pestana, pestana === id && styles.pestanaActiva]}
-              onPress={() => setPestana(id)}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.pestanaTexto}>{titulo}{hayDatos[id] ? ` (${listas[id].length})` : ''}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <Pestanas
+          // Sin datos (cargando o con error) no se muestra una cantidad: un 0 sería falso
+          opciones={PESTANAS.map(({ id, titulo }) => ({ id, titulo: `${titulo}${consultas[id].data ? ` (${listas[id].length})` : ''}` }))}
+          activa={pestana}
+          onElegir={setPestana}
+        />
 
-        <EstadoError mensaje={error} onReintentar={() => consultaActiva.refetch()} reintentando={consultaActiva.isFetching} />
-        {!loading && !error && listas[pestana].length === 0 && <EstadoVacio mensaje={miId ? VACIO[pestana] : SIN_PERFIL} />}
-
-        {loading && <ListaSkeleton cantidad={4} alto={60} />}
+        <EstadoLista
+          cargando={loading}
+          error={errorCarga}
+          onReintentar={() => consulta.refetch()}
+          reintentando={consulta.isFetching}
+          esqueleto={{ cantidad: 4, alto: 60 }}
+          vacia={listas[pestana].length === 0}
+          vacio={{ texto: miId ? VACIO[pestana] : SIN_PERFIL }}
+        />
         <FlatList
           data={listas[pestana]}
           keyExtractor={(item) => String(item.amistadId)}
@@ -142,10 +136,6 @@ export function SolicitudesScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20 },
-  pestanas: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  pestana: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  pestanaActiva: { backgroundColor: 'rgba(178,140,255,0.3)', borderColor: '#b28cff' },
-  pestanaTexto: { color: '#fff', fontSize: 14, fontWeight: 'bold' },
   lista: { paddingBottom: 20 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, paddingVertical: 6, paddingHorizontal: 14, marginBottom: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   usuario: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 },
@@ -153,6 +143,6 @@ const styles = StyleSheet.create({
   nombre: { color: '#fff', fontSize: 15, fontWeight: 'bold' },
   username: { color: 'rgba(255,255,255,0.65)', fontSize: 13 },
   botones: { flexDirection: 'row', gap: 8 },
-  botonAgregar: { width: 160, minHeight: 40, paddingVertical: 6, marginVertical: 0 },
+  botonAgregar: { width: 160 },
   boton: { width: 120, minHeight: 42, paddingVertical: 8, marginVertical: 4 },
 });

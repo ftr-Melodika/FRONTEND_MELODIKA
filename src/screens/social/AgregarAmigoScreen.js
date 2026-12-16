@@ -2,24 +2,26 @@
 // Dos formas de sumar amigos: enviar una solicitud por username exacto o compartir mi link de invitación.
 import { useCallback, useContext, useRef, useState } from 'react';
 import { View, Text, ScrollView, Share, StyleSheet } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
+import { EstadoError } from '../../components/ui/EstadoError';
 import { InputField } from '../../components/form/campos/InputField';
 import { FormScroll } from '../../components/form/FormScroll';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
-import { EstadoError } from '../../components/avisos/EstadoError';
 import { AuthContext } from '../../context/AuthContext';
 import { mensajeInvitacion } from '../../utils/social/invitaciones';
 import { useServicioAmistades } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
+import { useAccion } from '../../hooks/ui/useAccion';
+import { useMiInvitacion, guardarMiInvitacion, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
+import { COLORES } from '../../theme/colores';
 
 const ERROR_COMPARTIR = 'No pudimos abrir el menú para compartir. Copiá el link y mandalo vos.';
 
 export function AgregarAmigoScreen({ navigation }) {
   const amistadesService = useServicioAmistades();
-  const insets = useSafeAreaInsets();
+  const margenes = useMargenesSeguros();
   const { perfil } = useContext(AuthContext);
   const miId = perfil?.id;
   const { mostrarToast } = useAvisos();
@@ -28,40 +30,24 @@ export function AgregarAmigoScreen({ navigation }) {
   const [enviando, setEnviando] = useState(false);
   const [resultado, setResultado] = useState(null); // { ok, texto }
 
-  const [invitacion, setInvitacion] = useState(null);
-  const [errorLink, setErrorLink] = useState(null); // Solo el error de cargar el link (tiene "Reintentar")
-  const [cargandoLink, setCargandoLink] = useState(false);
-  const [regenerando, setRegenerando] = useState(false);
+  // El teclado ("enviar") y el botón pueden disparar a la vez, antes de que se vea el botón ocupado
+  const enviandoRef = useRef(false);
 
-  // Cada carga lleva un número: si se salió de la pantalla o empezó otra, la respuesta vieja se descarta
-  const pedidoLink = useRef(0);
-  const cargarLink = useCallback(async () => {
-    const pedido = ++pedidoLink.current;
-    setCargandoLink(true);
-    setErrorLink(null);
-    try {
-      const datos = await amistadesService.obtenerInvitacion(miId);
-      if (pedido === pedidoLink.current) setInvitacion(datos);
-    } catch (e) {
-      if (pedido === pedidoLink.current) setErrorLink(e.message);
-    } finally {
-      if (pedido === pedidoLink.current) setCargandoLink(false);
-    }
-  }, [amistadesService, miId]);
-
-  useFocusEffect(
-    useCallback(() => {
-      cargarLink();
-      return () => { pedidoLink.current += 1; };
-    }, [cargarLink])
-  );
+  const consultaLink = useMiInvitacion(miId);
+  useActualizarAlEnfocar(consultaLink);
+  const invitacion = consultaLink.data ?? null;
+  const errorCarga = mensajeError(consultaLink);
+  const avisarError = useCallback((mensaje) => { if (mensaje) mostrarToast(mensaje, 'error'); }, [mostrarToast]);
+  const { ocupado: regenerando, ejecutar } = useAccion(avisarError);
 
   const enviar = async () => {
+    if (enviandoRef.current) return;
     const limpio = username.trim().replace(/^@/, '');
     if (!limpio) {
       setResultado({ ok: false, texto: 'Escribí el nombre de usuario exacto.' });
       return;
     }
+    enviandoRef.current = true;
     setEnviando(true);
     setResultado(null);
     try {
@@ -71,6 +57,7 @@ export function AgregarAmigoScreen({ navigation }) {
     } catch (e) {
       setResultado({ ok: false, texto: e.message });
     } finally {
+      enviandoRef.current = false;
       setEnviando(false);
     }
   };
@@ -85,20 +72,13 @@ export function AgregarAmigoScreen({ navigation }) {
   };
 
   const regenerar = async () => {
-    setRegenerando(true);
-    try {
-      setInvitacion(await amistadesService.regenerarInvitacion(miId));
-      mostrarToast('Generaste un link nuevo');
-    } catch (e) {
-      mostrarToast(e.message, 'error');
-    } finally {
-      setRegenerando(false);
-    }
+    const salioBien = await ejecutar(async () => guardarMiInvitacion(miId, await amistadesService.regenerarInvitacion(miId)));
+    if (salioBien) mostrarToast('Generaste un link nuevo');
   };
 
   return (
     <Background>
-      <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20), paddingRight: Math.max(insets.right, 20) }]}>
+      <View style={[styles.container, margenes]}>
         <ScreenHeader
           title="Agregar amigo"
           right={<Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />}
@@ -122,8 +102,8 @@ export function AgregarAmigoScreen({ navigation }) {
           <ScrollView style={styles.columna} contentContainerStyle={styles.contenido}>
             <Text style={styles.titulo}>Mi link de invitación</Text>
             <Text style={styles.ayuda}>Quien lo abra te va a poder enviar una solicitud de amistad.</Text>
-            {errorLink && !invitacion ? (
-              <EstadoError mensaje={errorLink} onReintentar={cargarLink} reintentando={cargandoLink} />
+            {errorCarga ? (
+              <EstadoError mensaje={errorCarga} onReintentar={() => consultaLink.refetch()} reintentando={consultaLink.isFetching} />
             ) : (
               <View style={styles.linkCaja}>
                 <Text style={styles.link} selectable numberOfLines={2}>{invitacion?.url ?? 'Generando tu link...'}</Text>
@@ -148,6 +128,6 @@ const styles = StyleSheet.create({
   ayuda: { color: 'rgba(255,255,255,0.65)', fontSize: 12, marginTop: 2, marginBottom: 10 },
   linkCaja: { backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 10, padding: 12, marginBottom: 6 },
   link: { color: '#fff', fontSize: 13 },
-  ok: { color: '#a3fba3', fontSize: 14, textAlign: 'center', marginVertical: 6 },
-  error: { color: '#ffb3bd', fontSize: 14, textAlign: 'center', marginVertical: 6 },
+  ok: { color: COLORES.verde, fontSize: 14, textAlign: 'center', marginVertical: 6 },
+  error: { color: COLORES.rosa, fontSize: 14, textAlign: 'center', marginVertical: 6 },
 });

@@ -1,5 +1,6 @@
 // Archivo: src/components/form/campos/DatePickerField.js
 import { createElement, useState } from 'react';
+import { ORIENTACIONES_MODAL } from '../../../theme/cortina';
 import { View, Platform, TouchableOpacity, Text, StyleSheet, Modal, Pressable } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SelectField } from './SelectField';
@@ -41,7 +42,8 @@ export function DatePickerField(props) {
 
 function FechaNativa({ onDateChange, initialValue }) {
   const fechaInicial = parsearISO(initialValue);
-  const [date, setDate] = useState(fechaInicial || new Date(2008, 0, 1));
+  // Sin fecha guardada arranca en hoy: no se sugiere una edad (pedido de edad neutral, ver EDAD_MINIMA)
+  const [date, setDate] = useState(fechaInicial || new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [birthdayLabel, setBirthdayLabel] = useState(
     fechaInicial
@@ -58,28 +60,16 @@ function FechaNativa({ onDateChange, initialValue }) {
     onDateChange(`${anio}-${mes}-${dia}`);
   };
 
-  const onChangeDate = (event, selectedDate) => {
-    // Android: el diálogo cierra automáticamente, manejamos setShowDatePicker aquí
-    if (Platform.OS === 'android') {
-      // event.type suele ser 'set' o 'dismissed'
-      if (event?.type === 'dismissed') {
-        setShowDatePicker(false);
-        return;
-      }
-      if (selectedDate) {
-        setDate(selectedDate);
-        confirmarFecha(selectedDate);
-      }
-      setShowDatePicker(false);
-      return;
-    }
-
-    // iOS: el picker tipo spinner emite cambios continuos. Solo actualizamos la fecha
-    // localmente y esperamos a que el usuario confirme (botón "Aceptar").
-    if (selectedDate) {
-      setDate(selectedDate);
-    }
+  // Android: el diálogo del sistema se cierra solo al elegir (cancelar llega por onDismiss)
+  const elegirEnAndroid = (event, selectedDate) => {
+    setShowDatePicker(false);
+    setDate(selectedDate);
+    confirmarFecha(selectedDate);
   };
+
+  // iOS: el picker tipo spinner emite cambios continuos. Solo actualizamos la fecha
+  // localmente y esperamos a que el usuario confirme (botón "Aceptar").
+  const elegirEnIOS = (event, selectedDate) => setDate(selectedDate);
 
   return (
     <View style={{ width: '100%' }}>
@@ -91,7 +81,7 @@ function FechaNativa({ onDateChange, initialValue }) {
       />
       {/* Android: el diálogo del sistema */}
       {showDatePicker && Platform.OS !== 'ios' && (
-        <DateTimePicker value={date} mode="date" display="default" maximumDate={new Date()} onChange={onChangeDate} />
+        <DateTimePicker value={date} mode="date" display="default" maximumDate={new Date()} onValueChange={elegirEnAndroid} onDismiss={() => setShowDatePicker(false)} />
       )}
       {/* iOS: la ruedita va en una tarjeta blanca encima del formulario. Dentro del formulario se veía
           transparente (sobre el fondo de la app, con letras oscuras que casi no se leían) */}
@@ -101,7 +91,7 @@ function FechaNativa({ onDateChange, initialValue }) {
           transparent
           animationType="fade"
           onRequestClose={() => setShowDatePicker(false)}
-          supportedOrientations={['landscape', 'landscape-left', 'landscape-right', 'portrait']}
+          supportedOrientations={ORIENTACIONES_MODAL}
         >
           <View style={styles.iosFondo}>
             <Pressable style={StyleSheet.absoluteFill} onPress={() => setShowDatePicker(false)} accessibilityLabel="Cancelar" />
@@ -112,7 +102,7 @@ function FechaNativa({ onDateChange, initialValue }) {
                 mode="date"
                 display="spinner"
                 maximumDate={new Date()}
-                onChange={onChangeDate}
+                onValueChange={elegirEnIOS}
                 themeVariant="light"
                 textColor="#222"
                 locale="es-AR"

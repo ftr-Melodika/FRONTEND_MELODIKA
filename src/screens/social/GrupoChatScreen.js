@@ -3,197 +3,72 @@
 // A la derecha, dos pestañas: los miembros y el ranking del grupo.
 // Solo se llega a los grupos propios: si te sacan con el chat abierto, se avisa y se vuelve a la lista.
 import { useCallback, useContext, useState } from 'react';
-import { View, Text, FlatList, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useAlturaTeclado } from '../../hooks/ui/useAlturaTeclado';
-import { useFocusEffect } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
+import { EstadoError } from '../../components/ui/EstadoError';
 import { LoadingModal } from '../../components/ui/LoadingModal';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
-import { EstadoError } from '../../components/avisos/EstadoError';
 import { permisosEnGrupo } from '../../utils/social/grupos';
-import { MensajeChat } from '../../components/grupos/MensajeChat';
+import { CajaMensaje } from '../../components/grupos/CajaMensaje';
+import { ListaMensajes } from '../../components/grupos/ListaMensajes';
 import { PanelGrupo } from '../../components/grupos/PanelGrupo';
-import { RedactorMensaje } from '../../components/grupos/RedactorMensaje';
 import { AdministrarGrupoModal } from '../../components/grupos/administrar/AdministrarGrupoModal';
 import { DenunciarBloquearModal } from '../../components/moderacion/DenunciarBloquearModal';
 import { AuthContext } from '../../context/AuthContext';
 import { useServicioGrupos } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
-import { TEXTO_DATOS_DESACTUALIZADOS } from '../../hooks/useConsultas';
-import { esExpulsion } from '../../utils/social/mensajesChat';
-import { invalidar } from '../../api/queryClient';
-import { useGrupoAlDia } from '../../hooks/social/useGrupoAlDia';
-import { useMensajesGrupo } from '../../hooks/social/useMensajesGrupo';
-import { useRankingDeGrupo } from '../../hooks/social/useRankingDeGrupo';
+import { useChatGrupo } from '../../hooks/social/useChatGrupo';
+import { useAccion } from '../../hooks/ui/useAccion';
+import { useRankingDelChat, useAccionesRanking } from '../../hooks/social/useRankingDelChat';
+import { COLORES } from '../../theme/colores';
 
 export function GrupoChatScreen({ route, navigation }) {
   const gruposService = useServicioGrupos();
-  const insets = useSafeAreaInsets();
+  const margenes = useMargenesSeguros();
   const alturaTeclado = useAlturaTeclado();
   const { perfil } = useContext(AuthContext);
   const miId = perfil?.id;
   const { mostrarToast } = useAvisos();
   const { grupoId, nombre: nombreInicial } = route.params;
 
-  const [grupo, setGrupo] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [intento, setIntento] = useState(0); // Sube con "Reintentar" para volver a abrir el grupo
-  const [errorEnvio, setErrorEnvio] = useState(null);
-  const [texto, setTexto] = useState('');
-  const [enviando, setEnviando] = useState(false);
-  const [expulsado, setExpulsado] = useState(false);
-  const [saliendo, setSaliendo] = useState(false);
   // null: cerrada. 'inicio' o 'agregar' (directo al selector de amigos)
   const [administrando, setAdministrando] = useState(null);
-  const [confirmandoSalida, setConfirmandoSalida] = useState(false);
   // Denunciar o bloquear: { perfil, mensaje } (mensaje es null si se abrió desde un miembro)
   const [moderando, setModerando] = useState(null);
+  const [confirmandoSalida, setConfirmandoSalida] = useState(false);
 
-  const {
-    ranking, rankingFallo, cargandoRanking, accionRanking, cargarRanking, invitar, aceptar: aceptarRanking,
-  } = useRankingDeGrupo({ miId, grupoId, onError: setErrorEnvio });
-
-  // La lista de grupos guardada todavía lo incluye: se vuelve a pedir
-  const marcarExpulsado = useCallback(() => {
-    setExpulsado(true);
-    setAdministrando(null);
-    setModerando(null);
-    invalidar('misGrupos');
-  }, []);
-
-  // Los mensajes nuevos se consultan recién con el grupo cargado, y nunca si ya no sos miembro
-  const consultando = !!grupo && !expulsado;
-  const {
-    mensajes, hayMasAnteriores, cargandoAnteriores, avisoConsulta,
-    pedirUltimos, reemplazar, quitarDe, traerNuevos, cargarAnteriores, enviarMensaje,
-  } = useMensajesGrupo({
-    miId,
-    grupoId,
-    activo: consultando,
-    onExpulsion: marcarExpulsado,
-    // Si alguien invitó al ranking mientras el chat está abierto, el ranking guardado quedó viejo:
-    // sin esto la invitación nueva diría "Este ranking ya no existe" y no se podría aceptar
-    onInvitacionRanking: cargarRanking,
+  const { ranking, errorRanking, recargarRanking } = useRankingDelChat(miId, grupoId);
+  const chat = useChatGrupo(miId, grupoId, { pausarDetalle: !!administrando, onInvitacionNueva: recargarRanking });
+  const { grupo, loading, error, expulsado, setErrorAccion } = chat;
+  const { accionRanking, invitarARanking, aceptarRanking } = useAccionesRanking(miId, grupoId, {
+    recargarRanking,
+    ponerseAlDia: chat.ponerseAlDia,
+    onError: setErrorAccion,
   });
+  // El error de salir se muestra donde los demás errores del chat
+  const { ocupado: saliendo, ejecutar } = useAccion(setErrorAccion);
 
-  // Cada vez que el chat vuelve a la vista se reemplaza todo por lo último del servidor
-  useFocusEffect(
-    useCallback(() => {
-      let cancelado = false;
-      (async () => {
-        setError(null);
-        try {
-          const detalle = await gruposService.obtener(miId, grupoId);
-          const pagina = await pedirUltimos();
-          if (cancelado) return;
-          setGrupo(detalle);
-          reemplazar(pagina);
-          cargarRanking();
-        } catch (e) {
-          if (cancelado) return;
-          if (esExpulsion(e)) marcarExpulsado();
-          else setError(e.message);
-        } finally {
-          if (!cancelado) setLoading(false);
-        }
-      })();
-      return () => { cancelado = true; };
-    }, [gruposService, miId, grupoId, pedirUltimos, reemplazar, cargarRanking, marcarExpulsado, intento])
+  // Estables: así no se redibujan los mensajes que no cambiaron
+  const abrirPerfil = useCallback((perfilId) => navigation.navigate('PerfilPublico', { perfilId }), [navigation]);
+  const moderarMensaje = useCallback((mensaje) => setModerando({ perfil: mensaje.remitente, mensaje }), []);
+  const nombreGrupo = grupo?.nombre || nombreInicial;
+  const verRanking = useCallback(
+    () => navigation.navigate('RankingGrupo', { grupoId, nombre: nombreGrupo }),
+    [navigation, grupoId, nombreGrupo],
   );
 
-  const reintentarAbrir = () => {
-    setLoading(true);
-    setIntento((n) => n + 1);
-  };
-
-  const refrescarGrupo = useGrupoAlDia({
-    activo: consultando,
-    pausado: !!administrando,
-    pedir: () => gruposService.obtener(miId, grupoId),
-    onDetalle: setGrupo,
-    // Un corte de conexión ya lo avisa la consulta de mensajes
-    onError: (e) => { if (esExpulsion(e)) marcarExpulsado(); },
-  });
-
-  // Después de bloquear o desbloquear, el chat y los miembros se piden de nuevo
-  const recargarChat = async () => {
-    try {
-      reemplazar(await pedirUltimos());
-      await refrescarGrupo();
-    } catch (e) {
-      setErrorEnvio(e.message);
-    }
-  };
-
-  const alBloquear = (perfilId) => {
-    quitarDe(perfilId);
-    recargarChat();
-  };
-
-  const verAnteriores = async () => {
-    try {
-      await cargarAnteriores();
-    } catch (e) {
-      setErrorEnvio(e.message);
-    }
-  };
-
-  const enviar = async () => {
-    const contenido = texto.trim();
-    if (!contenido || enviando) return;
-    setEnviando(true);
-    setErrorEnvio(null);
-    try {
-      await enviarMensaje(contenido);
-      setTexto('');
-    } catch (e) {
-      // El texto queda en la caja para poder reintentar sin volver a escribirlo
-      setErrorEnvio(e.message);
-      // Puede que un admin haya cerrado el chat para el resto
-      if (e.status === 403) refrescarGrupo();
-    } finally {
-      setEnviando(false);
-    }
-  };
-
-  const invitarARanking = () => invitar(traerNuevos);
-
-  const verRanking = () => navigation.navigate('RankingGrupo', { grupoId, nombre: grupo?.nombre || nombreInicial });
-
   const salir = async () => {
-    setSaliendo(true);
-    setErrorEnvio(null);
-    try {
+    const salio = await ejecutar(async () => {
       await gruposService.salir(miId, grupoId);
       mostrarToast('Saliste del grupo');
       navigation.goBack();
-    } catch (e) {
-      setErrorEnvio(e.message);
-      setSaliendo(false);
-      setConfirmandoSalida(false);
-    }
+    }, { quedaOcupado: true });
+    if (!salio) setConfirmandoSalida(false);
   };
-
-  // La lista está invertida para arrancar abajo de todo, como cualquier chat
-  const invertidos = [...mensajes].reverse();
-
-  const abrirPerfil = (perfilId) => navigation.navigate('PerfilPublico', { perfilId });
-
-  const renderMensaje = ({ item }) => (
-    <MensajeChat
-      mensaje={item}
-      ranking={ranking}
-      accionRanking={accionRanking}
-      onVerRanking={verRanking}
-      onAceptarRanking={aceptarRanking}
-      onAbrirPerfil={abrirPerfil}
-      onModerar={(mensaje) => setModerando({ perfil: mensaje.remitente, mensaje })}
-    />
-  );
 
   const volver = <Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />;
 
@@ -201,17 +76,16 @@ export function GrupoChatScreen({ route, navigation }) {
     <Background>
       {/* Con la app de borde a borde el teclado no achica la pantalla: se deja ese espacio abajo */}
       <View style={[styles.flex, { paddingBottom: alturaTeclado }]}>
-        <View style={[styles.container, { paddingLeft: Math.max(insets.left, 20), paddingRight: Math.max(insets.right, 20) }]}>
+        <View style={[styles.container, margenes]}>
           <ScreenHeader
-            title={grupo?.nombre || nombreInicial || 'Grupo'}
+            title={nombreGrupo || 'Grupo'}
             right={volver}
-            imagen={grupo ? <AvatarUsuario key={grupo.fotoUrl} nombre={grupo.nombre} foto={grupo.fotoUrl} tamano={40} /> : null}
+            imagen={grupo ? <AvatarUsuario nombre={grupo.nombre} foto={grupo.fotoUrl} tamano={40} /> : null}
           />
 
-          {/* Sin grupo cargado no hay chat que mostrar: el error va con "Reintentar". Con el grupo ya
-              abierto (falló al volver a la pantalla) se sigue viendo lo último que se cargó */}
-          {!!error && !grupo && !expulsado && <EstadoError mensaje={error} onReintentar={reintentarAbrir} reintentando={loading} />}
-          {!!error && !!grupo && !expulsado && <Text style={styles.aviso}>{TEXTO_DATOS_DESACTUALIZADOS}</Text>}
+          {!!error && !expulsado && (
+            <EstadoError mensaje={error} onReintentar={chat.reintentar} style={grupo ? styles.errorSobreChat : undefined} />
+          )}
 
           {expulsado && (
             <View style={styles.expulsado}>
@@ -222,54 +96,46 @@ export function GrupoChatScreen({ route, navigation }) {
 
           {!!grupo && !expulsado && (
             <View style={styles.fila}>
-              <View style={styles.columnaChat}>
-                {!!avisoConsulta && <Text style={styles.aviso}>{avisoConsulta}</Text>}
+              <View style={styles.flex}>
+                {!!chat.avisoConsulta && <Text style={styles.aviso}>{chat.avisoConsulta}</Text>}
 
-                <FlatList
-                  style={styles.flex}
-                  data={invertidos}
-                  inverted
-                  keyExtractor={(m) => String(m.id)}
-                  renderItem={renderMensaje}
-                  keyboardShouldPersistTaps="handled"
-                  contentContainerStyle={styles.mensajes}
-                  ListEmptyComponent={
-                    !loading ? <Text style={styles.vacio}>Todavía no hay mensajes. ¡Saludá al grupo!</Text> : null
-                  }
-                  ListFooterComponent={
-                    hayMasAnteriores ? (
-                      <Button title="Ver mensajes anteriores" variant="link" onPress={verAnteriores} disabled={cargandoAnteriores} style={styles.anteriores} />
-                    ) : null
-                  }
+                <ListaMensajes
+                  mensajes={chat.mensajes}
+                  cargando={loading}
+                  hayMasAnteriores={chat.hayMasAnteriores}
+                  cargandoAnteriores={chat.cargandoAnteriores}
+                  onCargarAnteriores={chat.cargarAnteriores}
+                  ranking={ranking}
+                  accionRanking={accionRanking}
+                  onVerRanking={verRanking}
+                  onAceptarRanking={aceptarRanking}
+                  onAbrirPerfil={abrirPerfil}
+                  onModerar={moderarMensaje}
                 />
 
-                {!!errorEnvio && <Text style={styles.error}>{errorEnvio}</Text>}
+                {!!chat.errorAccion && <Text style={styles.error}>{chat.errorAccion}</Text>}
 
-                {permisosEnGrupo(grupo).enviar ? (
-                  <RedactorMensaje texto={texto} onCambiarTexto={setTexto} onEnviar={enviar} enviando={enviando} />
-                ) : (
-                  <Text style={styles.soloAdmins}>En este grupo solo los admins pueden enviar mensajes.</Text>
-                )}
+                <CajaMensaje puedeEnviar={permisosEnGrupo(grupo).enviar} onEnviar={chat.enviar} />
               </View>
 
               <PanelGrupo
                 onAdministrar={() => setAdministrando('inicio')}
                 onAgregarAmigos={() => setAdministrando('agregar')}
+                onModerar={(miembro) => setModerando({ perfil: miembro, mensaje: null })}
                 grupo={grupo}
                 miId={miId}
                 ranking={ranking}
-                rankingFallo={rankingFallo}
-                cargandoRanking={cargandoRanking}
-                onReintentarRanking={cargarRanking}
+                errorRanking={errorRanking}
                 accionRanking={accionRanking}
                 confirmandoSalida={confirmandoSalida}
                 saliendo={saliendo}
                 onAbrirPerfil={abrirPerfil}
-                onModerar={(miembro) => setModerando({ perfil: miembro, mensaje: null })}
+                onReintentarRanking={recargarRanking}
                 onVerRanking={verRanking}
                 onAceptarRanking={aceptarRanking}
                 onInvitarRanking={invitarARanking}
                 onPedirSalir={() => setConfirmandoSalida(true)}
+                onCancelarSalir={() => setConfirmandoSalida(false)}
                 onConfirmarSalir={salir}
               />
             </View>
@@ -277,7 +143,7 @@ export function GrupoChatScreen({ route, navigation }) {
         </View>
       </View>
       <LoadingModal visible={loading} text="Abriendo el grupo..." />
-      {moderando ? (
+      {moderando && !expulsado ? (
         <DenunciarBloquearModal
           miId={miId}
           grupoId={grupoId}
@@ -285,12 +151,12 @@ export function GrupoChatScreen({ route, navigation }) {
           mensaje={moderando.mensaje}
           bloqueado={!!grupo?.miembros?.some((m) => m.id === moderando.perfil.id && m.bloqueado)}
           onCerrar={() => setModerando(null)}
-          onBloqueado={alBloquear}
-          onDesbloqueado={recargarChat}
+          onBloqueado={chat.alBloquear}
+          onDesbloqueado={chat.recargar}
         />
       ) : null}
-      {administrando && permisosEnGrupo(grupo).algo ? (
-        <AdministrarGrupoModal grupo={grupo} grupoId={grupoId} miId={miId} abrirAgregando={administrando === 'agregar'} onCambio={setGrupo} onCerrar={() => setAdministrando(null)} />
+      {administrando && !expulsado && permisosEnGrupo(grupo).algo ? (
+        <AdministrarGrupoModal grupo={grupo} grupoId={grupoId} miId={miId} abrirAgregando={administrando === 'agregar'} onCambio={chat.setGrupo} onCerrar={() => setAdministrando(null)} />
       ) : null}
     </Background>
   );
@@ -300,14 +166,10 @@ const styles = StyleSheet.create({
   expulsado: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   expulsadoTexto: { color: '#fff', fontSize: 16, textAlign: 'center' },
   botonExpulsado: { width: 240 },
-  soloAdmins: { color: 'rgba(255,255,255,0.75)', fontSize: 13, textAlign: 'center', paddingVertical: 12 },
   flex: { flex: 1 },
   container: { flex: 1, padding: 20 },
   fila: { flex: 1, flexDirection: 'row', gap: 14 },
-  columnaChat: { flex: 1 },
-  mensajes: { flexGrow: 1, paddingVertical: 6 },
-  anteriores: { alignSelf: 'center', marginVertical: 8 },
-  error: { color: '#ffb3bd', fontSize: 14, textAlign: 'center', marginVertical: 6 },
+  errorSobreChat: { paddingVertical: 0, marginBottom: 6 },
+  error: { color: COLORES.rosa, fontSize: 14, textAlign: 'center', marginVertical: 6 },
   aviso: { color: 'rgba(255,255,255,0.7)', fontSize: 12, textAlign: 'center', marginBottom: 4 },
-  vacio: { color: 'rgba(255,255,255,0.8)', fontSize: 15, textAlign: 'center', marginTop: 20 },
 });

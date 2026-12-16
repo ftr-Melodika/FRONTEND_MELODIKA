@@ -11,6 +11,8 @@ export function AccordotionItem({ title, icon, children, open: isOpen, onToggle:
         style={[styles.container, isOpen && styles.openContainer]}
         onPress={() => setIsOpen(!isOpen)}
         activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: !!isOpen }}
       >
         <View style={styles.leftContent}>
           <Icono nombre={icon} tamano={22} style={styles.icon} />

@@ -9,6 +9,7 @@ import { amistadesService } from '../services/social/amistadesService';
 import { gruposService } from '../services/social/gruposService';
 import { rankingsService } from '../services/social/rankingsService';
 import { cancionesService } from '../services/aprender/cancionesService';
+import { queryClient } from '../api/queryClient';
 
 // Al volver a una pantalla (el navigator no la desmonta) se actualiza solo si los datos ya vencieron
 export function useActualizarAlEnfocar({ refetch, isStale }) {
@@ -47,13 +48,12 @@ export const useSolicitudes = (perfilId) =>
     enabled: !!perfilId,
   });
 
-// La campanita: solo el número de solicitudes recibidas (sin la lista ni las fotos), cada `intervalo` ms
-// mientras la pantalla está visible. La clave empieza con 'solicitudes': al invalidar las solicitudes
-// (aceptar, rechazar, bloquear…) el número también se actualiza.
-export const useConteoSolicitudes = (perfilId, { intervalo = false } = {}) =>
+// La campanita: solo el número de solicitudes recibidas, cada `intervalo` ms mientras la pantalla está
+// visible. La clave empieza con 'solicitudes': al invalidar las solicitudes el número también se actualiza.
+export const useCantidadSolicitudes = (perfilId, { intervalo = false } = {}) =>
   useQuery({
     queryKey: ['solicitudes', perfilId, 'conteo'],
-    queryFn: () => amistadesService.obtenerConteoSolicitudes(perfilId),
+    queryFn: () => amistadesService.contarSolicitudes(perfilId),
     enabled: !!perfilId,
     refetchInterval: intervalo || false,
   });
@@ -64,6 +64,41 @@ export const useAmigos = (perfilId) =>
     queryFn: () => amistadesService.obtenerAmigos(perfilId),
     enabled: !!perfilId,
   });
+
+// Estas tres muestran cosas que puede cambiar otra persona: vencen enseguida, así se piden de nuevo cada
+// vez que se entra (mientras tanto se ve lo último). Traen fotos: quedan solo en memoria.
+export const usePerfilSocial = (perfilId, otroId) =>
+  useQuery({
+    queryKey: ['perfilSocial', perfilId, otroId],
+    queryFn: () => amistadesService.obtenerPerfil(perfilId, otroId),
+    enabled: !!perfilId && !!otroId,
+    staleTime: 0,
+  });
+
+// Quién invita con ese link: { perfil, relacion }
+export const useInvitacionRecibida = (perfilId, token) =>
+  useQuery({
+    queryKey: ['invitacionRecibida', perfilId, token],
+    queryFn: () => amistadesService.resolverInvitacion(perfilId, token),
+    enabled: !!perfilId && !!token,
+    staleTime: 0,
+  });
+
+// Mi link de invitación: { token, url }
+export const useMiInvitacion = (perfilId) =>
+  useQuery({
+    queryKey: ['miInvitacion', perfilId],
+    queryFn: () => amistadesService.obtenerInvitacion(perfilId),
+    enabled: !!perfilId,
+    staleTime: 0,
+  });
+
+// Al generar un link nuevo: reemplaza al guardado sin que una lectura en curso lo pise
+export async function guardarMiInvitacion(perfilId, invitacion) {
+  const queryKey = ['miInvitacion', perfilId];
+  await queryClient.cancelQueries({ queryKey });
+  queryClient.setQueryData(queryKey, invitacion);
+}
 
 export const useMisGrupos = (perfilId, texto = '') =>
   useQuery({
@@ -121,8 +156,7 @@ export const useEstrellasCanciones = (perfilId) =>
     enabled: !!perfilId,
   });
 
-// El mensaje de error de una consulta (ya traducido por utils/errorUtils.js), solo si no hay nada para
-// mostrar. Con datos guardados se siguen viendo esos: para avisarlo, ver datosDesactualizados.
+// El mensaje de error de una consulta, solo si no hay nada para mostrar (con datos viejos no se molesta)
 export const mensajeError = (consulta) => (consulta.isError && consulta.data === undefined ? consulta.error.message : null);
 
 // true si falló la última actualización pero quedan datos viejos en pantalla

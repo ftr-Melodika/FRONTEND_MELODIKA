@@ -1,12 +1,10 @@
 // Archivo: src/services/aprender/leccionesService.js
 import axiosClient from '../../api/axiosClient';
 import { ENDPOINTS } from '../../config/api';
-import { crearErrorApp } from '../../utils/errorUtils';
+import { pedir, modificar } from '../../api/pedir';
 import { invalidar } from '../../api/queryClient';
-
-// El backend lo manda (400) al completar de nuevo una lección ya registrada
-const CODIGO_LECCION_YA_COMPLETADA = 'LECCION_YA_COMPLETADA';
-
+import { esLeccionYaCompletada } from '../../utils/codigosError';
+import { cursoPendiente } from '../../utils/leccion/cursos';
 
 // Las instrucciones pueden venir como array, como JSON en texto o como texto separado por saltos de línea
 function parsearInstrucciones(valor) {
@@ -63,22 +61,21 @@ function mapearLeccion(ejercicio) {
     trasteObjetivo: ejercicio.trasteObjetivo ?? null,
     practica: parsearPractica(ejercicio.practica),
     omitida: !!ejercicio.omitida,
-    notaEsperada: ejercicio.notaEsperada ?? null,
     dotLeft: ejercicio.dotLeft || null,
     dotBottom: ejercicio.dotBottom || null,
     estado: ejercicio.completado ? 'completada' : ejercicio.desbloqueado ? 'disponible' : 'bloqueada',
   };
 }
 
+// Lo que cambia al completar o saltear: el progreso, el XP y los rankings
+const CLAVES_PROGRESO = ['mapa', 'resumen', 'rankings', 'rankingGrupo'];
+
 export const leccionesService = {
-  obtenerCursos: async (perfilId) => {
-    const response = await axiosClient.get(ENDPOINTS.cursos(perfilId));
-    return response.data?.data?.cursos || [];
-  },
+  obtenerCursos: async (perfilId) =>
+    (await pedir(() => axiosClient.get(ENDPOINTS.cursos(perfilId))))?.cursos || [],
 
   obtenerDetalleCurso: async (perfilId, cursoId) => {
-    const response = await axiosClient.get(ENDPOINTS.cursoDetalle(perfilId, cursoId));
-    const curso = response.data?.data;
+    const curso = await pedir(() => axiosClient.get(ENDPOINTS.cursoDetalle(perfilId, cursoId)));
     return {
       ...curso,
       lecciones: (curso?.lecciones || []).map(mapearLeccion),
@@ -87,46 +84,35 @@ export const leccionesService = {
 
   // Lo que necesita el Home. Sin curso elegido solo trae la lista de cursos (es lo único que se ve);
   // con curso elegido trae también sus ejercicios, pidiendo las dos cosas a la vez.
+  // Si no hay cursos, la lista llega vacía y la pantalla lo explica (nunca un curso inventado)
   obtenerMapa: async (perfilId, cursoIdElegido) => {
-    try {
-      if (!cursoIdElegido) {
-        // Si no hay cursos, la lista llega vacía y la pantalla lo explica (nunca un curso inventado)
-        const cursos = await leccionesService.obtenerCursos(perfilId);
-        return { cursos, curso: null, lecciones: [] };
-      }
-
-      const [cursos, detalle] = await Promise.all([
-        leccionesService.obtenerCursos(perfilId),
-        leccionesService.obtenerDetalleCurso(perfilId, cursoIdElegido),
-      ]);
-      const cursoActual = cursos.find((c) => c.id === cursoIdElegido) || {};
-      return { cursos, curso: { ...cursoActual, ...detalle }, lecciones: detalle.lecciones };
-    } catch (error) {
-      throw crearErrorApp(error);
+    if (!cursoIdElegido) {
+      const cursos = await leccionesService.obtenerCursos(perfilId);
+      return { cursos, curso: null, lecciones: [] };
     }
+
+    const [cursos, detalle] = await Promise.all([
+      leccionesService.obtenerCursos(perfilId),
+      leccionesService.obtenerDetalleCurso(perfilId, cursoIdElegido),
+    ]);
+    const cursoActual = cursos.find((c) => c.id === cursoIdElegido) || {};
+    return { cursos, curso: { ...cursoActual, ...detalle }, lecciones: detalle.lecciones };
   },
 
   // Resumen de progreso de todos los cursos (para la pantalla de Progreso y Logros).
   // Usa el endpoint /progreso del backend; si no existe (backend viejo) lo arma a mano.
   obtenerResumen: async (perfilId) => {
     try {
-      const response = await axiosClient.get(ENDPOINTS.progreso(perfilId));
-      const data = response.data?.data;
+      const data = await pedir(() => axiosClient.get(ENDPOINTS.progreso(perfilId)));
       if (data) return data;
     } catch (error) {
-      if (error.response?.status !== 404) throw crearErrorApp(error);
+      if (error.status !== 404) throw error;
     }
 
-    let cursos;
-    let detalles;
-    try {
-      cursos = await leccionesService.obtenerCursos(perfilId);
-      detalles = await Promise.all(
-        cursos.map((c) => leccionesService.obtenerDetalleCurso(perfilId, c.id)) // Si uno falla, falla todo: mejor un error con "Reintentar" que un 0% falso
-      );
-    } catch (error) {
-      throw crearErrorApp(error);
-    }
+    const cursos = await leccionesService.obtenerCursos(perfilId);
+    const detalles = await Promise.all(
+      cursos.map((c) => leccionesService.obtenerDetalleCurso(perfilId, c.id)) // Si uno falla, falla todo: mejor un error con "Reintentar" que un 0% falso
+    );
     const resumenCursos = detalles.map((d, i) => {
       const completadas = d.lecciones.filter((l) => l.estado === 'completada').length;
       const total = d.lecciones.length;
@@ -145,7 +131,7 @@ export const leccionesService = {
       cursosCompletados: cursos.filter((c) => c.completado).length,
       totalLecciones: resumenCursos.reduce((acc, c) => acc + c.totalLecciones, 0),
       leccionesCompletadas: resumenCursos.reduce((acc, c) => acc + c.leccionesCompletadas, 0),
-      cursoActual: resumenCursos.find((c) => c.desbloqueado && !c.completado) || resumenCursos[resumenCursos.length - 1] || null,
+      cursoActual: cursoPendiente(resumenCursos) || resumenCursos[resumenCursos.length - 1] || null,
     };
   },
 
@@ -153,17 +139,33 @@ export const leccionesService = {
   completarLeccion: async (perfilId, cursoId, leccionId, { omitida = false } = {}) => {
     try {
       const cuerpo = omitida ? { omitida: true } : undefined;
-      const response = await axiosClient.post(ENDPOINTS.completarLeccion(perfilId, cursoId, leccionId), cuerpo);
-      // El progreso, el XP y los rankings cambiaron: lo que está en la caché ya no vale
-      invalidar('mapa', 'resumen', 'rankings', 'rankingGrupo');
-      return { ...response.data?.data, yaCompletada: false };
+      // El progreso, el XP y los rankings cambian: lo que está en la caché deja de valer
+      const datos = await modificar(
+        () => axiosClient.post(ENDPOINTS.completarLeccion(perfilId, cursoId, leccionId), cuerpo),
+        ...CLAVES_PROGRESO,
+      );
+      return { ...datos, yaCompletada: false };
     } catch (error) {
-      const errorApp = crearErrorApp(error);
       // Repetir una lección ya hecha no es un error para el usuario: simplemente no suma XP
-      if (errorApp.codigo === CODIGO_LECCION_YA_COMPLETADA) {
+      if (esLeccionYaCompletada(error)) {
         return { xpGanada: 0, xpTotal: null, yaCompletada: true };
       }
-      throw errorApp;
+      throw error;
+    }
+  },
+
+  // Saltea varias en orden (sin XP) y vence la caché una sola vez al final, también si alguna falla
+  saltearLecciones: async (perfilId, cursoId, leccionIds) => {
+    try {
+      for (const leccionId of leccionIds) {
+        try {
+          await pedir(() => axiosClient.post(ENDPOINTS.completarLeccion(perfilId, cursoId, leccionId), { omitida: true }));
+        } catch (error) {
+          if (!esLeccionYaCompletada(error)) throw error;
+        }
+      }
+    } finally {
+      invalidar(...CLAVES_PROGRESO);
     }
   },
 };

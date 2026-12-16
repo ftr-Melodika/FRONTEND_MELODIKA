@@ -6,6 +6,8 @@ import { queryClient } from '../api/queryClient';
 import { useServicioCanciones } from './useServicios';
 import { useAvisos } from './useAvisos';
 
+const NO_SE_GUARDO = 'No pudimos guardar tu favorita. Probá de nuevo.';
+
 export function useAlternarFavorita(perfilId) {
   const cancionesService = useServicioCanciones();
   const { mostrarToast } = useAvisos();
@@ -15,6 +17,20 @@ export function useAlternarFavorita(perfilId) {
     if (guardando.current.has(cancion.id)) return;
     guardando.current.add(cancion.id);
     const clave = ['cancionesFavoritas', perfilId];
+    // Si las favoritas todavía no cargaron, el corazón se veía vacío: se quiso marcar, nunca quitar
+    if (queryClient.getQueryData(clave) === undefined) {
+      try {
+        const favoritas = await queryClient.fetchQuery({ queryKey: clave, queryFn: () => cancionesService.favoritas(perfilId) });
+        if (favoritas.includes(cancion.id)) {
+          guardando.current.delete(cancion.id);
+          return;
+        }
+      } catch {
+        guardando.current.delete(cancion.id);
+        mostrarToast(NO_SE_GUARDO, 'error');
+        return;
+      }
+    }
     await queryClient.cancelQueries({ queryKey: clave }); // Que una lectura vieja no pise el cambio
     const actuales = () => queryClient.getQueryData(clave) ?? [];
     const eraFavorita = actuales().includes(cancion.id);
@@ -28,7 +44,7 @@ export function useAlternarFavorita(perfilId) {
       await (eraFavorita ? cancionesService.quitarFavorita : cancionesService.marcarFavorita)(perfilId, cancion.id);
     } catch {
       poner(eraFavorita);
-      mostrarToast('No pudimos guardar tu favorita. Probá de nuevo.', 'error');
+      mostrarToast(NO_SE_GUARDO, 'error');
     } finally {
       guardando.current.delete(cancion.id);
     }

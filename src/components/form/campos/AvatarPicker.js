@@ -9,11 +9,12 @@ import { Image } from 'expo-image'; // Igual que el resto de los avatares: decod
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useAvisos } from '../../../hooks/useAvisos';
+import { COLORES } from '../../../theme/colores';
 
 const TAMANO_FINAL = 256;
 const TEXTO_PERMISO = 'Necesitamos acceso a tus fotos para elegir la imagen de perfil.';
 
-export function AvatarPicker({ value, onChange, nombre, permitirQuitar = true, textoPermiso = TEXTO_PERMISO }) {
+export function AvatarPicker({ value, onChange, nombre, textoPermiso = TEXTO_PERMISO }) {
   const [procesando, setProcesando] = useState(false);
   const { mostrarAlerta } = useAvisos();
   const inicial = nombre ? nombre.trim().charAt(0).toUpperCase() : null;
@@ -76,7 +77,7 @@ export function AvatarPicker({ value, onChange, nombre, permitirQuitar = true, t
         <TouchableOpacity onPress={elegirFoto} disabled={procesando}>
           <Text style={styles.link}>{value ? 'Cambiar foto' : 'Elegir foto (opcional)'}</Text>
         </TouchableOpacity>
-        {permitirQuitar && !!value && (
+        {!!value && (
           <TouchableOpacity onPress={() => onChange('')} disabled={procesando}>
             <Text style={[styles.link, styles.quitar]}>Quitar</Text>
           </TouchableOpacity>
@@ -88,7 +89,7 @@ export function AvatarPicker({ value, onChange, nombre, permitirQuitar = true, t
 
 const styles = StyleSheet.create({
   container: { alignItems: 'center', marginBottom: 14 },
-  circulo: { width: 90, height: 90, borderRadius: 45, backgroundColor: '#b28cff', borderWidth: 3, borderColor: '#fff', justifyContent: 'center', alignItems: 'center' },
+  circulo: { width: 90, height: 90, borderRadius: 45, backgroundColor: COLORES.lila, borderWidth: 3, borderColor: '#fff', justifyContent: 'center', alignItems: 'center' },
   imagen: { width: '100%', height: '100%', borderRadius: 45 },
   inicial: { color: '#fff', fontSize: 38, fontWeight: 'bold' },
   camara: { position: 'absolute', right: -4, bottom: -4, width: 32, height: 32, borderRadius: 16, backgroundColor: '#3E3876', borderWidth: 2, borderColor: '#fff', justifyContent: 'center', alignItems: 'center' },

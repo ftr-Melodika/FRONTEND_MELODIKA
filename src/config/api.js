@@ -1,17 +1,21 @@
 // Reemplazar por la URL del backend de cada uno (SIEMPRE terminando en /api)
 //const SERVER_URL = 'http://192.168.0.232:3000/api'; // IP gasti
-//const SERVER_URL = 'https://corroding-confused-polka.ngrok-free.dev/api'; // ngrok gasti
-const SERVER_URL = 'http://192.168.1.23:3000/api'; // IP Fede (solo en la rama de prueba: no pasar a main)
+const SERVER_URL = 'https://corroding-confused-polka.ngrok-free.dev/api'; // ngrok gasti
 //const SERVER_URL = 'https://compile-upturned-greedily.ngrok-free.dev/api'; // Ngrok Juanma
 //const SERVER_URL = 'https://national-retake-exquisite.ngrok-free.dev/api'; // IP IVO
 
 export const BASE_URL = `${SERVER_URL}`;
+
+// Página de términos y condiciones en la web
+export const URL_TERMINOS = 'https://melodika.app/terminos';
 
 // Dirección pública del proyecto de Supabase (no es un secreto): de acá sale la pantalla de Google
 export const SUPABASE_URL = 'https://vfjyxlggrwqwavokuqfe.supabase.co';
 
 export const ENDPOINTS = {
   // Cuentas
+  // Página de Google (la sirve Supabase, no el backend): vuelve a la app en `redirectTo`
+  autorizarGoogle: (redirectTo) => `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`,
   login: `${BASE_URL}/cuentas/login`,
   cuentaActual: `${BASE_URL}/cuentas/yo`,
   refresh: `${BASE_URL}/cuentas/refresh`,

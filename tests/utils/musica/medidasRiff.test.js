@@ -22,8 +22,8 @@ test('medidasDelMastil: las notas tienen un máximo y un mínimo', () => {
   assert.strictEqual(medidasDelMastil(50).tamanoNota, 26);
 });
 
-test('medidasDelMastil: la 6ta cuerda queda arriba y la 1ra abajo, cada una en el centro de su fila', () => {
+test('medidasDelMastil: la 1ra cuerda queda arriba y la 6ta abajo, cada una en el centro de su fila', () => {
   const m = medidasDelMastil(180);
-  assert.strictEqual(m.centroCuerda(6), 15);
-  assert.strictEqual(m.centroCuerda(1), 165);
+  assert.strictEqual(m.centroCuerda(1), 15);
+  assert.strictEqual(m.centroCuerda(6), 165);
 });

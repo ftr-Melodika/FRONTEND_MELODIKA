@@ -2,8 +2,8 @@
 // ¿El perfil activo tiene el modo zurdo? Con el modo zurdo la app se ve como en un espejo, para
 // que coincida con la guitarra de un zurdo: los mástiles y acordes tienen las cuerdas al aire a la
 // derecha y los trastes crecen hacia la izquierda, en los riffs y canciones las notas avanzan
-// hacia la derecha, y los videos y dibujos se ven espejados. El orden de las cuerdas (6ta arriba)
-// no cambia: un zurdo también ve la 6ta arriba al mirar su guitarra.
+// hacia la derecha, y los videos y dibujos se ven espejados. El orden de las cuerdas (1ra arriba)
+// no cambia: un zurdo también ve la 1ra arriba al mirar su guitarra.
 import { useContext } from 'react';
 import { StyleSheet } from 'react-native';
 import { AuthContext } from '../context/AuthContext';

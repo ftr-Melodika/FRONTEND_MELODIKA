@@ -69,8 +69,6 @@ export function cuerdasDeAfinacion(id) {
   });
 }
 
-export const CUERDAS_AFINADOR = cuerdasDeAfinacion('estandar');
-
 const centsEntre = (frecuencia, referencia) => 1200 * Math.log2(frecuencia / referencia);
 
 function mediana(valores) {
@@ -212,23 +210,6 @@ export function detectarCercaDe(muestras, sampleRate, objetivo) {
   return (sampleRate * PERIODOS_ENFOQUE) / afinarMinimo(diferencias, lejos);
 }
 
-// Compara con la cuerda elegida o, sin elegir, con la más cercana.
-// Devuelve { cuerda, nota, frecuenciaObjetivo, cents, estado }; estado: 'afinada' | 'baja' | 'alta'.
-export function compararConCuerda(frecuencia, cuerdaElegida = null) {
-  const distancia = (c) => Math.abs(centsEntre(frecuencia, c.frecuencia));
-  const objetivo = CUERDAS_AFINADOR.find((c) => c.cuerda === cuerdaElegida)
-    ?? CUERDAS_AFINADOR.reduce((a, b) => (distancia(b) < distancia(a) ? b : a));
-
-  // Con una cuerda elegida se ignora la octava: el micrófono a veces capta el armónico, no la nota grave
-  const crudos = centsEntre(frecuencia, objetivo.frecuencia);
-  const cents = cuerdaElegida === null ? crudos : crudos - 1200 * Math.round(crudos / 1200);
-
-  let estado = 'afinada';
-  if (cents < -CENTS_AFINADA) estado = 'baja';
-  else if (cents > CENTS_AFINADA) estado = 'alta';
-  return { cuerda: objetivo.cuerda, nota: objetivo.nota, frecuenciaObjetivo: objetivo.frecuencia, cents: Math.round(cents), estado };
-}
-
 // Filtro de segundo orden (biquad, Butterworth). Guarda su estado para filtrar el audio de corrido,
 // a medida que llega, sin cortes entre un buffer y el siguiente.
 // tipo: 'agudos' (los saca), 'graves' (los saca) o 'banda' (deja pasar solo alrededor de `frecuencia`; más angosto con más `q`).
@@ -273,6 +254,9 @@ function desenrollar(anillo, posicion) {
 // agregarBuffer devuelve null si todavía no toca analizar, o { frecuencia }, con frecuencia null si no suena nada claro.
 // apuntar(frecuencia) avisa qué nota se está afinando (null: ninguna): se la busca aunque suenen otras cuerdas,
 // y lo que se detecte se informa en la octava de esa nota.
+// La lectura redondeada a lo que se muestra (0,1 Hz): si no cambia, el afinador no se redibuja
+export const redondearFrecuencia = (frecuencia) => (frecuencia ? Math.round(frecuencia * 10) / 10 : null);
+
 export function crearAfinador() {
   let anillo = null;
   let factor = 1;

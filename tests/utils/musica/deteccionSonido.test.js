@@ -7,7 +7,6 @@ import {
   compararNota,
   crearDetector, crearMedidorRuido,
   crearVerificador,
-  encontrarFundamentales,
   analizarPicos,
   midiAFrecuencia,
   midiDePosicion,
@@ -76,7 +75,7 @@ function reducirBloque(buffer, factor) {
 for (const [sr, factor] of [[48000, 4], [44100, 3]]) {
   const fundamentalesDe = (midisSonando, opciones) => {
     const potencias = calcularPotencias(reducirBloque(sintetizar(midisSonando, sr, 4096 * factor, opciones), factor));
-    return encontrarFundamentales(potencias, sr / factor / 4096);
+    return analizarPicos(potencias, sr / factor / 4096).fundamentales;
   };
   // Como en la app: también se le pasan los picos descartados como armónicos
   const compararEn = (midisSonando, midisEsperados, opciones) => {
@@ -282,7 +281,7 @@ for (const [sr, factor] of [[48000, 4], [44100, 3]]) {
 }
 
 test('sin sonido no hay notas', () => {
-  assert.deepStrictEqual(encontrarFundamentales(calcularPotencias(new Float32Array(4096)), 12000 / 4096), []);
+  assert.deepStrictEqual(analizarPicos(calcularPotencias(new Float32Array(4096)), 12000 / 4096).fundamentales, []);
   assert.strictEqual(compararNota([], 45).correcta, false);
 });
 
@@ -656,7 +655,7 @@ test('los armónicos altos de una cuerda grave no aparecen como otras notas', ()
   };
   const f0 = midiAFrecuencia(40);
   [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach((k) => pico(f0 * k, 1 / k));
-  const notas = encontrarFundamentales(potencias, hzPorBin).map((f) => nombreDeMidi(f.midi));
+  const notas = analizarPicos(potencias, hzPorBin).fundamentales.map((f) => nombreDeMidi(f.midi));
   assert.deepStrictEqual(notas, ['Mi']);
 });
 
@@ -671,7 +670,7 @@ test('una nota aguda fuerte no se descarta como armónico de un zumbido grave', 
   };
   pico(midiAFrecuencia(40), 0.05);
   pico(midiAFrecuencia(76), 1); // Mi5: 8 veces el Mi2, pero mucho más fuerte
-  const midis = encontrarFundamentales(potencias, hzPorBin).map((f) => Math.round(f.midi));
+  const midis = analizarPicos(potencias, hzPorBin).fundamentales.map((f) => Math.round(f.midi));
   assert.ok(midis.includes(76), `se perdió la nota aguda: ${midis}`);
 });
 

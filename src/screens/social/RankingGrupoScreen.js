@@ -3,19 +3,20 @@
 import { Icono, TextoConIcono, COLORES_ICONO } from '../../components/icono/Icono';
 import { useContext, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, useWindowDimensions } from 'react-native';
-import { Image } from 'expo-image';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
-import { ListaSkeleton } from '../../components/ui/Skeleton';
+import { EstadoLista } from '../../components/ui/EstadoLista';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
 import { Button } from '../../components/ui/Button';
+import { BotonConfirmar } from '../../components/ui/BotonConfirmar';
 import { EditarRankingModal } from '../../components/ranking/EditarRankingModal';
-import { EstadoError } from '../../components/avisos/EstadoError';
-import { EstadoVacio } from '../../components/avisos/EstadoVacio';
 import { AuthContext } from '../../context/AuthContext';
 import { useRankingGrupo, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { useServicioRankings } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
+import { useAccion } from '../../hooks/ui/useAccion';
+import { COLORES } from '../../theme/colores';
 
 // Con menos ancho que esto, los botones no dejan lugar para el título: van en una fila debajo
 const ANCHO_MINIMO_UNA_FILA = 820;
@@ -30,8 +31,8 @@ export function RankingGrupoScreen({ route, navigation }) {
   const rankingsService = useServicioRankings();
   const { grupoId, nombre: nombreGrupo } = route.params;
   const margenes = useMargenesSeguros();
-  const enDosFilas = useWindowDimensions().width < ANCHO_MINIMO_UNA_FILA;
   const { perfil } = useContext(AuthContext);
+  const enDosFilas = useWindowDimensions().width < ANCHO_MINIMO_UNA_FILA;
   const { mostrarToast } = useAvisos();
   // Con caché: si ya se vio, aparece al instante y se actualiza en segundo plano
   const consulta = useRankingGrupo(perfil?.id, grupoId);
@@ -45,8 +46,7 @@ export function RankingGrupoScreen({ route, navigation }) {
 
   // Salir pide un segundo toque para confirmar, como "Salir del grupo" en el chat
   const [confirmandoSalida, setConfirmandoSalida] = useState(false);
-  const [saliendo, setSaliendo] = useState(false);
-  const [errorSalida, setErrorSalida] = useState(null);
+  const { ocupado: saliendo, error: errorSalida, ejecutar } = useAccion();
 
   const [editando, setEditando] = useState(false);
   const esCreador = !!consulta.data?.esCreador;
@@ -55,46 +55,49 @@ export function RankingGrupoScreen({ route, navigation }) {
   const titulo = consulta.data?.nombre || nombreGrupo;
 
   const salir = async () => {
-    setSaliendo(true);
-    setErrorSalida(null);
-    try {
+    const salio = await ejecutar(async () => {
       await rankingsService.salir(perfil.id, grupoId);
       mostrarToast('Saliste del ranking');
       navigation.goBack();
-    } catch (e) {
-      setErrorSalida(e.message);
-      setSaliendo(false);
-      setConfirmandoSalida(false);
-    }
+    }, { quedaOcupado: true });
+    if (!salio) setConfirmandoSalida(false);
   };
 
   // Solo quien está en el ranking puede salirse
-  const botonSalir = !consulta.data?.unido ? null : confirmandoSalida ? (
-    <View style={styles.confirmacion}>
-      <Button title="Cancelar" variant="secondary" onPress={() => setConfirmandoSalida(false)} disabled={saliendo} style={styles.botonSalir} />
-      <Button title="Confirmar salida" variant="danger" onPress={salir} loading={saliendo} style={styles.botonSalir} />
-    </View>
-  ) : (
-    <Button title="Salir del ranking" variant="secondary" onPress={() => setConfirmandoSalida(true)} style={styles.botonSalir} />
+  const botonSalir = !consulta.data?.unido ? null : (
+    <BotonConfirmar
+      titulo="Salir del ranking"
+      tituloConfirmar="Confirmar salida"
+      variant="secondary"
+      confirmando={confirmandoSalida}
+      onPedir={() => setConfirmandoSalida(true)}
+      onConfirmar={salir}
+      onCancelar={() => setConfirmandoSalida(false)}
+      cancelarPrimero
+      loading={saliendo}
+      tamano="chico"
+      style={styles.botonSalir}
+    />
   );
 
+  const volver = <Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />;
   const acciones = (
-    <View style={styles.acciones}>
+    <>
       {esCreador && !confirmandoSalida && (
         <Button
           title={pendientes > 0 ? `Editar ranking (${pendientes})` : 'Editar ranking'}
           onPress={() => setEditando(true)}
+          tamano="chico"
           style={styles.botonSalir}
         />
       )}
       {botonSalir}
-    </View>
+    </>
   );
-  const volver = <Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />;
 
   const renderItem = ({ item, index }) => {
     const posicion = item.posicion ?? index + 1;
-    const esYo = (item.id && item.id === perfil?.id) || item.username === perfil?.username;
+    const esYo = !!item.id && item.id === perfil?.id;
     const nombre = item.username || item.nombre || 'Jugador';
     return (
       <TouchableOpacity
@@ -107,13 +110,7 @@ export function RankingGrupoScreen({ route, navigation }) {
         ) : (
           <Text style={styles.posicion}>#{posicion}</Text>
         )}
-        {item.avatar_url ? (
-          <Image source={{ uri: item.avatar_url }} style={styles.avatar} />
-        ) : (
-          <View style={[styles.avatar, styles.avatarInicial]}>
-            <Text style={styles.inicial}>{nombre.charAt(0).toUpperCase()}</Text>
-          </View>
-        )}
+        <AvatarUsuario nombre={nombre} foto={item.avatar_url} tamano={36} tamanoInicial={14} style={styles.avatar} />
         <Text style={styles.nombre} numberOfLines={1}>@{nombre}{esYo ? '  (vos)' : ''}</Text>
         <TextoConIcono nombre="llama" tamano={16} acento={COLORES_ICONO.llama} contenedorStyle={styles.rachaFila} style={styles.racha}>{item.racha ?? 0}</TextoConIcono>
         <Text style={styles.xp}>{item.xp ?? 0} XP</Text>
@@ -127,17 +124,20 @@ export function RankingGrupoScreen({ route, navigation }) {
         <ScreenHeader title={titulo ? `Ranking · ${titulo}` : 'Ranking del grupo'} right={enDosFilas ? volver : <View style={styles.acciones}>{acciones}{volver}</View>} />
         {enDosFilas && (esCreador || !!botonSalir) && <View style={styles.accionesAbajo}>{acciones}</View>}
 
-        <EstadoError mensaje={error} onReintentar={() => consulta.refetch()} reintentando={consulta.isFetching} />
         {!!errorSalida && <Text style={styles.errorSalida}>{errorSalida}</Text>}
-        {!loading && !error && ranking.length === 0 && (
-          <EstadoVacio
-            mensaje={sinRanking
+        <EstadoLista
+          cargando={loading}
+          error={error}
+          onReintentar={() => consulta.refetch()}
+          reintentando={consulta.isFetching}
+          esqueleto={{ cantidad: 6, alto: 54 }}
+          vacia={ranking.length === 0}
+          vacio={{
+            texto: sinRanking
               ? 'Este grupo no tiene ranking. Para armar uno, invitá al grupo desde su chat.'
-              : 'Nadie aceptó la invitación todavía.'}
-          />
-        )}
-
-        {loading && <ListaSkeleton cantidad={6} alto={54} />}
+              : 'Nadie aceptó la invitación todavía.',
+          }}
+        />
         <FlatList
           data={ranking}
           keyExtractor={(item, index) => String(item.id ?? item.username ?? index)}
@@ -152,6 +152,7 @@ export function RankingGrupoScreen({ route, navigation }) {
           ranking={consulta.data}
           miId={perfil.id}
           grupoId={grupoId}
+          onActualizar={() => consulta.refetch({ cancelRefetch: false })}
           onCerrar={() => setEditando(false)}
           onBorrado={() => {
             setEditando(false);
@@ -165,21 +166,18 @@ export function RankingGrupoScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
+  accionesAbajo: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: -6, marginBottom: 12 },
   container: { flex: 1, padding: 20, width: '100%' },
-  errorSalida: { color: '#ffb3bd', textAlign: 'center', marginBottom: 8 },
+  errorSalida: { color: COLORES.rosa, textAlign: 'center', marginBottom: 8 },
   acciones: { flexDirection: 'row', gap: 8 },
-  accionesAbajo: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: -6, marginBottom: 12 },
-  confirmacion: { flexDirection: 'row', gap: 8 },
-  botonSalir: { width: 'auto', minHeight: 40, paddingVertical: 6, marginVertical: 0 },
+  botonSalir: { width: 'auto' },
   row: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 15, marginBottom: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-  rowYo: { borderColor: '#b28cff', backgroundColor: 'rgba(178,140,255,0.15)' },
+  rowYo: { borderColor: COLORES.lila, backgroundColor: 'rgba(178,140,255,0.15)' },
   medalla: { width: 44, alignItems: 'center' },
   posicion: { color: '#fff', fontSize: 18, fontWeight: 'bold', width: 44, textAlign: 'center' },
-  avatar: { width: 36, height: 36, borderRadius: 18, marginHorizontal: 12, borderWidth: 1, borderColor: '#b28cff' },
-  avatarInicial: { backgroundColor: '#b28cff', justifyContent: 'center', alignItems: 'center' },
-  inicial: { color: '#fff', fontWeight: 'bold' },
+  avatar: { marginHorizontal: 12 },
   nombre: { color: '#fff', fontSize: 15, fontWeight: '600', flex: 1 },
   rachaFila: { width: 60, justifyContent: 'flex-end' },
   racha: { color: 'rgba(255,255,255,0.8)', fontSize: 14 },
-  xp: { color: '#a3fba3', fontSize: 15, fontWeight: 'bold', width: 90, textAlign: 'right' },
+  xp: { color: COLORES.verde, fontSize: 15, fontWeight: 'bold', width: 90, textAlign: 'right' },
 });

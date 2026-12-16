@@ -1,16 +1,16 @@
 // Archivo: src/api/pedir.js
 // Lo que comparten los services para llamar al backend (el patrón de gruposService).
-import { crearErrorApp } from '../utils/errorUtils';
+import { errorDeServidor } from '../utils/errorUtils';
 import { invalidar } from './queryClient';
 
 // Para leer: devuelve response.data.data o lanza un Error con el texto listo para mostrar
-// (y aparte `status`, `tipo` y `codigo`: ver crearErrorApp en utils/errorUtils.js)
+// (y en `status` el código HTTP y en `codigo` el del backend, si el servidor llegó a responder)
 export async function pedir(llamada) {
   try {
     const response = await llamada();
     return response.data?.data;
   } catch (error) {
-    throw crearErrorApp(error);
+    throw errorDeServidor(error);
   }
 }
 

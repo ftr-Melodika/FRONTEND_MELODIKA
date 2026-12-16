@@ -10,6 +10,19 @@ export function extraerTokenInvitacion(url) {
   return url.match(PATRON_TOKEN)?.[1] ?? null;
 }
 
+// Al llegar un link primero se elige quién está usando el celular. Si la elección de perfil ya está
+// en el historial (con o sin otra pantalla encima, ej. creando un perfil) no hace falta moverse.
+export function hayQueVolverAElegirPerfil(nombresDePantallas) {
+  return nombresDePantallas.length > 0 && !nombresDePantallas.includes('SelectUser');
+}
+
+// Historial después de elegir el perfil: Inicio y, si había una invitación esperando, la invitación encima
+export function estadoTrasElegirPerfil(token, paramsInicio) {
+  const routes = [{ name: 'Home', params: paramsInicio }];
+  if (token) routes.push({ name: 'InvitacionAmigo', params: { token } });
+  return { index: routes.length - 1, routes };
+}
+
 // Texto para compartir por WhatsApp, etc.
 export function mensajeInvitacion(nombre, url) {
   return `${nombre} te invita a ser su amigo en Melodika. Abrí este link: ${url}`;

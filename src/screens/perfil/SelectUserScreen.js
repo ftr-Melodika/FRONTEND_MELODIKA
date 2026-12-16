@@ -8,84 +8,55 @@ import { Background } from '../../components/ui/Background';
 import { AuthContext } from '../../context/AuthContext';
 import { ProfileAvatar } from '../../components/perfil/ProfileAvatar';
 import { Button } from '../../components/ui/Button';
-import { EstadoError } from '../../components/avisos/EstadoError';
+import { EstadoError } from '../../components/ui/EstadoError';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { LoadingModal } from '../../components/ui/LoadingModal';
 import { FUENTE_TITULO } from '../../theme/fuentes';
-import { useServicioPerfiles } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
-import { TEXTO_DATOS_DESACTUALIZADOS } from '../../hooks/useConsultas';
+import { datosDesactualizados, TEXTO_DATOS_DESACTUALIZADOS } from '../../hooks/useConsultas';
+import { usePerfiles, CLAVE_PERFILES } from '../../hooks/usePerfiles';
+import { tomarInvitacionPendiente } from '../../hooks/social/useInvitacionLink';
+import { estadoTrasElegirPerfil } from '../../utils/social/invitaciones';
 
 // Mismo límite que valida el backend (perfilService.MAX_PERFILES)
 const MAX_PERFILES = 4;
+const MENSAJE_SIN_ACCESO = 'No pudimos cargar tus perfiles. Probá de nuevo en un rato.';
 
 export function SelectUserScreen({ navigation, route }) {
-  const perfilesService = useServicioPerfiles();
-  const { mostrarAlerta } = useAvisos();
   const margenes = useMargenesSeguros();
   const { logout, actualizarPerfil } = useContext(AuthContext);
-  // Si ya se vieron los perfiles (caché), aparecen al instante y se actualizan en segundo plano
+  const { mostrarAlerta } = useAvisos();
   const queryClient = useQueryClient();
-  const enCache = queryClient.getQueryData(['perfiles']);
-  const [perfiles, setPerfiles] = useState(Array.isArray(enCache) ? enCache : []);
-  const [loading, setLoading] = useState(!enCache);
-  // El texto del error si no se pudieron traer los perfiles (sin él, la lista vacía parecería "no tenés perfiles")
-  const [errorCarga, setErrorCarga] = useState(null);
-  
+  const consulta = usePerfiles();
+  const perfiles = Array.isArray(consulta.data) ? consulta.data : [];
+  // Sin nada que mostrar y con error: no es lo mismo que no tener perfiles
+  const fallo = consulta.isError && consulta.data === undefined;
+  const [entrando, setEntrando] = useState(false);
+  const loading = consulta.isPending || entrando;
+
   // 👇 1. NUEVO ESTADO: Controla si estamos administrando perfiles
   const [isEditMode, setIsEditMode] = useState(false); 
 
-  // Como los perfiles pueden cambiar en la pantalla de edición,
-  // movemos el fetch a una función que se ejecute cada vez que la pantalla gana foco (focus)
-  // 1. Efecto inicial para buscar datos solo al montar
+  // Sin perfiles no hay nada que administrar: se sale del modo para poder crear uno
   useEffect(() => {
-    fetchPerfiles();
-  }, []);
+    if (!loading && perfiles.length === 0) setIsEditMode(false);
+  }, [loading, perfiles.length]);
 
-  // Sin perfiles no hay nada que administrar: si se borra el último, se sale del modo edición para
-  // que vuelva a aparecer el botón de agregar
-  useEffect(() => {
-    if (perfiles.length === 0) setIsEditMode(false);
-  }, [perfiles.length]);
-
-  // 2. Efecto para reaccionar a los cambios que vienen de EditUserScreen
+  // Efecto para reaccionar a los cambios que vienen de EditUserScreen: se ven sin esperar al servidor
   useEffect(() => {
     if (route?.params?.perfilActualizado) {
       const actualizar = (lista) => lista.map((p) => p.id === route.params.perfilActualizado.id ? route.params.perfilActualizado : p);
-      setPerfiles(actualizar);
-      queryClient.setQueryData(['perfiles'], (lista) => (Array.isArray(lista) ? actualizar(lista) : lista));
+      queryClient.setQueryData(CLAVE_PERFILES, (lista) => (Array.isArray(lista) ? actualizar(lista) : lista));
       // Limpiamos el parámetro para que no se vuelva a ejecutar
       navigation.setParams({ perfilActualizado: undefined });
     }
 
     if (route?.params?.perfilEliminadoId) {
       const quitar = (lista) => lista.filter((p) => p.id !== route.params.perfilEliminadoId);
-      setPerfiles(quitar);
-      queryClient.setQueryData(['perfiles'], (lista) => (Array.isArray(lista) ? quitar(lista) : lista));
+      queryClient.setQueryData(CLAVE_PERFILES, (lista) => (Array.isArray(lista) ? quitar(lista) : lista));
       navigation.setParams({ perfilEliminadoId: undefined });
     }
   }, [route?.params?.perfilActualizado, route?.params?.perfilEliminadoId]);
-
-  async function fetchPerfiles() {
-    if (!enCache) setLoading(true);
-    try {
-      const perfilesData = await perfilesService.obtenerPerfiles();
-      const lista = Array.isArray(perfilesData) ? perfilesData : [];
-      queryClient.setQueryData(['perfiles'], lista);
-      setPerfiles(lista);
-      setErrorCarga(null);
-    } catch (error) {
-      // Si la sesión murió de verdad, axiosClient ya cerró la sesión y la app volvió al login.
-      // Cualquier otro error (sin internet, servidor caído) no cierra la sesión: se muestra con "Reintentar".
-      if (error.isAuthError) {
-        mostrarAlerta('No pudimos cargar tus perfiles', 'Probá de nuevo en un rato.');
-        return;
-      }
-      setErrorCarga(error.message);
-    } finally {
-      setLoading(false);
-    }
-  }
 
   // 👇 2. NUEVA LÓGICA AL PRESIONAR EL AVATAR
   const handleActionPerfil = async (perfil) => {
@@ -95,14 +66,14 @@ export function SelectUserScreen({ navigation, route }) {
       navigation.navigate('EditUser', { perfilAEditar: perfil });
     } else {
       // Flujo normal: Iniciar sesión
-      try {
-        setLoading(true);
-        await actualizarPerfil(perfil); 
-        navigation.replace('Home'); 
-      } catch (error) {
+      setEntrando(true);
+      if (!(await actualizarPerfil(perfil))) {
+        setEntrando(false);
         mostrarAlerta('No pudimos entrar al perfil', 'Probá de nuevo en un rato.');
-        setLoading(false);
+        return;
       }
+      // Si había llegado un link de invitación, se muestra ahora que se sabe quién es
+      navigation.reset(estadoTrasElegirPerfil(tomarInvitacionPendiente()));
     }
   };
 
@@ -119,15 +90,17 @@ export function SelectUserScreen({ navigation, route }) {
         </Text>
         {isEditMode && <Text style={styles.subtitle}>Tocá un perfil para editarlo o eliminarlo</Text>}
 
-        {/* Sin perfiles guardados y con error: se explica y se ofrece reintentar (no se ofrece crear uno) */}
-        {!loading && errorCarga && perfiles.length === 0 && (
-          <EstadoError mensaje={errorCarga} onReintentar={fetchPerfiles} reintentando={loading} style={styles.error} />
-        )}
-        {!loading && errorCarga && perfiles.length > 0 && (
-          <Text style={styles.textoDesactualizado}>{TEXTO_DATOS_DESACTUALIZADOS}</Text>
+        {!loading && fallo && (
+          <EstadoError
+            mensaje={consulta.error.isAuthError ? MENSAJE_SIN_ACCESO : consulta.error.message}
+            onReintentar={() => consulta.refetch()}
+            reintentando={consulta.isFetching}
+          />
         )}
 
-        {!loading && !(errorCarga && perfiles.length === 0) && (
+        {!loading && datosDesactualizados(consulta) && <Text style={styles.textoDesactualizado}>{TEXTO_DATOS_DESACTUALIZADOS}</Text>}
+
+        {!loading && !fallo && (
           <View style={styles.profilesRow}>
             {perfiles.map((perfil) => (
               <View key={perfil.id} style={styles.avatarWrapper}>
@@ -147,7 +120,7 @@ export function SelectUserScreen({ navigation, route }) {
             ))}
 
             {/* Si estamos editando, ocultamos el botón de agregar */}
-            {!isEditMode && !errorCarga && perfiles.length < MAX_PERFILES && (
+            {!isEditMode && perfiles.length < MAX_PERFILES && (
               <ProfileAvatar
                 isAddButton={true}
                 onPress={() => navigation.navigate('CreateUser')}
@@ -183,12 +156,11 @@ export function SelectUserScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
+  textoDesactualizado: { color: '#ffd35c', fontSize: 12, textAlign: 'center', marginBottom: 4 },
   scroll: { flex: 1, width: '100%' },
   container: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 20, paddingHorizontal: 20 },
   title: { fontSize: 30, color: '#fff', fontFamily: FUENTE_TITULO, fontWeight: 'bold', marginBottom: 6, textAlign: 'center' },
   subtitle: { color: '#fff', fontSize: 14 },
-  error: { marginTop: 22 },
-  textoDesactualizado: { color: '#ffd35c', fontSize: 12, textAlign: 'center', marginTop: 8 },
   profilesRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start', gap: 30, marginTop: 22 },
   avatarWrapper: { position: 'relative' },
   editBadge: { position: 'absolute', right: 0, top: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center', elevation: 8, shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.25, shadowRadius: 4 },

@@ -1,8 +1,7 @@
 // Archivo: src/services/cuenta/perfilesService.js
 import axiosClient from '../../api/axiosClient';
 import { ENDPOINTS } from '../../config/api';
-import { crearErrorApp } from '../../utils/errorUtils';
-import { invalidar } from '../../api/queryClient';
+import { pedir, modificar } from '../../api/pedir';
 
 // El backend devuelve la entidad Perfil en camelCase (avatarUrl, fechaNacimiento...).
 // Normalizamos acá para que las pantallas siempre lean los mismos nombres.
@@ -23,7 +22,7 @@ export function normalizarPerfil(perfil) {
 
 // Traduce los datos del formulario a lo que espera el backend.
 // completarVacios: al crear se mandan la foto y la fecha aunque falten (como null). Al editar no,
-// porque se manda solo lo que cambió (ver cambiosDelPerfil en utils/cuenta/perfil.js).
+// porque se manda solo lo que cambió (ver cambiosDePerfil en utils/formularioPerfil.js).
 function aBodyBackend(datos, { completarVacios = false } = {}) {
   const { foto, avatarUrl, fechaNacimiento, fecha_nacimiento, ...resto } = datos;
   const body = { ...resto };
@@ -37,59 +36,40 @@ function aBodyBackend(datos, { completarVacios = false } = {}) {
 export const perfilesService = {
   obtenerPerfiles: async () => {
     try {
-      const response = await axiosClient.get(ENDPOINTS.obtenerPerfiles);
       // Si la cuenta no tiene perfiles, el backend devuelve data: null
-      const lista = response.data?.data || [];
+      const lista = (await pedir(() => axiosClient.get(ENDPOINTS.obtenerPerfiles))) || [];
       return lista.map(normalizarPerfil);
     } catch (error) {
-      const esDeSesion = error.response?.status === 401 || error.response?.status === 403;
-      throw Object.assign(crearErrorApp(error), { isAuthError: esDeSesion });
+      if (error.status === 401 || error.status === 403) error.isAuthError = true;
+      throw error;
     }
   },
 
   // Vuelve a pedir un perfil para refrescar XP y racha
   obtenerPerfil: async (id) => {
     try {
-      const response = await axiosClient.get(ENDPOINTS.perfilPorId(id));
-      return normalizarPerfil(response.data.data);
+      return normalizarPerfil(await pedir(() => axiosClient.get(ENDPOINTS.perfilPorId(id))));
     } catch (error) {
       // Backend viejo sin GET /perfiles/:id: lo buscamos en la lista
-      if (error.response?.status === 404) {
+      if (error.status === 404) {
         const perfiles = await perfilesService.obtenerPerfiles();
         return perfiles.find((p) => p.id === id) || null;
       }
-      throw crearErrorApp(error);
+      throw error;
     }
   },
 
-  crearPerfil: async (datosPerfil) => {
-    try {
-      const response = await axiosClient.post(ENDPOINTS.crearPerfil, aBodyBackend(datosPerfil, { completarVacios: true }));
-      invalidar('perfiles');
-      return normalizarPerfil(response.data.data);
-    } catch (error) {
-      throw crearErrorApp(error);
-    }
-  },
+  crearPerfil: async (datosPerfil) =>
+    normalizarPerfil(await modificar(() => axiosClient.post(ENDPOINTS.crearPerfil, aBodyBackend(datosPerfil, { completarVacios: true })), 'perfiles')),
 
-  // datosActualizados: solo lo que cambió; para borrar pais, avatarUrl o genero: quitar: ['pais', ...]
-  editarPerfil: async (id, datosActualizados) => {
-    try {
-      const response = await axiosClient.put(ENDPOINTS.perfilPorId(id), aBodyBackend(datosActualizados));
-      invalidar('perfiles');
-      return normalizarPerfil(response.data.data);
-    } catch (error) {
-      throw crearErrorApp(error);
-    }
-  },
+  // El nombre, el usuario y la foto también se ven en rankings, grupos, amigos y perfiles públicos
+  editarPerfil: async (id, datosActualizados) =>
+    normalizarPerfil(await modificar(
+      () => axiosClient.put(ENDPOINTS.perfilPorId(id), aBodyBackend(datosActualizados)),
+      'perfiles', 'rankingGrupo', 'misGrupos', 'amigos', 'perfilSocial',
+    )),
 
   eliminarPerfil: async (id) => {
-    try {
-      const response = await axiosClient.delete(ENDPOINTS.perfilPorId(id));
-      invalidar('perfiles');
-      return response.data;
-    } catch (error) {
-      throw crearErrorApp(error);
-    }
+    await modificar(() => axiosClient.delete(ENDPOINTS.perfilPorId(id)), 'perfiles');
   },
 };

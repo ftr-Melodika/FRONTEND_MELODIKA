@@ -30,7 +30,7 @@ function validarRecorte(recorte) {
 
 // practica.tipo = 'cancion'. Es la clase de canción de un curso: { cancionId, fase } o null.
 // fase 'aprender' (anteúltima clase): los acordes y los cambios. fase 'tocar' (última): la canción a tempo.
-export const FASES_CANCION = ['aprender', 'tocar'];
+const FASES_CANCION = ['aprender', 'tocar'];
 export function obtenerCancion(leccion) {
   const practica = leccion?.practica;
   if (practica?.tipo !== 'cancion') return null;

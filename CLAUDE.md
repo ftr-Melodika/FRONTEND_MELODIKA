@@ -49,6 +49,9 @@ Este repo trabaja junto con BACKEND_MELODIKA, que puede tener su propio chat de 
 - Datos del servidor: TanStack Query 5 con caché persistida + axios.
 - La app es horizontal (`"orientation": "landscape"` en `app.json`). Diseñar cada pantalla para pantalla apaisada.
 - Corre en iOS, Android y web (`react-native-web`). Lo que dependa de la plataforma va con `Platform.select`.
+- **La web no es prioridad** (decisión de 2026-12): no invertir en arreglar cosas que solo fallan en el navegador.
+- **"Atrás" desde las pantallas del menú lateral lleva a Inicio**: al abrir una desde el menú, el historial queda `Home` + esa pantalla. Dentro de un flujo (Grupos → chat) "atrás" vuelve a la anterior.
+- **Links de invitación**: primero se elige qué perfil está usando el celular y después se muestra la invitación (no se usa el último perfil sin preguntar).
 
 ## 5. Dónde va cada cosa
 La app se ordena en dos niveles: primero por tipo de archivo (pantalla, componente, hook…) y adentro por tema.
@@ -56,7 +59,7 @@ La app se ordena en dos niveles: primero por tipo de archivo (pantalla, componen
 | Carpeta | Qué contiene | Subcarpetas |
 | --- | --- | --- |
 | `src/screens/` | Una pantalla por archivo (`XxxScreen.js`). Solo arman la vista y usan hooks. | `aprender/`, `ayuda/`, `cuenta/`, `perfil/`, `social/` |
-| `src/components/` | Piezas reutilizables. No hay archivos sueltos en la raíz. | `ui/` (piezas generales), `avisos/` (error, vacío, alerta, cartelito, sin conexión), `form/` (con `campos/`), `menu/`, `microfono/`, `perfil/`, `leccion/` (con `pasos/`, `practica/`, `mastil/`), `grupos/` (con `administrar/`), `moderacion/`, `home/`, `canciones/`, `afinador/`, `ranking/`, `icono/` |
+| `src/components/` | Piezas reutilizables. No hay archivos sueltos en la raíz. | `ui/` (piezas generales), `avisos/` (alerta, cartelito, sin conexión), `form/` (con `campos/`), `menu/`, `microfono/`, `perfil/`, `leccion/` (con `pasos/`, `practica/`, `mastil/`), `grupos/` (con `administrar/`), `moderacion/`, `home/`, `canciones/`, `afinador/`, `ranking/`, `icono/` |
 | `src/hooks/` | Lógica con estado. Sueltos, los de datos y generales (`useConsultas`, `useServicios`, `useZurdo`…). | `microfono/` (todo lo que escucha), `social/` (chat, grupos, invitaciones), `ui/` (teclado, márgenes, desplegables) |
 | `src/services/` | Llamadas al backend, una por módulo. | `aprender/`, `cuenta/`, `social/` |
 | `src/utils/` | Lógica pura sin React, cada una con su test en `tests/`. Sueltas, las generales. | `cuenta/`, `musica/`, `leccion/`, `social/` |
@@ -64,10 +67,9 @@ La app se ordena en dos niveles: primero por tipo de archivo (pantalla, componen
 | `src/api/` | Cliente axios con tokens (`axiosClient`, `tokenSesion`) y caché (`queryClient`). | |
 | `src/config/api.js` | URL del backend y todos los `ENDPOINTS`. | |
 | `src/context/` | Estado global: sesión (`AuthContext`), racha (`StreakContext`), permiso de micrófono (`PermisoMicrofonoContext`), vista de la lección (`VistaLeccionContext`) y avisos (`AvisosContext`: alerta propia, cartelito y cartel de sin conexión). | |
-| `src/data/`, `src/theme/` | Datos fijos y fuentes. | |
+| `src/data/`, `src/theme/` | Datos fijos, fuentes, colores (`colores.js`) y cortina de los carteles (`cortina.js`). | |
 | `plugins/` | Plugins de configuración de Expo que modifican el proyecto nativo al compilar (`withModalEnRecorte`). | |
 | `scripts/` | Scripts de apoyo (`generarClics.mjs`). | |
-| `prototipos/` | Prototipo antiguo del detector de sonido: hoy nadie lo usa. No es parte de la app. | |
 
 No crear carpetas nuevas si ya existe una para eso.
 
@@ -102,21 +104,26 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 - El audio se procesa solo en el celular: **nunca guardarlo ni enviarlo al backend**. Es una promesa al usuario (está en el permiso de micrófono de `app.json`).
 - El detector de golpes (`src/utils/musica/ritmo.js`) escucha graves y medios; el clic del metrónomo es agudo (3–4 kHz) para no contarse como golpe. Si se cambian los sonidos, regenerarlos con `node scripts/generarClics.mjs`.
 - Todo lo que dibuje la guitarra o el mástil tiene que respetar el modo zurdo (`useZurdo`).
-- **El micrófono se pide solo cuando se necesita**: nunca al abrir pantallas de teoría, video, quiz o listados; solo cuando arranca algo que escucha (práctica, riff, ritmo, afinador, tocar canción).
+- **El permiso del micrófono se pide la primera vez que se llega a Inicio** (nunca sobre el inicio de sesión). Si no se aceptó, se pide de nuevo justo antes de algo que escucha (práctica, riff, ritmo, afinador, tocar canción, bienvenida del perfil nuevo).
+- **El micrófono se usa solo cuando se necesita**: fuera de ese primer pedido, nunca se pide ni se abre en pantallas de teoría, video, quiz o listados.
 - **Un solo dueño del micrófono a la vez**: dos partes de la app no deben abrirlo simultáneamente.
+- **Si otra pantalla tapa a la que escucha, el micrófono se apaga** y se retoma al volver.
+- **No se mide el ruido mientras se navega por los menús**: se mide cuando hace falta, antes de algo que escucha.
+- **Si la app pasa a segundo plano (llamada, cambio de app) durante un riff o un ritmo, queda en pausa** y la persona toca para seguir.
 - **Ruido ambiente**: se mide siempre en silencio (nunca mientras se toca) y la medición vence: a los ~5 minutos sin renovarse, o tras más de ~60 s en segundo plano. Si no hay una medición vigente, se mide de nuevo antes de empezar el ejercicio. No se descarta el análisis que ya existe (cada 150 ms, y cada 75 ms en riff y canciones; el perfil de ruido se adapta solo en cada lectura).
 - Todo cambio de sonido o micrófono se prueba en un celular con una guitarra: los tests de `utils` no lo cubren.
 
 ## 9. Estilos y textos
 - Estilos con `StyleSheet.create` al final del archivo, como en el resto de las pantallas.
-- Reusar los colores que ya usa la app (`#4c52d9` violeta principal, `#b28cff`, `#a3fba3`, `#ffb3bd`, `#ffd35c`) en vez de inventar nuevos.
+- Usar `COLORES` de `src/theme/colores.js` (violeta, lila, verde, rosa, amarillo) en vez de escribir el código a mano o inventar nuevos.
+- Antes de armar algo, reusar las piezas compartidas: `EstadoError` y `EstadoLista` (cargando, error y vacío), `BotonConfirmar` (dos toques), `Pestanas`/`Chips`, `ModalTarjeta`, `TarjetaVidrio`/`PantallaTarjeta`, `Button` con `tamano="chico"`, `useAccion` (ocupado y error), `useMargenesSeguros`; en lecciones, `PasoLayout` y `BotonesPaso`.
 - Fuente de títulos: siempre `FUENTE_TITULO` de `src/theme/fuentes.js`. Nunca `'serif'` directo: en iOS la app se cae.
 - Los textos de la app van en español rioplatense con voseo ("Revisá tu conexión", "Tocá el acorde").
 
 ### Mensajes de error, vacío y sin conexión (un solo formato)
 - **Nunca** se muestran datos técnicos (códigos, rutas, stacks, textos en inglés). Todo error pasa por `src/utils/errorUtils.js`, con este criterio mixto: si no hay conexión, se cae el servidor (5xx o páginas HTML) o hay un timeout, siempre se muestra un texto propio; en los errores de negocio (4xx) se muestra el `message` del backend, salvo que parezca técnico.
 - Para decidir qué hacer, usar `error.codigo` o `error.status`, **nunca el texto del mensaje**. Códigos del backend: `EMAIL_NO_CONFIRMADO`, `NO_SOS_MIEMBRO`, `LECCION_YA_COMPLETADA`.
-- Toda pantalla que carga datos contempla los tres estados: cargando, error con `<EstadoError>` (con "Reintentar") y vacío con `<EstadoVacio>`, ambos de `components/avisos/`. Un error nunca se muestra como si fuera un vacío ("no tenés amigos" cuando falló la carga) ni con datos falsos (nada de cursos inventados ni "0%" de relleno).
+- Toda pantalla que carga datos contempla los tres estados: cargando, error con `<EstadoError>` (con "Reintentar") y vacío con `<EstadoVacio>` (de `components/ui/EstadoError.js` y `components/ui/EstadoLista.js`; en listas, `EstadoLista` junta los tres). Un error nunca se muestra como si fuera un vacío ("no tenés amigos" cuando falló la carga) ni con datos falsos (nada de cursos inventados ni "0%" de relleno).
 - No usar `Alert.alert` (en web no se ve): usar `mostrarAlerta(titulo, mensaje, botones)` de `useAvisos()`, que acepta los mismos argumentos. Los títulos dicen qué pasó ("No pudimos crear tu cuenta"), nunca solo "Error".
 - Cuando una acción sale bien, se avisa con `mostrarToast(texto)`, o con `mostrarToast(texto, 'error')` si falla. Adentro de un `Modal`, el aviso va dentro de la misma ventana, porque el cartelito quedaría tapado.
 - Sin internet: NetInfo (`@react-native-community/netinfo`) le avisa a React Query (`onlineManager` en `queryClient.js`), aparece el cartel global y, cuando vuelve la conexión, se recarga solo. Para saber en una pantalla si hay conexión, usar `useConexion()`.
@@ -129,6 +136,7 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 
 ### Reglas de las tiendas y borrado de datos
 - Cuando las guías de Apple o Google Play digan cómo tiene que funcionar algo, se hace según la más exigente. Revisar el texto oficial antes de decidir y mostrármelo.
+- **Edad mínima: 13 años** (`EDAD_MINIMA` en `src/utils/formularioPerfil.js` y en el backend). Se pide la fecha al crear la cuenta (el backend la controla y no la guarda) y al crear cada perfil. No se crea una cuenta ni un perfil, ni se cambia la fecha, con menos de 13; el backend también lo rechaza. El pedido de fecha es neutral: no se anuncia la edad mínima de antemano ni se arranca con una fecha de adulto puesta. Los perfiles que ya existían no se tocan.
 - Al eliminar una cuenta o un perfil se borra también lo compartido con otros. En el chat de grupos el mensaje queda vacío en su lugar ("Usuario eliminado" / "Mensaje eliminado"; el backend manda `eliminado: true`). Los avisos de confirmación dicen qué se borra y que no se puede deshacer.
 
 ## 11. Tareas largas: dividir en subagentes

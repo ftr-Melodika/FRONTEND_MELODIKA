@@ -4,8 +4,8 @@ import Svg, { Path } from 'react-native-svg';
 
 const PROPORCION = 2; // Alto / ancho del dibujo (viewBox 30 x 60)
 
-export function ClaveDeSol({ alto = 48, color = '#fff' }) {
-  const trazo = { fill: 'none', stroke: color, strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' };
+export function ClaveDeSol({ alto = 48 }) {
+  const trazo = { fill: 'none', stroke: '#fff', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' };
   return (
     <Svg width={alto / PROPORCION} height={alto} viewBox="0 0 30 60" accessibilityElementsHidden importantForAccessibility="no">
       {/* El cuerpo: del bucle de abajo, sube por el eje, hace el rulo de arriba y el espiral del medio */}

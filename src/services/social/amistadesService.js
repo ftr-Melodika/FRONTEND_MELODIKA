@@ -5,8 +5,9 @@ import axiosClient from '../../api/axiosClient';
 import { ENDPOINTS } from '../../config/api';
 import { pedir, modificar as modificarYInvalidar } from '../../api/pedir';
 
-// Para lo que cambia datos: después de que sale bien, las solicitudes y los amigos en caché vencen
-const modificar = (llamada) => modificarYInvalidar(llamada, 'solicitudes', 'amigos');
+// Para lo que cambia datos: después de que sale bien, lo que muestra la relación vence en la caché
+const modificar = (llamada) =>
+  modificarYInvalidar(llamada, 'solicitudes', 'amigos', 'perfilSocial', 'invitacionRecibida');
 
 export const amistadesService = {
   obtenerPerfil: (miPerfilId, otroId) =>
@@ -38,10 +39,16 @@ export const amistadesService = {
     return { recibidas: data?.recibidas || [], enviadas: data?.enviadas || [] };
   },
 
-  // Solo cuántas solicitudes recibidas hay (para la campanita): el backend responde { recibidas: n }
-  obtenerConteoSolicitudes: async (miPerfilId) => {
-    const data = await pedir(() => axiosClient.get(ENDPOINTS.solicitudesConteo(miPerfilId)));
-    return Number.isInteger(data?.recibidas) ? data.recibidas : 0;
+  // Cuántas solicitudes recibidas hay, sin bajar la lista ni las fotos (para la campanita)
+  contarSolicitudes: async (miPerfilId) => {
+    try {
+      const data = await pedir(() => axiosClient.get(ENDPOINTS.solicitudesConteo(miPerfilId)));
+      return data?.recibidas ?? 0;
+    } catch (error) {
+      // Backend sin la ruta de conteo: se cuenta sobre la lista completa
+      if (error.status !== 404) throw error;
+      return (await amistadesService.obtenerSolicitudes(miPerfilId)).recibidas.length;
+    }
   },
 
   // accion: 'aceptar' | 'rechazar'

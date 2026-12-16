@@ -4,23 +4,22 @@
 //   L = línea de contorno
 //   A = mancha de color, que Icono dibuja apenas corrida respecto del contorno
 //   LA = la misma forma como mancha y como contorno
-//   S = forma sólida del color de la línea
+import { COLORES } from '../../theme/colores';
 
 const c = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0z`;
 const L = (d) => ({ t: 'L', d });
 const A = (d) => ({ t: 'A', d });
 const LA = (d) => ({ t: 'LA', d });
-const S = (d) => ({ t: 'S', d });
 
 const MEDALLA = [L('M8 2.5l3 6.5M16 2.5l-3 6.5'), LA(c(12, 15, 6.2))];
 
 export const COLORES_ICONO = {
-  violeta: '#b28cff',
+  violeta: COLORES.lila,
   llama: '#ff9a4d',
-  rayo: '#ffd35c',
+  rayo: COLORES.amarillo,
   verde: '#7fe39a',
   rojo: '#ff7e8d',
-  oro: '#ffd35c',
+  oro: COLORES.amarillo,
   plata: '#d7dbe8',
   bronce: '#e0a070',
   celeste: '#7cc8ff',
@@ -60,7 +59,6 @@ export const ICONOS = {
   medalla3: [...MEDALLA, L('M10.2 12.2h3.6l-1.9 2.2a1.9 1.9 0 1 1-1.8 2.6')],
   diamante: [LA('M7 3.5h10l4.5 6L12 21 2.5 9.5 7 3.5z'), L('M2.5 9.5h19M9 9.5L12 21l3-11.5M7 3.5l2 6 3-6 3 6 2-6')],
   cometa: [LA(c(8.5, 15.5, 5.5)), L('M12.5 11.5L20 4M14 15.5l7-5.5M8.5 10l5-7')],
-  fiesta: [LA('M4 20.5l4.5-12 7.5 7.5-12 4.5z'), L('M14 5l.5-2M18.5 9.5l2-.5M16.5 7l3-3'), S(`${c(10, 4, 1.1)}${c(20, 14, 1.1)}`)],
   reloj: [
     L('M6 3h12M6 21h12'),
     LA('M7.5 3v3.5c0 2 2 3.5 4.5 5.5 2.5-2 4.5-3.5 4.5-5.5V3z'),

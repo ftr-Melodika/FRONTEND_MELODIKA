@@ -113,6 +113,9 @@ export function crearErrorApp(error) {
   });
 }
 
+// El nombre con el que lo usa api/pedir.js
+export const errorDeServidor = crearErrorApp;
+
 // Para React Query: no reintenta lo que va a volver a fallar igual (los 4xx), sí la conexión y el servidor
 export const MAX_REINTENTOS = 1;
 export function debeReintentar(cantidadFallos, error) {
