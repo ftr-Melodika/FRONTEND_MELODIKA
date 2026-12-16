@@ -3,12 +3,14 @@
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
 ## 2026-12-15 22:30 · PUNTO DE CORTE: probar antes de seguir
-Acá se frena el código nuevo (salvo las fotos en Supabase Storage, que termina el backend) y se prueba todo. Ramas: `editar-perfil-y-tests` en los dos repos, sin push. Usar solo cuentas de prueba.
+Acá se frena el código nuevo y se prueba todo. Ramas sin push: `editar-perfil-y-tests` en la app; en el backend, `fotos-storage` (sale de `editar-perfil-y-tests` y suma las fotos en Supabase Storage). Usar solo cuentas de prueba.
 
 **Antes de probar**
 - [ ] Recompilar la app (`npm run android`): la app instalada vieja no tiene NetInfo.
 - [ ] Supabase → Authentication → Email OTP Expiration: 70 minutos o menos.
-- [ ] Backend corriendo con la rama `editar-perfil-y-tests` y la migración 022 aplicada (ya está).
+- [ ] Backend corriendo con la rama `fotos-storage`. Las migraciones 022 y 023 y el pase de fotos a Storage ya están hechos.
+- [x] `SUPABASE_SERVICE_KEY` en el `.env` del backend (la clave secreta de Supabase que permite guardar fotos).
+- [ ] `SUPABASE_SERVICE_KEY` en Render, antes de publicar: sin ella, toda foto nueva da "No pudimos guardar la foto…".
 
 **Editar perfil**
 - [ ] Cambiar solo la foto, solo el país, solo zurdo: guarda.
@@ -18,10 +20,16 @@ Acá se frena el código nuevo (salvo las fotos en Supabase Storage, que termina
 - [ ] Perfil con nombre ofensivo viejo (cargado en la base): cambiar la foto y que guarde.
 - [ ] Crear un perfil nuevo con y sin género.
 
-**Fotos (cuando el backend termine Storage)**
-- [ ] Foto nueva de perfil y de grupo: se ve en amigos, solicitudes, ranking, grupos y menú lateral.
-- [ ] Cambiar y quitar la foto: se ve la nueva o la inicial, nunca la vieja.
-- [ ] Las fotos que había antes de la migración se siguen viendo.
+**Fotos** (ahora se guardan como archivos en Supabase Storage; las listas traen la dirección)
+- [ ] Crear un perfil con foto: se ve, y en Supabase → Storage → `fotos/perfiles` aparece el archivo.
+- [ ] Cambiar la foto del perfil: se ve la nueva y el archivo viejo desaparece del depósito.
+- [ ] Quitar la foto ("Quitar"): queda la inicial y el archivo desaparece.
+- [ ] Editar otro dato sin tocar la foto: la foto sigue y no se sube nada nuevo.
+- [ ] Cambiar y quitar la foto de un grupo: lo mismo que con el perfil.
+- [ ] Amigos, solicitudes, ranking del grupo, grupos y menú lateral muestran las fotos.
+- [ ] Los 6 perfiles que tenían foto antes del pase a Storage la siguen mostrando.
+- [ ] Eliminar un perfil y una cuenta con foto: sus archivos desaparecen del depósito.
+- [ ] Sin la clave (sacarla un momento del `.env` y reiniciar): al cambiar la foto aparece "No pudimos guardar la foto. Probá de nuevo en un rato." y no cambia nada más.
 
 **Campanita y menú**
 - [ ] Desde otra cuenta, mandar una solicitud: la campanita la cuenta en menos de 30 s; al aceptarla, baja.
