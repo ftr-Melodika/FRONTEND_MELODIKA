@@ -21,14 +21,17 @@ export function normalizarPerfil(perfil) {
   };
 }
 
-// Traduce los datos del formulario a lo que espera el backend
-function aBodyBackend(datos) {
+// Traduce los datos del formulario a lo que espera el backend.
+// completarVacios: al crear se mandan la foto y la fecha aunque falten (como null). Al editar no,
+// porque se manda solo lo que cambió (ver cambiosDelPerfil en utils/cuenta/perfil.js).
+function aBodyBackend(datos, { completarVacios = false } = {}) {
   const { foto, avatarUrl, fechaNacimiento, fecha_nacimiento, ...resto } = datos;
-  return {
-    ...resto,
-    avatarUrl: avatarUrl ?? foto ?? null,
-    fecha_nacimiento: fecha_nacimiento ?? fechaNacimiento ?? null,
-  };
+  const body = { ...resto };
+  const avatar = avatarUrl ?? foto;
+  const fecha = fecha_nacimiento ?? fechaNacimiento;
+  if (avatar !== undefined || completarVacios) body.avatarUrl = avatar ?? null;
+  if (fecha !== undefined || completarVacios) body.fecha_nacimiento = fecha ?? null;
+  return body;
 }
 
 export const perfilesService = {
@@ -61,7 +64,7 @@ export const perfilesService = {
 
   crearPerfil: async (datosPerfil) => {
     try {
-      const response = await axiosClient.post(ENDPOINTS.crearPerfil, aBodyBackend(datosPerfil));
+      const response = await axiosClient.post(ENDPOINTS.crearPerfil, aBodyBackend(datosPerfil, { completarVacios: true }));
       invalidar('perfiles');
       return normalizarPerfil(response.data.data);
     } catch (error) {
@@ -69,6 +72,7 @@ export const perfilesService = {
     }
   },
 
+  // datosActualizados: solo lo que cambió; para borrar pais, avatarUrl o genero: quitar: ['pais', ...]
   editarPerfil: async (id, datosActualizados) => {
     try {
       const response = await axiosClient.put(ENDPOINTS.perfilPorId(id), aBodyBackend(datosActualizados));

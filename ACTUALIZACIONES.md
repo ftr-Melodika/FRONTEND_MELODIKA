@@ -2,6 +2,26 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-15 21:10 · El menú abre el sitio web nuevo
+- **Qué cambió:** el botón del sitio web del menú lateral abre `https://melodika.app` en vez de `https://melodika.netlify.app`.
+- **Archivo:** `components/menu/SideMenu.js` (`URL_SITIO_WEB`).
+- **Probar:** abrir el menú lateral, tocar el sitio web y ver que cargue melodika.app.
+
+## 2026-12-15 20:45 · Tests en su propia carpeta y utils de cuenta juntos (sin cambios visibles)
+- **Tests:** los 30 tests y el fixture de canciones pasaron de estar al lado de cada archivo de `src/utils/` a `tests/utils/`, con las mismas subcarpetas (`tests/utils/musica/ritmo.test.js` prueba `src/utils/musica/ritmo.js`). `npm test` ahora corre `node --test "tests/**/*.test.js"`: los tests nuevos se ejecutan solos, ya no hay que anotarlos en `package.json`.
+- **Utils:** `src/utils/` tenía 12 archivos sueltos. `email.js`, `password.js`, `paises.js` y `perfil.js` pasaron a `src/utils/cuenta/` (mismo nombre de tema que `screens/` y `services/`). Quedan sueltos 7 generales: `azar`, `texto`, `campoActivo`, `errorUtils`, `precarga`, `canciones` y `logros`.
+- **Imports actualizados:** `PaisField`, `MensajeForm`, `LoginScreen`, `RegisterScreen`, `RecuperarPasswordScreen`, `AjustesCuentaScreen` y `EditUserScreen`.
+- **Reglas:** CLAUDE.md §5 (fila nueva `tests/`, regla de que los tests van ahí y de revisar la carpeta antes de crear un archivo) y §7; skills `mover-archivos` y `pantalla-con-datos`.
+- **Verificado:** `npm test` 361/361 y `npx expo export` compila.
+
+## 2026-12-15 13:48 · Editar perfil manda solo lo que cambió (y ya se puede borrar foto y país)
+- **Antes:** "Guardar" mandaba el formulario entero. Si el nombre se había guardado antes del filtro de palabras ofensivas, el backend lo rechazaba y no dejaba guardar **ningún** cambio (foto, país, zurdo, privacidad). Además, borrar la foto o el país no hacía nada: la app mandaba `null` y el backend lo ignora.
+- **Ahora:** se manda solo lo que cambió. Lo que se vacía va en `quitar: [...]`, que es lo que el backend usa para borrar. La foto vuelve a tener "Quitar". "Guardar" queda apagado si no hay cambios, como en editar grupo y ranking. La privacidad se manda solo si la tocaste y es distinta de la guardada.
+- **Archivos:** `utils/cuenta/perfil.js` (nuevo, `cambiosDelPerfil`, con 11 tests en `tests/utils/cuenta/perfil.test.js`), `screens/perfil/EditUserScreen.js` y `services/cuenta/perfilesService.js` (`aBodyBackend` ya no completa foto y fecha con `null` al editar; al crear sigue igual).
+- **Género vacío:** `data/generos.js` suma la opción "Sin especificar" (valor vacío). Al editar, borra el género guardado (va en `quitar`); al crear un perfil se ve elegida de entrada y no se manda nada, igual que antes.
+- **Backend:** no hace falta que cambie para esto. Por separado, va a revisar el nombre ofensivo solo si cambió (para quien tenga la app vieja) y a atar los enlaces de "eliminar cuenta" a un pedido vigente.
+- **Probar en el celular:** cambiar solo la foto, solo el país, solo zurdo; quitar la foto y vaciar el país y volver a entrar; abrir y no tocar nada (botón apagado); cambiar la privacidad.
+
 ## 2026-12-15 13:20 · Reglas para Claude: explicar todo y plugins (sin cambios en la app)
 - **CLAUDE.md §1:** nueva regla "Qué explicar y qué no": programación y entorno se dan por sabidos; se explica lo propio de Claude Code (skills, plugins, subagentes, hooks, MCP) y lo nuevo del proyecto.
 - **CLAUDE.md §12:** nueva regla "Skills nuevas: buscar, escanear y después instalar": cuando una tarea se puede volver skill, primero se busca una hecha con `find-skills`, se lee, Claude me pide que la escanee en Snyk Agent Scan y, si no tiene hallazgos críticos ni altos, se instala y se avisa. Si no hay ninguna buena, se propone crear una propia.

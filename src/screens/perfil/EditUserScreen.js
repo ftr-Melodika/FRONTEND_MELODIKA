@@ -16,6 +16,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioPerfiles } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
+import { cambiosDelPerfil } from '../../utils/cuenta/perfil';
 
 
 export function EditUserScreen({ route, navigation }) {
@@ -28,6 +29,8 @@ export function EditUserScreen({ route, navigation }) {
   // Si venimos desde el menú (Configuración) volvemos al Home; si no, a la selección de perfiles
   const vieneDeSelectUser = navigation.getState()?.routes?.some((r) => r.name === 'SelectUser');
 
+  // Lo guardado, para mandar solo lo que cambió. Zurdo y privacidad se corrigen con el valor real (abajo)
+  const [guardado, setGuardado] = useState(perfilAEditar || {});
   const [nombre, setNombre] = useState(perfilAEditar?.nombre || '');
   const [username] = useState(perfilAEditar?.username || ''); // Readonly
   const [pais, setPais] = useState(perfilAEditar?.pais || '');
@@ -54,10 +57,13 @@ export function EditUserScreen({ route, navigation }) {
     (async () => {
       try {
         const perfilReal = await perfilesService.obtenerPerfil(perfilId);
-        if (!cancelado && perfilReal && !zurdoTocadoRef.current) setEsZurdo(perfilReal.esZurdo === true);
-        if (cancelado || typeof perfilReal?.esPublico !== 'boolean') return;
-        privacidadConfirmadaRef.current = true;
-        if (!privacidadTocadaRef.current) setEsPublico(perfilReal.esPublico);
+        if (cancelado || !perfilReal) return;
+        const zurdoReal = perfilReal.esZurdo === true;
+        const privacidadReal = typeof perfilReal.esPublico === 'boolean' ? perfilReal.esPublico : undefined;
+        if (privacidadReal !== undefined) privacidadConfirmadaRef.current = true;
+        setGuardado((anterior) => ({ ...anterior, esZurdo: zurdoReal, ...(privacidadReal !== undefined && { esPublico: privacidadReal }) }));
+        if (!zurdoTocadoRef.current) setEsZurdo(zurdoReal);
+        if (privacidadReal !== undefined && !privacidadTocadaRef.current) setEsPublico(privacidadReal);
       } catch (error) {
         console.log('Error leyendo la privacidad del perfil:', error.message);
       }
@@ -74,23 +80,23 @@ export function EditUserScreen({ route, navigation }) {
   const SCREEN_WIDTH = Dimensions.get('window').width;
   const cardWidth = Math.round(SCREEN_WIDTH * 0.94);
 
+  // Solo lo que cambió: un dato viejo que no tocaste (por ejemplo, el nombre) no se vuelve a validar
+  const cambios = cambiosDelPerfil(guardado, {
+    nombre, fechaNacimiento: birthdayISO, pais, avatarUrl: fotoUrl, genero: gender, esZurdo,
+  });
+  // La privacidad va si la tocaste y es distinta de la real (o si todavía no sabemos cuál es la real)
+  const enviaPrivacidad = privacidadTocadaRef.current
+    && (!privacidadConfirmadaRef.current || esPublico !== guardado.esPublico);
+  const hayCambios = !!cambios || enviaPrivacidad;
+
   const handleUpdate = async () => {
     if (!nombre || !birthdayISO) return mostrarAlerta('Faltan datos', 'El nombre y la fecha de nacimiento son obligatorios.');
-    
+    if (!hayCambios) return;
+
     setLoading(true);
     setErrorGuardado(null);
     try {
-      // Mandamos solo los campos permitidos por el backend
-      const datosActualizados = {
-        nombre: nombre.trim(),
-        fecha_nacimiento: birthdayISO,
-        pais: pais.trim() || null,
-        avatarUrl: fotoUrl.trim() || null,
-        genero: gender || null,
-        esZurdo,
-      };
-      // No mandamos un valor que no sabemos si es real: podría pisar la privacidad con una copia vieja
-      const enviaPrivacidad = privacidadTocadaRef.current || privacidadConfirmadaRef.current;
+      const datosActualizados = { ...cambios };
       if (enviaPrivacidad) datosActualizados.esPublico = esPublico;
 
       const perfilActualizado = await perfilesService.editarPerfil(perfilAEditar.id, datosActualizados);
@@ -188,8 +194,8 @@ export function EditUserScreen({ route, navigation }) {
             // Desde el menú (Configuración) el volver es el propio menú
             <ScreenHeader title="Configuración del perfil" />
           )}
-          {/* El backend no permite borrar la foto (solo reemplazarla), por eso no mostramos "Quitar" */}
-          <AvatarPicker value={fotoUrl} onChange={setFotoUrl} nombre={nombre} permitirQuitar={false} />
+          {/* "Quitar" deja la foto vacía y al guardar se manda en `quitar` (ver cambiosDelPerfil) */}
+          <AvatarPicker value={fotoUrl} onChange={setFotoUrl} nombre={nombre} />
           
           <InputField placeholder="Nombre completo" value={nombre} onChangeText={setNombre} />
           <InputField 
@@ -223,7 +229,7 @@ export function EditUserScreen({ route, navigation }) {
 
           {!!errorGuardado && <Text style={styles.errorGuardado}>{errorGuardado}</Text>}
 
-          <Button title="Guardar Cambios" onPress={handleUpdate} loading={loading} />
+          <Button title="Guardar Cambios" onPress={handleUpdate} loading={loading} disabled={!hayCambios} />
           
           {/* Botón rojo secundario para eliminar */}
           <Button 
