@@ -2,6 +2,51 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-15 22:30 · PUNTO DE CORTE: probar antes de seguir
+Acá se frena el código nuevo (salvo las fotos en Supabase Storage, que termina el backend) y se prueba todo. Ramas: `editar-perfil-y-tests` en los dos repos, sin push. Usar solo cuentas de prueba.
+
+**Antes de probar**
+- [ ] Recompilar la app (`npm run android`): la app instalada vieja no tiene NetInfo.
+- [ ] Supabase → Authentication → Email OTP Expiration: 70 minutos o menos.
+- [ ] Backend corriendo con la rama `editar-perfil-y-tests` y la migración 022 aplicada (ya está).
+
+**Editar perfil**
+- [ ] Cambiar solo la foto, solo el país, solo zurdo: guarda.
+- [ ] Quitar la foto, vaciar el país y poner "Sin especificar" en Género; salir y volver a entrar: quedan vacíos.
+- [ ] Abrir sin tocar nada: "Guardar" apagado.
+- [ ] Cambiar la privacidad: se guarda.
+- [ ] Perfil con nombre ofensivo viejo (cargado en la base): cambiar la foto y que guarde.
+- [ ] Crear un perfil nuevo con y sin género.
+
+**Fotos (cuando el backend termine Storage)**
+- [ ] Foto nueva de perfil y de grupo: se ve en amigos, solicitudes, ranking, grupos y menú lateral.
+- [ ] Cambiar y quitar la foto: se ve la nueva o la inicial, nunca la vieja.
+- [ ] Las fotos que había antes de la migración se siguen viendo.
+
+**Campanita y menú**
+- [ ] Desde otra cuenta, mandar una solicitud: la campanita la cuenta en menos de 30 s; al aceptarla, baja.
+- [ ] Menú lateral → sitio web: abre melodika.app.
+
+**Eliminar cuenta desde la web**
+- [x] Con su propio enlace, borra (probado el 15/12).
+- [ ] Un enlace de "confirmar cuenta" o de "recuperar contraseña" en `/eliminar-cuenta`: no borra.
+- [ ] Cuenta de Google y cuenta sin confirmar.
+
+**Correos**
+- [ ] Confirmar cuenta, recuperar contraseña, denuncia y contacto.
+
+**Con dos celulares** (ver también la entrada "PENDIENTE: probar antes de lanzar" del 07/12)
+- [ ] Chat de grupo, mensajes de quien elimina su perfil o cuenta, denunciar y bloquear (y que llegue el mail).
+
+**Otros**
+- [ ] Sin conexión: modo avión, backend apagado, cuenta nueva sin datos, versión web.
+- [ ] Iniciar sesión con Google.
+- [ ] Android: "Atrás" desde las pantallas del menú. Ranking en pantallas angostas.
+- [ ] iPhone (con EAS): franja del teclado en el chat y diagrama de acorde.
+- [ ] Con la guitarra: práctica, ritmo, afinador y tocar canción.
+
+Lo que salga mal se anota acá debajo de cada punto y se arregla antes de seguir con lo nuevo.
+
 ## 2026-12-15 22:00 · La campanita pide solo el número de solicitudes
 - **Antes:** cada 30 s, mientras la pantalla de inicio estaba visible, se bajaba la lista entera de solicitudes (con las fotos de cada persona) solo para contarlas.
 - **Ahora:** usa `GET /perfiles/:id/solicitudes/conteo`, que responde `{ recibidas: n }`. La pantalla de Solicitudes sigue pidiendo la lista completa.
