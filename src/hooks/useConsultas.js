@@ -7,6 +7,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { leccionesService } from '../services/aprender/leccionesService';
 import { amistadesService } from '../services/social/amistadesService';
 import { gruposService } from '../services/social/gruposService';
+import { moderacionService } from '../services/social/moderacionService';
 import { rankingsService } from '../services/social/rankingsService';
 import { cancionesService } from '../services/aprender/cancionesService';
 import { queryClient } from '../api/queryClient';
@@ -99,6 +100,19 @@ export async function guardarMiInvitacion(perfilId, invitacion) {
   await queryClient.cancelQueries({ queryKey });
   queryClient.setQueryData(queryKey, invitacion);
 }
+
+// Las personas bloqueadas por la cuenta. Vence enseguida: se pide de nuevo cada vez que se abre la lista.
+export const useBloqueados = (perfilId) =>
+  useQuery({
+    queryKey: ['bloqueados', perfilId],
+    queryFn: () => moderacionService.bloqueados(perfilId),
+    enabled: !!perfilId,
+    staleTime: 0,
+  });
+
+// Al desbloquear: sale de la lista en el momento, sin esperar a que se vuelva a pedir
+export const quitarDeBloqueados = (perfilId, personaId) =>
+  queryClient.setQueryData(['bloqueados', perfilId], (actuales) => actuales?.filter((p) => p.id !== personaId));
 
 export const useMisGrupos = (perfilId, texto = '') =>
   useQuery({

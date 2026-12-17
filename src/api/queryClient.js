@@ -40,6 +40,9 @@ export const queryClient = new QueryClient({
       // Pide aunque no haya internet: así la pantalla muestra el error con "Reintentar" en vez de quedarse
       // cargando para siempre (con el modo por defecto, la consulta se pausa en silencio sin conexión)
       networkMode: 'always',
+      // Con networkMode 'always', React Query deja apagada la recarga al volver internet: hay que pedirla.
+      // 'always' recarga también lo que se cargó hace poco, para que no quede a la vista un error viejo.
+      refetchOnReconnect: 'always',
     },
   },
 });

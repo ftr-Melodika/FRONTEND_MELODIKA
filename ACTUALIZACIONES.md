@@ -2,6 +2,45 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-17 13:10 · Al volver internet, las pantallas se recargan solas
+- **Antes:** si una pantalla fallaba sin conexión, el error quedaba hasta tocar "Reintentar", aunque volviera internet.
+- **Causa:** con `networkMode: 'always'`, React Query apaga por su cuenta la recarga al reconectar. Ahora se pide con `refetchOnReconnect: 'always'` (`api/queryClient.js`).
+- **"Personas bloqueadas"** se cargaba a mano, sin React Query, y no se enteraba. Pasó a `useBloqueados` (`hooks/useConsultas.js`); al bloquear o desbloquear se actualiza sola (`services/social/moderacionService.js`, `components/moderacion/PerfilesBloqueados.js`).
+- [x] Probado en el Moto G82 con modo avión: "¿Quién va a tocar hoy?", Inicio y "Personas bloqueadas" se recuperan sin tocar nada. Desbloquear funciona. Tests 396/396.
+
+## 2026-12-17 12:48 · Primera prueba en un celular Android (solo pruebas, sin cambios en la app)
+Moto G82 con Android 13, rama `union-main` de los dos repos, backend local y base real. Versión de desarrollo, manejada por USB. Las cuentas usadas ya se eliminaron. **No se probó nada de música:** queda para una persona con guitarra.
+
+**Anduvo bien**
+- [x] Compilar e instalar en Android. Tests de `union-main`: 396/396.
+- [x] Registro (frena a menores de 13), aviso de cuenta sin confirmar, confirmar con el correo, iniciar y cerrar sesión.
+- [x] **Iniciar sesión con Google**, y eliminar esa cuenta desde la app.
+- [x] Crear perfil (con buscador de país) y editarlo (modo zurdo).
+- [x] "Atrás" de Android: vuelve a Inicio desde 12 pantallas del menú (faltan Canciones y Afinador), a Mis grupos desde el chat y a los cursos desde los ejercicios.
+- [x] Cuenta nueva sin datos: las pantallas vacías se entienden. Teclado: muestra arriba lo que se escribe.
+- [x] Campanita, aceptar solicitud, crear grupo y chat. La otra persona se simuló con llamadas al backend, no con un segundo celular.
+- [x] Denunciar un mensaje, bloquear y desbloquear. Mensajes de una cuenta eliminada: "Usuario eliminado / Mensaje eliminado".
+- [x] Eliminar la cuenta con contraseña (con una equivocada, avisa y no borra).
+
+**Errores encontrados** (los dos primeros ya corregidos; el resto, sin tocar)
+- [x] **Al volver internet, las pantallas con error no se recargaban solas.** Corregido y probado el mismo día: ver la entrada de arriba.
+- [x] **Eliminar desde la web una cuenta sin confirmar:** llegaba el correo de bienvenida, sin forma de eliminar. Resuelto en el backend: la página de ese correo ahora también ofrece "Eliminar mi cuenta".
+- [ ] El cartel "Sin conexión" tapa el título de la pantalla.
+- [ ] En "¿Quién va a tocar hoy?" se ve un octágono gris adentro del círculo de "Nuevo perfil".
+- [ ] Google muestra "Ir a vfjyxlggrwqwavokuqfe.supabase.co" en vez de Melodika.
+- [ ] Al tocar "Ahora no" en nuestra ventana del micrófono, el aviso manda a los ajustes del celular, aunque Android todavía no preguntó nada.
+- [ ] Hay dos logros distintos con el mismo nombre: "Primeros acordes".
+- [ ] Chat de grupo: se confirma que en la lista de miembros entran unas dos personas.
+
+**No se pudo probar**
+- [ ] Correos de contacto y denuncia: los sigue frenando Avast (firma Gmail con su certificado "no confiable"). La denuncia se guarda igual y Contacto muestra el error sin perder lo escrito.
+- [ ] Eliminar desde la web una cuenta de Google, fotos en el celular, iPhone y todo lo musical.
+- [ ] Backend apagado: solo se vieron pantallas ya cargadas antes (no se rompen; Inicio avisa, Ranking y Solicitudes no).
+
+**Para compilar Android en Windows:** hacen falta Java 17 y el Android SDK; con Avast, `JAVA_TOOL_OPTIONS=-Djavax.net.ssl.trustStoreType=Windows-ROOT -Djavax.net.ssl.trustStore=NUL`; y por el límite de largo de las rutas, `-DCMAKE_OBJECT_PATH_MAX=200` y un `buildStagingDirectory` corto en `android/app/build.gradle` (se pierde si se regenera `android/`).
+
+**Quedaron sin borrar:** dos cuentas de prueba sin confirmar (terminadas en `+b1217` y `+c1217`) y el "Grupo Prueba 1217" si el backend no borra los grupos que quedan sin miembros.
+
 ## 2026-12-16 18:45 · Guitarra simulada, unión con main y correos (solo pruebas, sin cambios en la app)
 Todo desde la PC, en la versión web. **En un celular no se probó nada.**
 
@@ -12,8 +51,8 @@ Todo desde la PC, en la versión web. **En un celular no se probó nada.**
 - [x] Unión con `main` en una copia aparte: tests 396/396, compila para web y Android, y pasan perfil, grupos, chat, ranking y 5 lecciones. El registro nuevo frena a menores de 13, y el backend unido lo acepta (39 de 40 pruebas contra la base real: solo falla el correo de contacto, por Avast). Quedó en la rama `union-main` de los dos repos.
 
 **Hay que resolver antes de publicar**
-- [ ] **Los enlaces de los correos no abren:** van a `https://api.melodika.app`, que todavía no existe. Falta publicar el backend en Render y crear el registro `api` en el dominio (`docs/despliegue.md` del backend).
-- [ ] `src/config/api.js`: `main` apunta al ngrok de un compañero y esta rama a la IP de Fede. Para publicar tiene que ser `https://api.melodika.app/api`.
+- [ ] **Los enlaces de los correos no abren:** van a `https://api.melodika.app`, que todavía no existe. Falta publicar el backend en Render y crear el registro `api` en el dominio (`docs/despliegue.md` del backend). probar las cosas con localhost:3000
+- [ ] `src/config/api.js`: `main` apunta al ngrok de un compañero y esta rama a la IP de Fede. Para publicar tiene que ser `https://api.melodika.app/api`. Eso se tiene que tener en cuenta cuando salga
 - [ ] El correo de recuperar contraseña llega con el asunto en inglés, "Reset your password" (se cambia en Supabase → Authentication → Email Templates).
 
 **Pendiente para cuando haya celular**
