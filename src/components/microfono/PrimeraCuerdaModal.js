@@ -1,5 +1,6 @@
 // Archivo: src/components/microfono/PrimeraCuerdaModal.js
-// Bienvenida al crear un perfil: "Tocá cualquier cuerda para comenzar". Cuando el micrófono oye
+// Primer paso del tutorial de bienvenida si la persona tiene la guitarra a mano (ver TutorialContext):
+// "Tocá cualquier cuerda para comenzar". Cuando el micrófono oye
 // una nota que se mantiene (una cuerda que suena, no un ruido suelto), aparece un tic, se tira
 // confeti desde los costados y se cierra sola. Se puede saltear con "Ahora no".
 // Si no hay una medición del ruido vigente, antes pide un momento de silencio y mide.

@@ -7,6 +7,7 @@ import { MenuButton } from '../menu/MenuButton';
 import { SideMenu } from '../menu/SideMenu';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { COLORES } from '../../theme/colores';
+import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
 
 export function LeccionSidebar({ leccion, paso, totalPasos, instruccion }) {
   const insets = useSafeAreaInsets();
@@ -31,9 +32,12 @@ export function LeccionSidebar({ leccion, paso, totalPasos, instruccion }) {
         ))}
       </View>
 
-      <ScrollView style={styles.instructionsScroll} contentContainerStyle={styles.instructionsContent}>
-        <Text style={styles.instructionInfo}>{instruccion}</Text>
-      </ScrollView>
+      {/* El tutorial de bienvenida la señala en la primera clase */}
+      <ObjetivoTutorial id="instruccionLeccion" style={styles.instructionsScroll}>
+        <ScrollView style={styles.instructionsScroll} contentContainerStyle={styles.instructionsContent}>
+          <Text style={styles.instructionInfo}>{instruccion}</Text>
+        </ScrollView>
+      </ObjetivoTutorial>
 
       {leccion?.estado === 'completada' && (
         <TextoConIcono nombre="completado" tamano={15} acento={COLORES_ICONO.verde} centrado style={styles.yaHecha}>Ya completaste esta lección</TextoConIcono>

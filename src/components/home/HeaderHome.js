@@ -2,6 +2,7 @@ import { Icono, COLORES_ICONO } from '../icono/Icono';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MenuButton } from '../menu/MenuButton';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
 
 // Con `curso` muestra su nombre y un botón para volver a la lista (onVolver); sin curso, "Tus cursos".
 export function HeaderHome({ perfil, cuenta, curso, solicitudesPendientes = 0, onVolver, onOpenMenu, onOpenNotificaciones }) {
@@ -13,7 +14,9 @@ export function HeaderHome({ perfil, cuenta, curso, solicitudesPendientes = 0, o
     <View style={styles.topBar}>
       {/* Izquierda: menú + saludo (el saludo se recorta si no entra) */}
       <View style={styles.left}>
-        <MenuButton onPress={onOpenMenu} />
+        <ObjetivoTutorial id="botonMenu">
+          <MenuButton onPress={onOpenMenu} />
+        </ObjetivoTutorial>
         <Text style={styles.welcomeText} numberOfLines={1}>
           Hola, {nombreMostrar}
         </Text>
@@ -40,28 +43,30 @@ export function HeaderHome({ perfil, cuenta, curso, solicitudesPendientes = 0, o
 
       {/* Derecha: estadísticas (nunca se achican) */}
       <View style={styles.right}>
-        <TouchableOpacity
-          style={styles.campana}
-          onPress={onOpenNotificaciones}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel={solicitudesPendientes > 0 ? `Notificaciones: ${solicitudesPendientes} ${solicitudesPendientes === 1 ? 'solicitud pendiente' : 'solicitudes pendientes'}` : 'Notificaciones'}
-        >
-          <Icono nombre="campana" tamano={20} />
-          {solicitudesPendientes > 0 && (
-            <View style={styles.badge}>
-              <Text style={styles.badgeTexto}>{solicitudesPendientes > 9 ? '9+' : solicitudesPendientes}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
-        <View style={styles.statChip}>
+        <ObjetivoTutorial id="campana">
+          <TouchableOpacity
+            style={styles.campana}
+            onPress={onOpenNotificaciones}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={solicitudesPendientes > 0 ? `Notificaciones: ${solicitudesPendientes} ${solicitudesPendientes === 1 ? 'solicitud pendiente' : 'solicitudes pendientes'}` : 'Notificaciones'}
+          >
+            <Icono nombre="campana" tamano={20} />
+            {solicitudesPendientes > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeTexto}>{solicitudesPendientes > 9 ? '9+' : solicitudesPendientes}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </ObjetivoTutorial>
+        <ObjetivoTutorial id="xp" style={styles.statChip}>
           <Icono nombre="rayo" tamano={17} acento={COLORES_ICONO.rayo} />
           <Text style={styles.statText}>{perfil?.xp ?? 0} XP</Text>
-        </View>
-        <View style={styles.statChip}>
+        </ObjetivoTutorial>
+        <ObjetivoTutorial id="racha" style={styles.statChip}>
           <Icono nombre="llama" tamano={17} acento={COLORES_ICONO.llama} />
           <Text style={styles.statText}>{racha} {racha === 1 ? 'día' : 'días'}</Text>
-        </View>
+        </ObjetivoTutorial>
       </View>
     </View>
   );

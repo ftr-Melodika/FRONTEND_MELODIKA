@@ -11,6 +11,9 @@ import { AvisosProvider } from './src/context/AvisosContext';
 import { RachaProvider } from './src/context/RachaContext';
 // El permiso del micrófono va arriba de todo: su ventana puede aparecer sobre cualquier pantalla
 import { PermisoMicrofonoProvider } from './src/context/PermisoMicrofonoContext';
+// El tutorial de bienvenida: lo usan Inicio, el menú y la lección. Necesita el perfil (AuthProvider) y los avisos
+import { TutorialProvider } from './src/context/TutorialContext';
+import { FinDelTutorial } from './src/components/tutorial/BienvenidaTutorial';
 // Importamos tu sistema de navegación (las pantallas)
 import { AppNavigator } from './src/navigation/AppNavigator';
 
@@ -28,7 +31,10 @@ export default function App() {
           <StatusBar hidden />
           <RachaProvider>
             <PermisoMicrofonoProvider>
-              <AppNavigator />
+              <TutorialProvider>
+                <AppNavigator />
+                <FinDelTutorial />
+              </TutorialProvider>
             </PermisoMicrofonoProvider>
           </RachaProvider>
         </AuthProvider>

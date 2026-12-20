@@ -1,6 +1,10 @@
 // Reemplazar por la URL del backend de cada uno (SIEMPRE terminando en /api)
+// Por ahora cada desarrollador usa el backend en su propia compu: va la IP de la compu en la red wifi
+// (el celular tiene que estar en la misma wifi). Si la IP de la compu cambia, hay que cambiarla acá.
+const SERVER_URL = 'http://192.168.1.23:3000/api'; // Backend en la compu de Federico (wifi)
+//const SERVER_URL = 'http://localhost:3000/api'; // Por cable USB: adb reverse tcp:3000 tcp:3000
 //const SERVER_URL = 'http://192.168.0.232:3000/api'; // IP gasti
-const SERVER_URL = 'https://corroding-confused-polka.ngrok-free.dev/api'; // ngrok gasti
+//const SERVER_URL = 'https://corroding-confused-polka.ngrok-free.dev/api'; // ngrok gasti
 //const SERVER_URL = 'https://compile-upturned-greedily.ngrok-free.dev/api'; // Ngrok Juanma
 //const SERVER_URL = 'https://national-retake-exquisite.ngrok-free.dev/api'; // IP IVO
 

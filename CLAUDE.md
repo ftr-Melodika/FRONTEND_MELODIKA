@@ -56,6 +56,7 @@ Este repo trabaja junto con BACKEND_MELODIKA, que puede tener su propio chat de 
 - **"Saltear" en las clases con vista inmersiva** (decisión de 2026-12): en el menú de pausa está siempre disponible, salvo en los cambios hasta los 2 minutos o 5 pasadas falladas. Cuando ya se puede saltear (a los 20 s; en los cambios, con esa regla) aparece un cartelito chico arriba a la izquierda, que se puede cerrar. En la cejilla no, porque ya está "No me sale".
 - **Consejos tras 3 errores** en la misma nota o acorde: solo en las prácticas de las clases (no en el riff en movimiento), al 3er intento fallido. En las notas no se dicen números de traste: "Parece que estás en otro traste." o, si es otra cuerda, "Parece que estás en otro traste y otra cuerda." Volver a pulsar mal (aunque la guitarra siga sonando) cuenta como otro intento.
 - **Links de invitación**: primero se elige qué perfil está usando el celular y después se muestra la invitación (no se usa el último perfil sin preguntar).
+- **Tutorial de bienvenida** (decisión de 2026-12): a cada perfil nuevo, una vez, Inicio le muestra "¡Bienvenido a Melodika!" y "¿Tenés la guitarra a mano?". Después, cartelitos que oscurecen todo menos lo que explican: Inicio (XP, racha, campanita, curso, clase, menú) y adentro del menú lateral. En los pasos clave hay que tocar lo iluminado; en el resto, "Siguiente". Siempre se puede "Saltear tutorial", y "atrás" pregunta "¿Salir del tutorial?". **Con guitarra** empieza con "Tocá cualquier cuerda" y termina adentro de "Afiná tu guitarra" (la clase de verdad). **Sin guitarra** termina con una clase de muestra (`ClaseMuestraScreen`): las notas suenan solas, sin micrófono, sin XP y sin guardar nada. Se guarda en el celular, no en el backend (`tutorialPendiente:<perfilId>`). Se puede volver a ver desde Soporte → "Ver el tutorial" (sin la pregunta de la guitarra, con la muestra). La primera clase con mástil de un perfil nuevo muestra una vez "Para pausar, tocá la pantalla". Los pasos están en `utils/tutorial/pasos.js` y su orden en `recorrido.js`; lo que se ilumina se envuelve en `<ObjetivoTutorial id>`.
 
 ## 5. Dónde va cada cosa
 La app se ordena en dos niveles: primero por tipo de archivo (pantalla, componente, hook…) y adentro por tema.
@@ -63,15 +64,15 @@ La app se ordena en dos niveles: primero por tipo de archivo (pantalla, componen
 | Carpeta | Qué contiene | Subcarpetas |
 | --- | --- | --- |
 | `src/screens/` | Una pantalla por archivo (`XxxScreen.js`). Solo arman la vista y usan hooks. | `aprender/`, `ayuda/`, `cuenta/`, `perfil/`, `social/` |
-| `src/components/` | Piezas reutilizables. No hay archivos sueltos en la raíz. | `ui/` (piezas generales), `avisos/` (alerta, cartelito, sin conexión), `form/` (con `campos/`), `menu/`, `microfono/`, `perfil/`, `leccion/` (con `pasos/`, `practica/`, `mastil/`, `cejilla/`, `ventanas/`: menú de pausa y avisos sobre la clase), `grupos/` (con `administrar/`), `moderacion/`, `home/`, `canciones/`, `afinador/`, `ranking/`, `icono/` |
-| `src/hooks/` | Lógica con estado. Sueltos, los de datos y generales (`useConsultas`, `useServicios`, `useZurdo`…). | `microfono/` (todo lo que escucha), `social/` (chat, grupos, invitaciones), `ui/` (teclado, márgenes, desplegables), `cuenta/` (perfiles y formulario de perfil) |
+| `src/components/` | Piezas reutilizables. No hay archivos sueltos en la raíz. | `ui/` (piezas generales), `avisos/` (alerta, cartelito, sin conexión), `form/` (con `campos/`), `menu/`, `microfono/`, `perfil/`, `leccion/` (con `pasos/`, `practica/`, `mastil/`, `cejilla/`, `ventanas/`: menú de pausa y avisos sobre la clase), `grupos/` (con `administrar/`), `moderacion/`, `home/`, `canciones/`, `afinador/`, `ranking/`, `icono/`, `tutorial/` (capa, cartelito, objetivos y tarjetas del tutorial de bienvenida) |
+| `src/hooks/` | Lógica con estado. Sueltos, los de datos y generales (`useConsultas`, `useServicios`, `useZurdo`…). | `microfono/` (todo lo que escucha), `social/` (chat, grupos, invitaciones), `ui/` (teclado, márgenes, desplegables), `cuenta/` (perfiles y formulario de perfil), `tutorial/` (tutorial de bienvenida, consejo de la pausa y notas simuladas de la clase de muestra) |
 | `src/services/` | Llamadas al backend, una por módulo. | `aprender/`, `cuenta/`, `social/` |
-| `src/utils/` | Lógica pura sin React, cada una con su test en `tests/`. Sueltas, las generales. | `cuenta/`, `musica/` (con `microfono/`: micrófono y ruido; `ritmo/`: riff y tempo), `leccion/`, `social/` |
+| `src/utils/` | Lógica pura sin React, cada una con su test en `tests/`. Sueltas, las generales. | `cuenta/`, `musica/` (con `microfono/`: micrófono y ruido; `ritmo/`: riff y tempo), `leccion/`, `social/`, `tutorial/` (pasos y orden del tutorial, posición del cartelito, notas simuladas) |
 | `tests/` | Los tests, con las mismas carpetas que `src/` (`tests/utils/musica/ritmo/ritmo.test.js` prueba `src/utils/musica/ritmo/ritmo.js`). Los datos de ejemplo para pruebas (`*.fixture.js`) también van acá. | `utils/` (con las mismas subcarpetas) |
 | `src/api/` | Cliente axios con tokens (`axiosClient`, `tokenSesion`) y caché (`queryClient`). | |
 | `src/config/api.js` | URL del backend y todos los `ENDPOINTS`. | |
-| `src/context/` | Estado global: sesión (`AuthContext`), racha (`RachaContext`), permiso de micrófono (`PermisoMicrofonoContext`), vista de la lección (`VistaLeccionContext`) y avisos (`AvisosContext`: alerta propia, cartelito y cartel de sin conexión). | |
-| `src/data/`, `src/theme/` | Datos fijos, fuentes, colores (`colores.js`) y cortina de los carteles (`cortina.js`). | |
+| `src/context/` | Estado global: sesión (`AuthContext`), racha (`RachaContext`), permiso de micrófono (`PermisoMicrofonoContext`), vista de la lección (`VistaLeccionContext`), avisos (`AvisosContext`: alerta propia, cartelito y cartel de sin conexión) y tutorial de bienvenida (`TutorialContext`). | |
+| `src/data/`, `src/theme/` | Datos fijos (canciones, géneros, la clase de muestra del tutorial), fuentes, colores (`colores.js`) y cortina de los carteles (`cortina.js`). | |
 | `plugins/` | Plugins de configuración de Expo que modifican el proyecto nativo al compilar (`withModalEnRecorte`). | |
 | `scripts/` | Scripts de apoyo (`generarClics.mjs`). | |
 
@@ -109,7 +110,7 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 - El detector de golpes (`src/utils/musica/ritmo/ritmo.js`) escucha graves y medios; el clic del metrónomo es agudo (3–4 kHz) para no contarse como golpe. Si se cambian los sonidos, regenerarlos con `node scripts/generarClics.mjs`.
 - Todo lo que dibuje la guitarra o el mástil tiene que respetar el modo zurdo (`useZurdo`). **El modo zurdo es una guitarra de zurdo**: espeja mástiles, riffs, dibujos y videos de izquierda a derecha.
 - **En todos los mástiles la 6ta cuerda (la más gruesa) va arriba y la 1ra abajo**, para diestros y zurdos (decisión de 2026-12).
-- **El permiso del micrófono se pide la primera vez que se llega a Inicio** (nunca sobre el inicio de sesión). Si no se aceptó, se pide de nuevo justo antes de algo que escucha (práctica, riff, ritmo, afinador, tocar canción, bienvenida del perfil nuevo).
+- **El permiso del micrófono se pide la primera vez que se llega a Inicio** (nunca sobre el inicio de sesión). Con un perfil nuevo, el tutorial de bienvenida lo corre: con guitarra se pide antes de "Tocá cualquier cuerda"; sin guitarra o salteándolo, al terminar el tutorial (la clase de muestra nunca lo pide ni lo abre). Si no se aceptó, se pide de nuevo justo antes de algo que escucha (práctica, riff, ritmo, afinador, tocar canción, "Tocá cualquier cuerda").
 - **El micrófono se usa solo cuando se necesita**: fuera de ese primer pedido, nunca se pide ni se abre en pantallas de teoría, video, quiz o listados.
 - **Un solo dueño del micrófono a la vez**: dos partes de la app no deben abrirlo simultáneamente.
 - **Si otra pantalla tapa a la que escucha, el micrófono se apaga** y se retoma al volver.
@@ -135,7 +136,7 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 - Teclado: en iPhone, mientras se escribe, se ve lo escrito arriba del teclado y se puede cerrar con "Listo". Los campos nuevos usan `InputField` o `CampoTexto` (no `TextInput` directo), y cada `Modal` con campos suma `<BarraTeclado />` (las pantallas ya la tienen por `Background`). Vale también para los buscadores.
 
 ## 10. Configuración y seguridad
-- `SERVER_URL` en `src/config/api.js` es la IP o el ngrok de cada uno. No cambiarlo salvo que se pida, y nunca commitear la IP personal de alguien en lugar de la de otro.
+- `SERVER_URL` en `src/config/api.js`: por ahora (decisión de 2026-12, hasta publicar el backend) cada desarrollador usa el backend en su propia compu, con la IP de la compu en la wifi (el celular en la misma wifi; si la IP cambia, se cambia ahí). No cambiarlo salvo que se pida, y nunca commitear la IP personal de alguien en lugar de la de otro.
 - En el frontend no hay secretos: la URL de Supabase es pública. Si algo necesita una clave privada, va en el backend.
 - Los tokens se guardan solo desde `src/api/tokenSesion.js`: el refresh token (el que da acceso por mucho tiempo) en `expo-secure-store`, y el de acceso, que dura ~1 h, en AsyncStorage. No guardar tokens ni contraseñas en ningún otro lado.
 

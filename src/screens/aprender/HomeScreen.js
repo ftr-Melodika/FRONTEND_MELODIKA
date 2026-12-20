@@ -1,6 +1,6 @@
 // Archivo: src/screens/aprender/HomeScreen.js
 // Primero se ven los cursos; al elegir uno, sus ejercicios. Al volver de una lección se queda en el curso.
-import { useState, useContext, useCallback, useEffect, useMemo } from 'react';
+import { useState, useContext, useCallback, useEffect, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, BackHandler } from 'react-native';
 import { useIsFocused, useFocusEffect } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
@@ -18,6 +18,11 @@ import { useAvisoPendiente } from '../../hooks/useAvisoPendiente';
 import { TarjetasSkeleton } from '../../components/ui/Skeleton';
 import { PrimeraCuerdaModal } from '../../components/microfono/PrimeraCuerdaModal';
 import { useMicrofonoEnInicio } from '../../hooks/microfono/useMicrofonoEnInicio';
+import { useTutorial } from '../../hooks/tutorial/useTutorial';
+import { FASES } from '../../context/TutorialContext';
+import { CapaTutorial } from '../../components/tutorial/CapaTutorial';
+import { BienvenidaTutorial, InvitacionMuestra } from '../../components/tutorial/BienvenidaTutorial';
+import { ESCENAS, TIPOS_PASO, esEscenaDeClase } from '../../utils/tutorial/pasos';
 
 import { useMapa, useCantidadSolicitudes, useActualizarAlEnfocar, mensajeError, datosDesactualizados, TEXTO_DATOS_DESACTUALIZADOS } from '../../hooks/useConsultas';
 import { useServicioLecciones } from '../../hooks/useServicios';
@@ -40,8 +45,10 @@ export function HomeScreen({ navigation, route }) {
   const enfocada = useIsFocused();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  // Recién creado el perfil: "Tocá cualquier cuerda para comenzar" (una sola vez)
-  const [bienvenida, setBienvenida] = useState(!!route?.params?.bienvenida);
+  // Perfil recién creado: "¡Bienvenido a Melodika!" y el recorrido con cartelitos (ver TutorialContext)
+  const tutorial = useTutorial();
+  const tutorialLibre = tutorial.fase === FASES.LIBRE;
+  const pasoCuerda = tutorial.paso?.tipo === TIPOS_PASO.CUERDA;
   // null = lista de cursos; un id = los ejercicios de ese curso
   const [cursoElegido, setCursoElegido] = useState(null);
 
@@ -69,8 +76,11 @@ export function HomeScreen({ navigation, route }) {
   // Cartelito que recuerda una clase pendiente (salteada, o de cejilla que no salió)
   const avisoPendiente = useAvisoPendiente(perfilId, navigation);
 
-  // El permiso del micrófono: la primera vez y, para la bienvenida (que escucha una cuerda), antes de mostrarla
-  const bienvenidaLista = useMicrofonoEnInicio({ activo: enfocada && !cargando, bienvenida });
+  // El permiso del micrófono: la primera vez que se llega (si hay tutorial, al terminarlo) y, en el paso
+  // "Tocá cualquier cuerda" (con guitarra), antes de mostrarlo
+  const cuerdaLista = useMicrofonoEnInicio({ activo: enfocada && !cargando && (tutorialLibre || pasoCuerda), bienvenida: pasoCuerda });
+  // La bienvenida espera a que estén los cursos: el recorrido los muestra
+  const mostrarBienvenida = tutorial.fase === FASES.OFRECIDO && enfocada && !cargando && !errorMapa;
 
   useEffect(() => {
     if (!perfilId) navigation.replace('SelectUser');
@@ -102,15 +112,49 @@ export function HomeScreen({ navigation, route }) {
     });
   }, [cursos, actualizando, cursoElegido, perfilId, queryClient, leccionesService]);
 
-  const cerrarBienvenida = useCallback(() => {
-    setBienvenida(false);
-    // Para que no vuelva a aparecer si la pantalla se vuelve a montar con los mismos parámetros
-    navigation.setParams({ bienvenida: false });
-  }, [navigation]);
-
   const volverACursos = useCallback(() => {
     setCursoElegido(null);
   }, []);
+
+  // Sin guitarra: la clase de muestra, donde siguen los cartelitos
+  const verClaseMuestra = () => {
+    tutorial.avanzar();
+    navigation.navigate('ClaseMuestra');
+  };
+
+  // El recorrido arranca en la lista de cursos
+  const empezarTutorial = (conGuitarra) => {
+    setCursoElegido(null);
+    tutorial.empezar(conGuitarra);
+  };
+
+  // El paso del curso se explica sobre la lista de cursos (al repasar el tutorial puede haber uno abierto)
+  const pasoTutorialId = tutorial.paso?.id;
+  useEffect(() => {
+    if (tutorial.paso?.objetivo === 'cursoActual') setCursoElegido(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pasoTutorialId]);
+
+  // Terminados los cartelitos del menú (o salteado el tutorial desde ahí), el menú se cierra solo
+  const pasoEnMenu = tutorial.paso?.escena === ESCENAS.MENU;
+  const [menuDelTutorial, setMenuDelTutorial] = useState(false);
+  useEffect(() => {
+    if (pasoEnMenu) setMenuDelTutorial(true);
+    else if (menuDelTutorial) {
+      setMenuDelTutorial(false);
+      setIsMenuOpen(false);
+    }
+  }, [pasoEnMenu, menuDelTutorial]);
+
+  // Si se vuelve a Inicio con el tutorial todavía en la clase (se salió de ella sin terminarlo), se da por terminado
+  const escenaTutorial = useRef(null);
+  escenaTutorial.current = tutorial.paso?.escena ?? null;
+  const { terminar: terminarTutorial } = tutorial;
+  useFocusEffect(
+    useCallback(() => {
+      if (esEscenaDeClase(escenaTutorial.current)) terminarTutorial();
+    }, [terminarTutorial])
+  );
 
   // Al terminar un curso, la pantalla de la lección pide volver a la lista de cursos
   const verCursos = route?.params?.verCursos;
@@ -128,17 +172,21 @@ export function HomeScreen({ navigation, route }) {
     navigation.setParams({ cursoId: undefined });
   }, [cursoPedido, navigation]);
 
-  // En Android, el botón "atrás" desde los ejercicios vuelve a la lista de cursos. Solo con Inicio a la
-  // vista: con otra pantalla encima (una lección, Solicitudes), "atrás" es de esa pantalla.
+  // En Android, el botón "atrás" desde los ejercicios vuelve a la lista de cursos, y durante el tutorial
+  // pregunta si salir de él. Solo con Inicio a la vista: con otra pantalla encima (una lección,
+  // Solicitudes), "atrás" es de esa pantalla.
+  const enRecorrido = tutorial.fase === FASES.RECORRIENDO;
+  const { pedirSalir } = tutorial;
   useFocusEffect(
     useCallback(() => {
-      if (!cursoElegido) return undefined;
+      if (!cursoElegido && !enRecorrido) return undefined;
       const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
-        volverACursos();
+        if (enRecorrido) pedirSalir();
+        else volverACursos();
         return true;
       });
       return () => suscripcion.remove();
-    }, [cursoElegido, volverACursos])
+    }, [cursoElegido, enRecorrido, pedirSalir, volverACursos])
   );
 
   const handleSelectCurso = (curso) => {
@@ -147,6 +195,7 @@ export function HomeScreen({ navigation, route }) {
       return;
     }
     setCursoElegido(curso.id);
+    tutorial.tocar('cursoActual');
   };
 
   const handleLeccionPress = useCallback((leccion) => {
@@ -163,7 +212,8 @@ export function HomeScreen({ navigation, route }) {
       // Para que al terminar se pueda pasar directo al ejercicio siguiente
       lecciones: mapa.lecciones,
     });
-  }, [navigation, mapa, mostrarAlerta]);
+    tutorial.tocar('claseActual'); // Con guitarra, el tutorial sigue adentro de la primera clase
+  }, [navigation, mapa, mostrarAlerta, tutorial]);
 
   // Mientras llega el detalle del curso elegido no hay que mostrar los ejercicios del anterior
   const cursoListo = cursoElegido !== null && mapa.curso?.id === cursoElegido;
@@ -205,7 +255,10 @@ export function HomeScreen({ navigation, route }) {
           cuenta={cuenta}
           curso={cursoListo ? mapa.curso : null}
           onVolver={cursoElegido !== null ? volverACursos : undefined}
-          onOpenMenu={() => setIsMenuOpen(true)}
+          onOpenMenu={() => {
+            setIsMenuOpen(true);
+            tutorial.tocar('botonMenu');
+          }}
           solicitudesPendientes={solicitudesPendientes}
           onOpenNotificaciones={() => navigation.navigate('Solicitudes')}
         />
@@ -217,7 +270,7 @@ export function HomeScreen({ navigation, route }) {
         visible={isMenuOpen}
         onClose={() => setIsMenuOpen(false)}
       />
-      {avisoPendiente.pregunta && enfocada && !isMenuOpen && !bienvenidaLista && (
+      {avisoPendiente.pregunta && enfocada && !isMenuOpen && tutorialLibre && !cuerdaLista && (
         <AvisoPendiente
           pregunta={avisoPendiente.pregunta}
           cursoTitulo={avisoPendiente.pendiente.cursoTitulo}
@@ -230,7 +283,21 @@ export function HomeScreen({ navigation, route }) {
         />
       )}
       {/* Solo con Inicio a la vista: usa el micrófono y puede haber una invitación encima */}
-      <PrimeraCuerdaModal visible={bienvenidaLista} onCerrar={cerrarBienvenida} />
+      <PrimeraCuerdaModal visible={cuerdaLista} onCerrar={tutorial.avanzar} />
+
+      {/* Tutorial de bienvenida: la tarjeta inicial y los cartelitos de Inicio (la final va en App.js) */}
+      {enfocada && <CapaTutorial escena={ESCENAS.INICIO} />}
+      {mostrarBienvenida && (
+        <BienvenidaTutorial
+          nombre={perfil?.nombre}
+          onConGuitarra={() => empezarTutorial(true)}
+          onSinGuitarra={() => empezarTutorial(false)}
+          onSaltear={tutorial.terminar}
+        />
+      )}
+      {enfocada && tutorial.paso?.tipo === TIPOS_PASO.MUESTRA && (
+        <InvitacionMuestra onVer={verClaseMuestra} onSaltear={tutorial.pedirSalir} />
+      )}
     </Background>
   );
 }

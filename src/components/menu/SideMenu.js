@@ -10,12 +10,17 @@ import { SideMenuFooter } from './SideMenuFooter';
 import { SideMenuHeader } from './SideMenuHeader';
 import { MenuItem } from './MenuItem';
 import { AccordotionItem } from './AccordotionItem';
+import { useTutorial } from '../../hooks/tutorial/useTutorial';
+import { CapaTutorial } from '../tutorial/CapaTutorial';
+import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
+import { ESCENAS } from '../../utils/tutorial/pasos';
 
 const DRAWER_WIDTH = 300;
 const URL_SITIO_WEB = 'https://melodika.app';
 
 // El menú se dibuja dentro de un Modal: así queda por encima de cualquier pantalla
 // y tocar en cualquier lugar fuera del panel lo cierra.
+// Durante el tutorial de bienvenida, los cartelitos del menú se dibujan acá adentro (si no, el Modal los taparía).
 export function SideMenu({ visible, onClose }) {
   const { logout, perfil } = useContext(AuthContext);
   const navigation = useNavigation();
@@ -26,6 +31,30 @@ export function SideMenu({ visible, onClose }) {
   const slideAnim = useRef(new Animated.Value(-anchoTotal)).current;
   const fondoAnim = useRef(new Animated.Value(0)).current;
   const [isRendering, setIsRendering] = useState(false);
+  const [entro, setEntro] = useState(false); // Terminó de deslizarse: ya se puede medir dónde quedó cada opción
+
+  const { paso, repasar, pedirSalir } = useTutorial();
+  const enTutorial = paso?.escena === ESCENAS.MENU;
+  const scrollRef = useRef(null);
+  const posiciones = useRef({}); // id del objetivo → { y, alto } dentro de la lista
+  const altoLista = useRef(0);
+  // Para medir la posición de cada opción que ilumina el tutorial
+  const objetivo = (id) => ({
+    id,
+    onLayout: (e) => {
+      const { y, height } = e.nativeEvent.layout;
+      posiciones.current[id] = { y, alto: height };
+    },
+  });
+
+  // Si la opción que se explica no entra en pantalla, se desplaza la lista hasta ella
+  useEffect(() => {
+    if (!enTutorial || !entro) return;
+    const pos = posiciones.current[paso.objetivo];
+    if (!pos || !altoLista.current) return;
+    const y = Math.max(0, pos.y + pos.alto / 2 - altoLista.current / 2);
+    scrollRef.current?.scrollTo({ y, animated: false });
+  }, [enTutorial, entro, paso]);
 
   useEffect(() => {
     if (visible) {
@@ -34,8 +63,11 @@ export function SideMenu({ visible, onClose }) {
       Animated.parallel([
         Animated.timing(slideAnim, { toValue: 0, duration: 250, useNativeDriver: true }),
         Animated.timing(fondoAnim, { toValue: 1, duration: 250, useNativeDriver: true }),
-      ]).start();
+      ]).start(({ finished }) => {
+        if (finished) setEntro(true);
+      });
     } else if (isRendering) {
+      setEntro(false);
       Animated.parallel([
         Animated.timing(slideAnim, { toValue: -anchoTotal, duration: 220, useNativeDriver: true }),
         Animated.timing(fondoAnim, { toValue: 0, duration: 220, useNativeDriver: true }),
@@ -74,6 +106,19 @@ export function SideMenu({ visible, onClose }) {
     Linking.openURL(URL_SITIO_WEB).catch(() => {});
   };
 
+  // Vuelve a mostrar el tutorial de bienvenida, que arranca en Inicio
+  const verTutorial = () => {
+    onClose();
+    repasar();
+    if (pantallaActual !== 'Home') navigation.reset(estadoDesdeMenu(navigation.getState().routes, 'Home'));
+  };
+
+  // "Atrás" de Android: durante el tutorial pregunta si salir de él
+  const alPedirCerrar = () => {
+    if (enTutorial) pedirSalir();
+    else onClose();
+  };
+
   const handleLogout = async () => {
     onClose();
     await logout();
@@ -89,7 +134,7 @@ export function SideMenu({ visible, onClose }) {
       visible={isRendering}
       {...PROPS_CORTINA}
       animationType="none"
-      onRequestClose={onClose}
+      onRequestClose={alPedirCerrar}
       statusBarTranslucent
       navigationBarTranslucent
     >
@@ -107,7 +152,13 @@ export function SideMenu({ visible, onClose }) {
         >
           <SideMenuHeader perfil={perfil} />
 
-          <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll} contentContainerStyle={{ paddingBottom: insets.bottom + 10 }}>
+          <ScrollView
+            ref={scrollRef}
+            showsVerticalScrollIndicator={false}
+            style={styles.scroll}
+            contentContainerStyle={{ paddingBottom: insets.bottom + 10 }}
+            onLayout={(e) => { altoLista.current = e.nativeEvent.layout.height; }}
+          >
 
             <MenuItem
               title="Cursos"
@@ -116,52 +167,63 @@ export function SideMenu({ visible, onClose }) {
               onPress={() => irA('Home')}
             />
 
-            <AccordotionItem
-              title="Perfil"
-              icon="usuario"
-              {...acordeon('Perfil')}
-            >
+            <ObjetivoTutorial {...objetivo('menuPerfil')}>
+              <AccordotionItem
+                title="Perfil"
+                icon="usuario"
+                {...acordeon('Perfil')}
+              >
+                <MenuItem
+                  secundario
+                  title="Configuración"
+                  icon="ajustes"
+                  isActive={pantallaActual === 'EditUser'}
+                  onPress={() => irA('EditUser', { perfilAEditar: perfil })}
+                />
+                <MenuItem secundario title="Ajustes de cuenta" icon="candado" isActive={pantallaActual === 'AjustesCuenta'} onPress={() => irA('AjustesCuenta')} />
+                <MenuItem secundario title="Logros y recompensas" icon="trofeo" isActive={pantallaActual === 'Logros'} onPress={() => irA('Logros')} />
+                <MenuItem secundario title="Progreso" icon="barras" isActive={pantallaActual === 'Progreso'} onPress={() => irA('Progreso')} />
+                <MenuItem secundario title="Ranking" icon="medalla1" isActive={pantallaActual === 'Ranking'} onPress={() => irA('Ranking')} />
+              </AccordotionItem>
+            </ObjetivoTutorial>
+
+            <ObjetivoTutorial {...objetivo('menuCanciones')}>
               <MenuItem
-                secundario
-                title="Configuración"
-                icon="ajustes"
-                isActive={pantallaActual === 'EditUser'}
-                onPress={() => irA('EditUser', { perfilAEditar: perfil })}
+                title="Canciones"
+                icon="partitura"
+                isActive={pantallaActual === 'Canciones' || pantallaActual === 'Cancion'}
+                onPress={() => irA('Canciones')}
               />
-              <MenuItem secundario title="Ajustes de cuenta" icon="candado" isActive={pantallaActual === 'AjustesCuenta'} onPress={() => irA('AjustesCuenta')} />
-              <MenuItem secundario title="Logros y recompensas" icon="trofeo" isActive={pantallaActual === 'Logros'} onPress={() => irA('Logros')} />
-              <MenuItem secundario title="Progreso" icon="barras" isActive={pantallaActual === 'Progreso'} onPress={() => irA('Progreso')} />
-              <MenuItem secundario title="Ranking" icon="medalla1" isActive={pantallaActual === 'Ranking'} onPress={() => irA('Ranking')} />
-            </AccordotionItem>
+            </ObjetivoTutorial>
 
-            <MenuItem
-              title="Canciones"
-              icon="partitura"
-              isActive={pantallaActual === 'Canciones' || pantallaActual === 'Cancion'}
-              onPress={() => irA('Canciones')}
-            />
+            <ObjetivoTutorial {...objetivo('menuAfinador')}>
+              <MenuItem title="Afinador" icon="notas" isActive={pantallaActual === 'Afinador'} onPress={() => irA('Afinador')} />
+            </ObjetivoTutorial>
 
-            <MenuItem title="Afinador" icon="notas" isActive={pantallaActual === 'Afinador'} onPress={() => irA('Afinador')} />
+            <ObjetivoTutorial {...objetivo('menuComunidad')}>
+              <AccordotionItem title="Comunidad" icon="amigos" {...acordeon('Comunidad')}>
+                <MenuItem secundario title="Solicitudes y amigos" icon="saludo" isActive={pantallaActual === 'Solicitudes'} onPress={() => irA('Solicitudes')} />
+                <MenuItem secundario title="Dar feedback" icon="chat" isActive={pantallaActual === 'Feedback'} onPress={() => irA('Feedback')} />
+                <MenuItem secundario title="Grupos" icon="union" isActive={pantallaActual === 'Grupos' || pantallaActual === 'GrupoChat'} onPress={() => irA('Grupos')} />
+              </AccordotionItem>
+            </ObjetivoTutorial>
 
-            <AccordotionItem title="Comunidad" icon="amigos" {...acordeon('Comunidad')}>
-              <MenuItem secundario title="Solicitudes y amigos" icon="saludo" isActive={pantallaActual === 'Solicitudes'} onPress={() => irA('Solicitudes')} />
-              <MenuItem secundario title="Dar feedback" icon="chat" isActive={pantallaActual === 'Feedback'} onPress={() => irA('Feedback')} />
-              <MenuItem secundario title="Grupos" icon="union" isActive={pantallaActual === 'Grupos' || pantallaActual === 'GrupoChat'} onPress={() => irA('Grupos')} />
-            </AccordotionItem>
-
-            <AccordotionItem title="Soporte" icon="soporte" {...acordeon('Soporte')}>
-              <MenuItem
-                secundario
-                title="Preguntas frecuentes"
-                icon="pregunta"
-                isActive={pantallaActual === 'PreguntasFrecuentes'}
-                onPress={() => irA('PreguntasFrecuentes')}
-              />
-              <MenuItem secundario title="Uso del micrófono" icon="microfono" isActive={pantallaActual === 'UsoMicrofono'} onPress={() => irA('UsoMicrofono')} />
-              <MenuItem secundario title="Reportar errores" icon="insecto" isActive={pantallaActual === 'ReportarError'} onPress={() => irA('ReportarError')} />
-              <MenuItem secundario title="Contacto" icon="sobre" isActive={pantallaActual === 'Contacto'} onPress={() => irA('Contacto')} />
-              <MenuItem secundario title="Sitio web" icon="globo" onPress={abrirSitioWeb} />
-            </AccordotionItem>
+            <ObjetivoTutorial {...objetivo('menuSoporte')}>
+              <AccordotionItem title="Soporte" icon="soporte" {...acordeon('Soporte')}>
+                <MenuItem
+                  secundario
+                  title="Preguntas frecuentes"
+                  icon="pregunta"
+                  isActive={pantallaActual === 'PreguntasFrecuentes'}
+                  onPress={() => irA('PreguntasFrecuentes')}
+                />
+                <MenuItem secundario title="Ver el tutorial" icon="play" onPress={verTutorial} />
+                <MenuItem secundario title="Uso del micrófono" icon="microfono" isActive={pantallaActual === 'UsoMicrofono'} onPress={() => irA('UsoMicrofono')} />
+                <MenuItem secundario title="Reportar errores" icon="insecto" isActive={pantallaActual === 'ReportarError'} onPress={() => irA('ReportarError')} />
+                <MenuItem secundario title="Contacto" icon="sobre" isActive={pantallaActual === 'Contacto'} onPress={() => irA('Contacto')} />
+                <MenuItem secundario title="Sitio web" icon="globo" onPress={abrirSitioWeb} />
+              </AccordotionItem>
+            </ObjetivoTutorial>
 
             <View style={{ height: 10 }} />
 
@@ -172,6 +234,8 @@ export function SideMenu({ visible, onClose }) {
 
           </ScrollView>
         </Animated.View>
+
+        <CapaTutorial escena={ESCENAS.MENU} lista={entro} />
       </View>
     </Modal>
   );

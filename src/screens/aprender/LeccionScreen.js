@@ -30,6 +30,10 @@ import { useServicioRacha, useServicioLecciones } from '../../hooks/useServicios
 import { AvisoSaltear } from '../../components/leccion/ventanas/AvisoSaltear';
 import { MOTIVO_NO_ME_SALIO } from '../../utils/leccion/cursos';
 import { COLORES } from '../../theme/colores';
+import { CapaTutorial } from '../../components/tutorial/CapaTutorial';
+import { ConsejoPausa } from '../../components/tutorial/ConsejoPausa';
+import { useTutorialEnLeccion } from '../../hooks/tutorial/useTutorialEnLeccion';
+import { useConsejoPausa } from '../../hooks/tutorial/useConsejoPausa';
 
 // Texto por defecto de la barra lateral según el tipo de paso
 // Mientras la práctica no avise otra cosa: no se ofrece saltear abajo y el menú no lo bloquea
@@ -122,6 +126,9 @@ export function LeccionScreen({ route, navigation }) {
   const respondiendoPreguntas = pasoActual === 'practica' && tipoPractica === 'quiz';
   useRuidoAmbiente(!finishing && (!!fin || pasoActual === 'teoria' || respondiendoPreguntas || mostrarIntro || (jugandoInmersiva && pausado)));
   const salirDeLaClase = () => (irAtras ? irAtras() : navigation.goBack());
+  // Tutorial de bienvenida: los cartelitos de la primera clase y, una sola vez, el consejo de la pausa
+  const escenaTutorial = useTutorialEnLeccion(pasoActual);
+  const consejoPausa = useConsejoPausa(perfilId, jugandoInmersiva);
 
   // El botón "atrás" de Android abre la pausa (y la cierra si ya estaba abierta) en vez de salir de golpe
   useEffect(() => {
@@ -136,7 +143,7 @@ export function LeccionScreen({ route, navigation }) {
     return () => suscripcion.remove();
   }, [jugandoInmersiva]);
   // Con la ventana de la cejilla abierta, la práctica de atrás deja de escuchar
-  const enPausa = pausado || !!ventanaCejilla;
+  const enPausa = pausado || !!ventanaCejilla || consejoPausa.visible;
   const vistaInmersiva = useMemo(() => ({ inmersivo: true, pausado: enPausa, informarSalteo: setSalteo }), [enPausa]);
   // El cartelito de saltear va arriba a la izquierda (el título está centrado). Cerrado, vuelve a aparecer en la próxima consigna que se pueda saltear
   useEffect(() => {
@@ -392,6 +399,7 @@ export function LeccionScreen({ route, navigation }) {
             />
           ) : null}
           {ventanaNoMeSale}
+          {consejoPausa.visible ? <ConsejoPausa onCerrar={consejoPausa.cerrar} /> : null}
           <ModalTerminando visible={finishing} {...propsErrorGuardado} />
         </VistaLeccionContext.Provider>
       </Background>
@@ -442,6 +450,7 @@ export function LeccionScreen({ route, navigation }) {
 
       </View>
       {ventanaNoMeSale}
+      <CapaTutorial escena={escenaTutorial} />
       <ModalTerminando visible={finishing} {...propsErrorGuardado} />
     </Background>
   );

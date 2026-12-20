@@ -1,25 +1,30 @@
 // Archivo: src/components/leccion/practica/IntroPractica.js
 // La pantalla de antes de arrancar una práctica en la vista inmersiva: qué clase es, cuánto XP da y
 // la instrucción. Es lo único que se lee con calma; después el mástil ocupa toda la pantalla.
+// `sinXp`: la clase de muestra del tutorial, que no da XP.
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../ui/Button';
 import { Icono, COLORES_ICONO, TextoConIcono } from '../../icono/Icono';
 import { FUENTE_TITULO } from '../../../theme/fuentes';
 import { COLORES } from '../../../theme/colores';
+import { ObjetivoTutorial } from '../../tutorial/ObjetivoTutorial';
 
-export function IntroPractica({ titulo, xp, instruccion, onEmpezar, onVolver }) {
+export function IntroPractica({ titulo, xp, instruccion, onEmpezar, onVolver, sinXp = false }) {
   return (
     <View style={styles.container}>
       <View style={styles.icono}>
         <Icono nombre="guitarra" tamano={52} acento={COLORES_ICONO.violeta} />
       </View>
       <Text style={styles.titulo} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>{titulo || 'Lección'}</Text>
-      <TextoConIcono nombre="rayo" tamano={16} acento={COLORES_ICONO.rayo} centrado style={styles.xp}>{xp ?? 0} XP</TextoConIcono>
+      {sinXp ? null : <TextoConIcono nombre="rayo" tamano={16} acento={COLORES_ICONO.rayo} centrado style={styles.xp}>{xp ?? 0} XP</TextoConIcono>}
       {instruccion ? <Text style={styles.instruccion}>{instruccion}</Text> : null}
 
       <View style={styles.botones}>
         {onVolver ? <Button title="Volver" icono="volver" variant="secondary" onPress={onVolver} style={styles.boton} /> : null}
-        <Button title="Empezar" iconoDerecha="adelante" onPress={onEmpezar} style={[styles.boton, styles.botonEmpezar]} />
+        {/* El tutorial de bienvenida lo señala en la clase de muestra */}
+        <ObjetivoTutorial id="empezarPractica" style={styles.boton}>
+          <Button title="Empezar" iconoDerecha="adelante" onPress={onEmpezar} style={styles.botonEmpezar} />
+        </ObjetivoTutorial>
       </View>
       <Text style={styles.pista}>Durante la clase, tocá cualquier parte de la pantalla para pausar.</Text>
     </View>

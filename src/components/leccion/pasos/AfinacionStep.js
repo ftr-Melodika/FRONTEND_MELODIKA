@@ -11,6 +11,7 @@ import { useAfinacionGuiada } from '../../../hooks/microfono/useAfinacionGuiada'
 import { useTrasDemora } from '../../../hooks/ui/useTrasDemora';
 import { useAutoTerminar } from '../../../hooks/ui/useAutoTerminar';
 import { COLORES } from '../../../theme/colores';
+import { ObjetivoTutorial } from '../../tutorial/ObjetivoTutorial';
 
 const SEGUNDOS_PARA_SALTEAR = 180; // Todas las clases que siguen necesitan la guitarra afinada
 const AVISO_SALTEAR = 'Las próximas clases necesitan la guitarra afinada. Si saltás, afinala antes desde el Afinador.';
@@ -27,19 +28,22 @@ export function AfinacionStep({ afinacion, onBack, onFinish, finishing, textoFin
 
   return (
     <PasoLayout>
-      <View style={styles.cuerdas} accessibilityLabel={`${afinadas.length} de ${cuerdas.length} cuerdas afinadas`}>
-        {cuerdas.map(({ cuerda, nota }) => {
-          const hecha = afinadas.includes(cuerda);
-          const activa = !terminado && cuerda === cuerdaElegida;
-          return (
-            <View key={cuerda} style={[styles.chip, hecha && styles.chipHecho, activa && styles.chipActivo]}>
-              <Text style={styles.chipTexto}>{hecha ? '✓ ' : ''}{cuerda} • {nota}</Text>
-            </View>
-          );
-        })}
-      </View>
+      {/* Las cuerdas y la lectura las señala el tutorial de bienvenida en la primera clase */}
+      <ObjetivoTutorial id="cuerdasAfinacion">
+        <View style={styles.cuerdas} accessibilityLabel={`${afinadas.length} de ${cuerdas.length} cuerdas afinadas`}>
+          {cuerdas.map(({ cuerda, nota }) => {
+            const hecha = afinadas.includes(cuerda);
+            const activa = !terminado && cuerda === cuerdaElegida;
+            return (
+              <View key={cuerda} style={[styles.chip, hecha && styles.chipHecho, activa && styles.chipActivo]}>
+                <Text style={styles.chipTexto}>{hecha ? '✓ ' : ''}{cuerda} • {nota}</Text>
+              </View>
+            );
+          })}
+        </View>
+      </ObjetivoTutorial>
 
-      <View style={styles.lectura}>
+      <ObjetivoTutorial id="lecturaAfinacion" style={styles.lectura}>
         {terminado ? (
           <>
             <Text style={[styles.listo, { color: COLOR_AFINADA }]}>¡Guitarra afinada!</Text>
@@ -53,7 +57,7 @@ export function AfinacionStep({ afinacion, onBack, onFinish, finishing, textoFin
         ) : (
           <AvisoMicrofono estado={estado} />
         )}
-      </View>
+      </ObjetivoTutorial>
 
       {ofreceSaltear ? <Text style={styles.aviso} accessibilityLiveRegion="polite">{AVISO_SALTEAR}</Text> : null}
 

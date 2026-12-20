@@ -6,6 +6,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { Icono, COLORES_ICONO } from '../icono/Icono';
 import { cursoDestacado, tienePendientes } from '../../utils/leccion/cursos';
 import { COLORES } from '../../theme/colores';
+import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
 
 // La lista de cursos del backend puede traer el avance o no: si no viene, no se muestra la barra
 function avanceDe(curso) {
@@ -35,7 +36,7 @@ function Anillo({ tam, fraccion, children }) {
   );
 }
 
-function TarjetaCurso({ curso, numero, onPress, actual, onLayout }) {
+function TarjetaCurso({ curso, numero, onPress, actual }) {
   const bloqueado = !curso.desbloqueado;
   const avance = avanceDe(curso);
   // Aprobado con clases salteadas: abre el siguiente, pero le quedan pendientes (no está completado)
@@ -55,7 +56,6 @@ function TarjetaCurso({ curso, numero, onPress, actual, onLayout }) {
     <TouchableOpacity
       style={[styles.tarjeta, actual && styles.tarjetaActual, curso.completado && styles.tarjetaCompletada, bloqueado && styles.tarjetaBloqueada]}
       onPress={() => onPress(curso)}
-      onLayout={onLayout}
       activeOpacity={0.8}
       accessibilityRole="button"
       accessibilityLabel={`${curso.nombre}, ${estado}`}
@@ -106,19 +106,19 @@ export function CourseList({ cursos, onSelect }) {
         contentContainerStyle={styles.lista}
         onLayout={(e) => { medidas.current.ancho = e.nativeEvent.layout.width; centrarActual(); }}
       >
+        {/* El curso actual es el que ilumina el tutorial ("Tocalo para ver sus clases") */}
         {cursos.map((curso, i) => (
-          <TarjetaCurso
+          <ObjetivoTutorial
             key={curso.id}
-            curso={curso}
-            numero={i + 1}
-            onPress={onSelect}
-            actual={curso === actual}
+            id={curso === actual ? 'cursoActual' : null}
             onLayout={curso === actual ? (e) => {
               medidas.current.x = e.nativeEvent.layout.x;
               medidas.current.tam = e.nativeEvent.layout.width;
               centrarActual();
             } : undefined}
-          />
+          >
+            <TarjetaCurso curso={curso} numero={i + 1} onPress={onSelect} actual={curso === actual} />
+          </ObjetivoTutorial>
         ))}
       </ScrollView>
     </View>

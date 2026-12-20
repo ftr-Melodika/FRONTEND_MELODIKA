@@ -12,6 +12,7 @@ import { datosDePerfil, cumpleEdadMinima, MENSAJE_MENOR_DE_EDAD } from '../../ut
 // 👇 Importamos nuestro servicio especialista
 import { useServicioPerfiles } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
+import { useTutorial } from '../../hooks/tutorial/useTutorial';
 import { tomarInvitacionPendiente } from '../../hooks/social/useInvitacionLink';
 import { estadoTrasElegirPerfil } from '../../utils/social/invitaciones';
 import { COLORES } from '../../theme/colores';
@@ -21,6 +22,7 @@ export function CreateUserScreen({ navigation }) {
   const perfilesService = useServicioPerfiles();
   const { actualizarPerfil } = useContext(AuthContext);
   const { mostrarAlerta } = useAvisos();
+  const { ofrecerTutorial } = useTutorial();
 
   const { valores, cambiar } = useFormularioPerfil();
   const [loading, setLoading] = useState(false);
@@ -45,15 +47,16 @@ export function CreateUserScreen({ navigation }) {
         username: valores.username.trim(),
       });
 
-      // Guardamos en contexto global y navegamos. En Cursos lo recibe "Tocá cualquier cuerda para
-      // comenzar" (ver PrimeraCuerdaModal), que hace de bienvenida: no hace falta otra alerta.
+      // En Inicio lo recibe el tutorial: "¡Bienvenido a Melodika!" (ver TutorialContext), que hace de
+      // bienvenida: no hace falta otra alerta. Se marca antes de entrar con el perfil.
+      await ofrecerTutorial(nuevoPerfil.id);
       if (!(await actualizarPerfil(nuevoPerfil))) {
         navigation.goBack(); // Quedó creado: se elige desde la lista
         return;
       }
       // El historial arranca de nuevo en Inicio (sin la elección de perfiles debajo). Si había
       // llegado un link de invitación, se muestra ahora que se sabe quién es.
-      navigation.reset(estadoTrasElegirPerfil(tomarInvitacionPendiente(), { bienvenida: true }));
+      navigation.reset(estadoTrasElegirPerfil(tomarInvitacionPendiente()));
 
     } catch (error) {
       // El servicio ya filtró el error a un mensaje legible

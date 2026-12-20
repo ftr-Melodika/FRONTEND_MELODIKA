@@ -30,6 +30,7 @@ import { AjustesCuentaScreen } from '../screens/cuenta/AjustesCuentaScreen';
 import { EditUserScreen } from '../screens/perfil/EditUserScreen';
 import { HomeScreen } from '../screens/aprender/HomeScreen';
 import { LeccionScreen } from '../screens/aprender/LeccionScreen';
+import { ClaseMuestraScreen } from '../screens/aprender/ClaseMuestraScreen';
 import { AfinadorScreen } from '../screens/aprender/AfinadorScreen';
 import { CancionesScreen } from '../screens/aprender/CancionesScreen';
 import { CancionScreen } from '../screens/aprender/CancionScreen';
@@ -85,6 +86,7 @@ export function AppNavigator() {
             <Stack.Screen name="AjustesCuenta" component={AjustesCuentaScreen} />
             <Stack.Screen name="Home" component={HomeScreen} />
             <Stack.Screen name="Leccion" component={LeccionScreen} />
+            <Stack.Screen name="ClaseMuestra" component={ClaseMuestraScreen} />
             <Stack.Screen name="Progreso" component={ProgresoScreen} />
             <Stack.Screen name="Ranking" component={RankingScreen} />
             <Stack.Screen name="RankingGrupo" component={RankingGrupoScreen} />
