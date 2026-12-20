@@ -10,6 +10,7 @@ import { gruposService } from '../services/social/gruposService';
 import { moderacionService } from '../services/social/moderacionService';
 import { rankingsService } from '../services/social/rankingsService';
 import { cancionesService } from '../services/aprender/cancionesService';
+import { perfilesService } from '../services/cuenta/perfilesService';
 import { queryClient } from '../api/queryClient';
 
 // Al volver a una pantalla (el navigator no la desmonta) se actualiza solo si los datos ya vencieron
@@ -81,6 +82,16 @@ export const usePerfilSocial = (perfilId, otroId) =>
     queryKey: ['perfilSocial', perfilId, otroId],
     queryFn: () => amistadesService.obtenerPerfil(perfilId, otroId),
     enabled: !!perfilId && !!otroId,
+    staleTime: 0,
+  });
+
+// Uno de mis perfiles tal como está guardado (Editar perfil: zurdo y privacidad reales). Se pide cada vez que
+// se abre, porque la copia de la sesión puede estar vieja. Trae la foto: queda solo en memoria.
+export const usePerfil = (perfilId) =>
+  useQuery({
+    queryKey: ['perfil', perfilId],
+    queryFn: () => perfilesService.obtenerPerfil(perfilId),
+    enabled: !!perfilId,
     staleTime: 0,
   });
 

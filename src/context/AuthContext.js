@@ -19,9 +19,14 @@ export const AuthProvider = ({ children }) => {
   
   // NUEVO: Estado global para manejar el perfil activo
   const [perfil, setPerfil] = useState(null);
-  // El id del perfil activo en este momento: sirve para descartar respuestas viejas del servidor (ver refrescarPerfil)
-  const perfilIdActual = useRef(null);
-  perfilIdActual.current = perfil?.id ?? null;
+  // El perfil activo en este momento, sin esperar al próximo render: lo usan parchearPerfil (dos parches
+  // seguidos no se pisan) y refrescarPerfil (para descartar respuestas viejas del servidor).
+  // Se cambia siempre junto con el estado, con fijarPerfil o en actualizarPerfil.
+  const perfilActual = useRef(null);
+  const fijarPerfil = (nuevo) => {
+    perfilActual.current = nuevo;
+    setPerfil(nuevo);
+  };
   // true desde que se cierra la sesión (sola o con "Cerrar sesión") hasta el próximo login (ver cerrarSesionVencida)
   const sesionYaCerrada = useRef(false);
 
@@ -42,7 +47,7 @@ export const AuthProvider = ({ children }) => {
           setUserData(JSON.parse(cuenta));
 
           if (perfilGuardado) {
-            setPerfil(normalizarPerfil(JSON.parse(perfilGuardado))); // Restauramos el perfil si existía
+            fijarPerfil(normalizarPerfil(JSON.parse(perfilGuardado))); // Restauramos el perfil si existía
           }
 
           // Token nuevo al abrir la app. Sin internet no pasa nada: la sesión sigue.
@@ -78,7 +83,7 @@ export const AuthProvider = ({ children }) => {
       setUserData(cuenta);
       sesionYaCerrada.current = false; // Sesión nueva: si vuelve a morir, se vuelve a avisar
       // Al loguear una cuenta nueva, el perfil arranca en null hasta que seleccione uno
-      setPerfil(null);
+      fijarPerfil(null);
     } catch (error) {
       console.log('Error guardando sesión:', error);
       await borrarSesion().catch(() => {}); // Que no quede una sesión a medias
@@ -111,37 +116,44 @@ export const AuthProvider = ({ children }) => {
     }
     setUserToken(null);
     setUserData(null);
-    setPerfil(null);
+    fijarPerfil(null);
     setIsLoading(false);
   };
 
   // NUEVO: Función para actualizar el perfil globalmente (ej: al crearlo o seleccionarlo)
   // Devuelve false si no se pudo guardar en el celular (el perfil activo queda como estaba)
   const actualizarPerfil = async (nuevoPerfil) => {
+    // El ref cambia antes de esperar al celular: un parche que llegue mientras tanto parte de este perfil
+    const anterior = perfilActual.current;
+    perfilActual.current = nuevoPerfil;
     try {
       await AsyncStorage.setItem('userPerfil', JSON.stringify(nuevoPerfil));
       setPerfil(nuevoPerfil);
       return true;
     } catch (error) {
       console.log('Error guardando perfil:', error);
+      // Si no llegó otro cambio después, el perfil activo vuelve a ser el de antes
+      if (perfilActual.current === nuevoPerfil) perfilActual.current = anterior;
       return false;
     }
   };
 
-  // Actualiza solo algunos campos del perfil activo (ej: xp y racha después de una lección)
+  // Actualiza solo algunos campos del perfil activo (ej: xp y racha después de una lección).
+  // Parte del perfil más reciente (el ref), no del último render: dos parches seguidos no se pisan.
   const parchearPerfil = async (cambios) => {
-    if (!perfil) return;
-    await actualizarPerfil({ ...perfil, ...cambios });
+    const base = perfilActual.current;
+    if (!base) return;
+    await actualizarPerfil({ ...base, ...cambios });
   };
 
   // Vuelve a pedir el perfil activo al backend para tener xp/racha al día
   const refrescarPerfil = async () => {
-    if (!perfil?.id) return null;
-    const idPedido = perfil.id;
+    const idPedido = perfilActual.current?.id;
+    if (!idPedido) return null;
     try {
       const perfilNuevo = await perfilesService.obtenerPerfil(idPedido);
       // Si mientras se esperaba se cambió de perfil o se cerró la sesión, la respuesta ya no sirve
-      if (perfilIdActual.current !== idPedido) return null;
+      if (perfilActual.current?.id !== idPedido) return null;
       if (perfilNuevo) await actualizarPerfil(perfilNuevo);
       return perfilNuevo;
     } catch (error) {
@@ -153,7 +165,7 @@ export const AuthProvider = ({ children }) => {
   // Si se borra el perfil que estaba en uso, lo sacamos de la sesión
   const quitarPerfil = async () => {
     await AsyncStorage.removeItem('userPerfil');
-    setPerfil(null);
+    fijarPerfil(null);
   };
 
   // La sesión murió sin que la persona la cerrara (venció, o se cambió la contraseña y se cerraron

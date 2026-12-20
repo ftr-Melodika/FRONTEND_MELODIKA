@@ -7,8 +7,8 @@ import { queryClient, opcionesPersistencia } from './src/api/queryClient';
 import { AuthProvider } from './src/context/AuthContext';
 // Alertas propias, cartelitos y el cartel de "Sin conexión": van afuera de AuthProvider porque él también avisa
 import { AvisosProvider } from './src/context/AvisosContext';
-// El StreakProvider va acá para que la animación de racha pueda aparecer desde cualquier pantalla.
-import { StreakProvider } from './src/context/StreakContext';
+// El RachaProvider va acá para que la animación de racha pueda aparecer desde cualquier pantalla.
+import { RachaProvider } from './src/context/RachaContext';
 // El permiso del micrófono va arriba de todo: su ventana puede aparecer sobre cualquier pantalla
 import { PermisoMicrofonoProvider } from './src/context/PermisoMicrofonoContext';
 // Importamos tu sistema de navegación (las pantallas)
@@ -26,11 +26,11 @@ export default function App() {
         <AuthProvider>
           {/* La app es apaisada: escondemos la barra de arriba del celular (hora, batería) para ganar espacio */}
           <StatusBar hidden />
-          <StreakProvider>
+          <RachaProvider>
             <PermisoMicrofonoProvider>
               <AppNavigator />
             </PermisoMicrofonoProvider>
-          </StreakProvider>
+          </RachaProvider>
         </AuthProvider>
       </AvisosProvider>
     </PersistQueryClientProvider>

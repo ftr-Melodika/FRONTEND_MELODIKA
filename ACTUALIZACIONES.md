@@ -2,6 +2,17 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-20 17:20 · Arreglos que salieron al repasar los contextos
+Al repasar el código con el usuario se anotaron detalles y se arreglaron todos. Lo único que se nota en la app es lo de Editar perfil.
+- **Dos parches de perfil seguidos ya no se pisan** (`context/AuthContext.js`): `parchearPerfil` parte del perfil más reciente (ref `perfilActual`, que se cambia junto con el estado en `fijarPerfil`/`actualizarPerfil`) y no del último render. `refrescarPerfil` usa el mismo ref para descartar respuestas viejas (reemplaza a `perfilIdActual`).
+- **Colores de los avisos desde el tema** (`theme/colores.js`, `components/avisos/Toast.js`, `AlertaModal.js`, `BannerSinConexion.js`): `COLORES.tarjeta` (`#2b2660`, el fondo de tarjetas y ventanas) se suma al tema; el toast usa `COLORES.verde/rosa/lila` (su mapa local pasó a llamarse `COLOR_POR_TIPO`). Se ve igual.
+- **La racha, en español** (con `git mv`; se ve igual): `context/StreakContext.js` → `context/RachaContext.js` (`RachaProvider`, `mostrarRacha`), `hooks/useStreak.js` → `hooks/useRacha.js` y `components/perfil/StreakPopup.js` → `components/perfil/AnimacionRacha.js`. El valor del contexto va con `useMemo` y `useRacha` avisa si se usa fuera del proveedor. Imports en `App.js` y `screens/aprender/LeccionScreen.js`; CLAUDE.md §5 y `optimizacion.md` actualizados.
+- **Permiso del micrófono** (`context/PermisoMicrofonoContext.js`): el valor va con `useMemo`. El vencimiento de la medición de ruido al pasar a segundo plano salió del permiso a `useVencimientoRuido` (`hooks/microfono/useRuidoAmbiente.js`); el proveedor solo lo engancha. Mismo comportamiento.
+- **Editar perfil con React Query** (`screens/perfil/EditUserScreen.js`, `hooks/useConsultas.js`, `services/cuenta/perfilesService.js`): el perfil real (zurdo y privacidad) se pide con `usePerfil` (clave `['perfil', id]`, se pide cada vez que se abre) en vez de un `useEffect` a mano. **Nuevo:** si no se puede leer, aparece el error con "Reintentar" debajo del interruptor de privacidad; el formulario se puede usar igual. Al guardar se invalida `'perfil'`.
+- [x] Tests 443/443 y `npx expo export` sin errores.
+- [ ] Probar en el celular: Editar perfil sin internet (aparece "Reintentar" y, con internet, carga), terminar una lección que suba la racha (animación) y el permiso del micrófono.
+- [ ] Pendiente (visto ahora): `#2b2660` sigue escrito a mano en otros 8 archivos (`DiagramaAcorde`, `DatePickerField`, `AvisoPendiente`, `RiffStep`, `CartelRiff`, `MenuPausa`, `ModalTerminando`, `PrimeraCuerdaModal`): pasar a `COLORES.tarjeta`. Y `hooks/microfono/` tiene 11 archivos (CLAUDE.md §5 pide revisar a partir de 8).
+
 ## 2026-12-20 · Carpetas reorganizadas (sin cambios visibles)
 - Se ordenaron carpetas que no cumplían la regla de CLAUDE.md §5. La app hace exactamente lo mismo. Movidos con `git mv`, con imports, cabeceras `// Archivo:` y tests actualizados:
   - `utils/musica/` → `utils/musica/microfono/`: `microfono`, `relojMuestras`, `turnosMicrofono`, `ruidoAmbiente`, `medicionPrevia`, `practicaEscucha` (y sus tests a `tests/utils/musica/microfono/`).

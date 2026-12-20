@@ -66,7 +66,7 @@ export const perfilesService = {
   editarPerfil: async (id, datosActualizados) =>
     normalizarPerfil(await modificar(
       () => axiosClient.put(ENDPOINTS.perfilPorId(id), aBodyBackend(datosActualizados)),
-      'perfiles', 'rankingGrupo', 'misGrupos', 'amigos', 'perfilSocial',
+      'perfiles', 'perfil', 'rankingGrupo', 'misGrupos', 'amigos', 'perfilSocial',
     )),
 
   eliminarPerfil: async (id) => {

@@ -1,8 +1,8 @@
-// Archivo: src/components/perfil/StreakPopup.js
+// Archivo: src/components/perfil/AnimacionRacha.js
 // Animación de racha a pantalla completa: aparece una llama apagada con la racha anterior,
 // se prende fuego y el número sube a la racha actual (ej: 5 -> 6). El resto de la app queda desenfocado.
 // Este componente NO sabe nada del backend ni del perfil: solo recibe los números y anima.
-// Toda la decisión de "cuándo mostrarse" viene de afuera (StreakContext).
+// Toda la decisión de "cuándo mostrarse" viene de afuera (RachaContext).
 //
 // Las imágenes de la llama viven en la carpeta assets/ de la RAÍZ del proyecto
 // (no en src/assets), por eso subimos tres niveles: src/components/perfil -> src/components -> src -> raíz.
@@ -29,7 +29,7 @@ const tiempo = (valor, toValue, duration, easing = Easing.out(Easing.cubic)) =>
   Animated.timing(valor, { toValue, duration, easing, useNativeDriver: true });
 
 // `blurTarget` (solo Android): ref del BlurTargetView que envuelve la app, que es lo que se desenfoca
-export function StreakPopup({ visible, rachaAnterior, rachaActual, onAnimationFinished, blurTarget }) {
+export function AnimacionRacha({ visible, rachaAnterior, rachaActual, onAnimationFinished, blurTarget }) {
   const { width, height } = useWindowDimensions();
   const anchoLlama = Math.min(width * 0.62, (height * 0.5) / PROPORCION_LLAMA, 320);
   const altoLlama = anchoLlama * PROPORCION_LLAMA;

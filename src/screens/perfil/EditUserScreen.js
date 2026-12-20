@@ -1,3 +1,4 @@
+// Archivo: src/screens/perfil/EditUserScreen.js
 import { useState, useContext, useEffect, useRef } from 'react';
 import { Text, StyleSheet } from 'react-native';
 import { Button } from '../../components/ui/Button';
@@ -10,6 +11,8 @@ import { AuthContext } from '../../context/AuthContext';
 import { useFormularioPerfil } from '../../hooks/cuenta/useFormularioPerfil';
 import { cambiosDePerfil, valoresInicialesPerfil, cumpleEdadMinima, MENSAJE_MENOR_DE_EDAD } from '../../utils/formularioPerfil';
 import { useServicioPerfiles } from '../../hooks/useServicios';
+import { usePerfil, mensajeError } from '../../hooks/useConsultas';
+import { EstadoError } from '../../components/ui/EstadoError';
 import { useAvisos } from '../../hooks/useAvisos';
 import { COLORES } from '../../theme/colores';
 
@@ -41,24 +44,21 @@ export function EditUserScreen({ route, navigation }) {
   const zurdoTocadoRef = useRef(false);
   const perfilId = perfilAEditar?.id;
 
+  const consultaPerfil = usePerfil(perfilId);
+  const perfilReal = consultaPerfil.data;
+  // Si no se pudo leer, se avisa con "Reintentar"; el formulario se puede usar igual con la copia de la sesión
+  const errorCarga = mensajeError(consultaPerfil);
+
   useEffect(() => {
-    let cancelado = false;
-    (async () => {
-      try {
-        const perfilReal = await perfilesService.obtenerPerfil(perfilId);
-        if (cancelado || !perfilReal) return;
-        const zurdoReal = perfilReal.esZurdo === true;
-        setIniciales((anteriores) => ({ ...anteriores, esZurdo: zurdoReal }));
-        if (!zurdoTocadoRef.current) cambiar('esZurdo', zurdoReal);
-        if (typeof perfilReal.esPublico !== 'boolean') return;
-        setPrivacidadReal(perfilReal.esPublico);
-        if (!privacidadTocadaRef.current) setEsPublico(perfilReal.esPublico);
-      } catch (error) {
-        console.log('Error leyendo la privacidad del perfil:', error.message);
-      }
-    })();
-    return () => { cancelado = true; };
-  }, [perfilId]);
+    if (!perfilReal) return;
+    const zurdoReal = perfilReal.esZurdo === true;
+    setIniciales((anteriores) => ({ ...anteriores, esZurdo: zurdoReal }));
+    if (!zurdoTocadoRef.current) cambiar('esZurdo', zurdoReal);
+    if (typeof perfilReal.esPublico !== 'boolean') return;
+    setPrivacidadReal(perfilReal.esPublico);
+    if (!privacidadTocadaRef.current) setEsPublico(perfilReal.esPublico);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [perfilReal]);
 
   const handleCambioPrivacidad = (valor) => {
     privacidadTocadaRef.current = true;
@@ -183,6 +183,10 @@ export function EditUserScreen({ route, navigation }) {
         value={esPublico}
         onValueChange={handleCambioPrivacidad}
       />
+
+      {!!errorCarga && (
+        <EstadoError mensaje={errorCarga} onReintentar={() => consultaPerfil.refetch()} reintentando={consultaPerfil.isFetching} />
+      )}
 
       {!!errorGuardado && <Text style={styles.errorGuardado}>{errorGuardado}</Text>}
 

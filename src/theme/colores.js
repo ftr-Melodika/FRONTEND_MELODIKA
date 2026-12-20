@@ -6,4 +6,5 @@ export const COLORES = {
   verde: '#a3fba3', // Aciertos
   rosa: '#ffb3bd', // Errores
   amarillo: '#ffd35c', // Destacados
+  tarjeta: '#2b2660', // Fondo de tarjetas y ventanas (y texto sobre amarillo)
 };

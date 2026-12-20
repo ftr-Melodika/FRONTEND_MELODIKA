@@ -5,6 +5,7 @@ import { useContext } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { useConexion } from '../../hooks/useConexion';
+import { COLORES } from '../../theme/colores';
 
 export const TEXTO_SIN_CONEXION = 'Sin conexión a internet. Lo que veas puede estar desactualizado.';
 
@@ -21,6 +22,6 @@ export function BannerSinConexion() {
 }
 
 const styles = StyleSheet.create({
-  caja: { position: 'absolute', alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 16, borderRadius: 16, backgroundColor: '#ffd35c', zIndex: 1000, elevation: 60 },
-  texto: { color: '#2b2660', fontSize: 13, fontWeight: 'bold' },
+  caja: { position: 'absolute', alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 16, borderRadius: 16, backgroundColor: COLORES.amarillo, zIndex: 1000, elevation: 60 },
+  texto: { color: COLORES.tarjeta, fontSize: 13, fontWeight: 'bold' },
 });

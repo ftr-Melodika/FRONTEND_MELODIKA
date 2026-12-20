@@ -18,7 +18,7 @@ import { VentanaNoMeSale } from '../../components/leccion/cejilla/VentanaNoMeSal
 import { AuthContext } from '../../context/AuthContext';
 import { VistaLeccionContext } from '../../context/VistaLeccionContext';
 import { FUENTE_TITULO } from '../../theme/fuentes';
-import { useStreak } from '../../hooks/useStreak';
+import { useRacha } from '../../hooks/useRacha';
 import { obtenerSecuencia } from '../../utils/musica/deteccionSonido';
 import { obtenerAfinacion, obtenerCancion, obtenerQuiz } from '../../utils/leccion/actividades';
 import { obtenerRitmo } from '../../utils/musica/ritmo/ritmo';
@@ -101,7 +101,7 @@ export function LeccionScreen({ route, navigation }) {
 
   const { perfil, parchearPerfil } = useContext(AuthContext);
   const perfilId = perfil?.id;
-  const { showStreak } = useStreak();
+  const { mostrarRacha } = useRacha();
   // La app dibuja hasta el borde: a la derecha pueden estar la cámara o la barra de navegación
   const insets = useSafeAreaInsets();
 
@@ -213,7 +213,7 @@ export function LeccionScreen({ route, navigation }) {
         cambiosPerfil.racha = racha.rachaActual;
       }
       if (racha?.mostrarAnimacion) {
-        showStreak(racha.rachaAnterior, racha.rachaActual);
+        mostrarRacha(racha.rachaAnterior, racha.rachaActual);
       }
     }
     if (Object.keys(cambiosPerfil).length > 0) {

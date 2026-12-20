@@ -5,11 +5,14 @@
 // En los menús no se mide: si falta una medición, se hace antes del ejercicio (ver useMicrofonoConRuido).
 // Nunca pide el permiso: solo mide si ya está dado.
 // No muestra nada: es una medición silenciosa. El audio se procesa en el celular, no se guarda ni se envía.
+//
+// useVencimientoRuido (abajo) es global: la medición vence si la app estuvo un buen rato en segundo plano.
 import { useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { getRecordingPermissionsAsync } from 'expo-audio';
 import { useMicrofono } from './useMicrofono';
 import { crearMedidorRuido } from '../../utils/musica/deteccionSonido';
-import { guardarRuido, ruidoMedido } from '../../utils/musica/microfono/ruidoAmbiente';
+import { guardarRuido, ruidoMedido, salirDePrimerPlano, volverAPrimerPlano } from '../../utils/musica/microfono/ruidoAmbiente';
 
 // Al volver de una práctica, deja que ella suelte el micrófono antes de abrirlo acá
 const MS_ANTES_DE_ABRIR = 400;
@@ -83,4 +86,17 @@ export function useRuidoAmbiente(medir, { medicionInicial = false } = {}) {
     guardarMedido();
     medidor.current = crearMedidorRuido({ ruido: ruidoMedido() });
   }, [estado]);
+}
+
+// Avisa a utils/ruidoAmbiente.js cuándo la app sale y vuelve del segundo plano: si estuvo afuera más de
+// ~60 s, la medición vence y se mide de nuevo antes del próximo ejercicio. Se usa una sola vez, arriba de
+// todo (en PermisoMicrofonoProvider), para que valga en cualquier pantalla.
+export function useVencimientoRuido() {
+  useEffect(() => {
+    const suscripcion = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') volverAPrimerPlano();
+      else salirDePrimerPlano();
+    });
+    return () => suscripcion.remove();
+  }, []);
 }

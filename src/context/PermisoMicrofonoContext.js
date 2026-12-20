@@ -4,13 +4,13 @@
 // Se pregunta la primera vez que se llega a Inicio y, si no se dio, otra vez antes de empezar algo
 // que escucha. Si se da en ese segundo momento (desde la ventana o desde los Ajustes a los que manda),
 // la misma ventana mide el ruido del lugar unos segundos; mientras tanto nada más usa el micrófono.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync } from 'expo-audio';
 import { PermisoMicrofonoModal } from '../components/microfono/PermisoMicrofonoModal';
 import { PermisoMicrofonoContext } from './permisoMicrofonoBase';
-import { salirDePrimerPlano, volverAPrimerPlano } from '../utils/musica/microfono/ruidoAmbiente';
+import { useVencimientoRuido } from '../hooks/microfono/useRuidoAmbiente';
 
 // En web no hay detección de sonido: no hay nada que pedir
 const SE_PUEDE_PEDIR = Platform.select({ web: false, default: true });
@@ -67,16 +67,15 @@ export function PermisoMicrofonoProvider({ children }) {
     return () => clearTimeout(espera);
   }, [porMedir]);
 
+  // La medición del ruido vence si la app estuvo un buen rato afuera (no es parte del permiso:
+  // vive en useRuidoAmbiente; se engancha acá porque este proveedor está siempre montado)
+  useVencimientoRuido();
+
   // Al abrir la app y al volver de los Ajustes del celular
   useEffect(() => {
     revisar();
     const suscripcion = AppState.addEventListener('change', (estado) => {
-      // La medición del ruido vence si la app estuvo un buen rato afuera (ver utils/ruidoAmbiente.js)
-      if (estado !== 'active') {
-        salirDePrimerPlano();
-        return;
-      }
-      volverAPrimerPlano();
+      if (estado !== 'active') return;
       // Si volvió de los Ajustes sin dar el permiso, ya no se mide: aparecería más tarde, en cualquier pantalla
       revisar().finally(() => {
         esperandoAjustes.current = false;
@@ -159,16 +158,17 @@ export function PermisoMicrofonoProvider({ children }) {
 
   // Mientras se mide, para el resto de la app el permiso "se está averiguando" (null): las prácticas
   // esperan y arrancan con el ruido ya medido. La medición usa `concedidoParaMedir`.
-  const valor = {
-    concedido: permiso && !midiendo ? permiso.granted : null,
-    concedidoParaMedir: permiso?.granted ?? null,
-    // false: el celular ya no deja preguntar y solo queda ir a los Ajustes
-    puedePreguntar: permiso?.canAskAgain ?? false,
-    pedirSiFalta,
-    pedirPrimeraVez,
-    // Incluye el render en el que recién se pide abrirla, para que nada se abra a la vez
-    ventanaOcupada: mostrarVentana || ventanaOcupada || porMedir,
-  };
+  // Con useMemo, quienes lo usan (prácticas, riff, ritmo, Inicio) solo se redibujan si cambió algo de esto
+  const concedido = permiso && !midiendo ? permiso.granted : null;
+  const concedidoParaMedir = permiso?.granted ?? null;
+  // false: el celular ya no deja preguntar y solo queda ir a los Ajustes
+  const puedePreguntar = permiso?.canAskAgain ?? false;
+  // Incluye el render en el que recién se pide abrirla, para que nada se abra a la vez
+  const ocupada = mostrarVentana || ventanaOcupada || porMedir;
+  const valor = useMemo(
+    () => ({ concedido, concedidoParaMedir, puedePreguntar, pedirSiFalta, pedirPrimeraVez, ventanaOcupada: ocupada }),
+    [concedido, concedidoParaMedir, puedePreguntar, pedirSiFalta, pedirPrimeraVez, ocupada],
+  );
 
   return (
     <PermisoMicrofonoContext.Provider value={valor}>

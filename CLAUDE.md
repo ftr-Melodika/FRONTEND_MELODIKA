@@ -70,7 +70,7 @@ La app se ordena en dos niveles: primero por tipo de archivo (pantalla, componen
 | `tests/` | Los tests, con las mismas carpetas que `src/` (`tests/utils/musica/ritmo/ritmo.test.js` prueba `src/utils/musica/ritmo/ritmo.js`). Los datos de ejemplo para pruebas (`*.fixture.js`) también van acá. | `utils/` (con las mismas subcarpetas) |
 | `src/api/` | Cliente axios con tokens (`axiosClient`, `tokenSesion`) y caché (`queryClient`). | |
 | `src/config/api.js` | URL del backend y todos los `ENDPOINTS`. | |
-| `src/context/` | Estado global: sesión (`AuthContext`), racha (`StreakContext`), permiso de micrófono (`PermisoMicrofonoContext`), vista de la lección (`VistaLeccionContext`) y avisos (`AvisosContext`: alerta propia, cartelito y cartel de sin conexión). | |
+| `src/context/` | Estado global: sesión (`AuthContext`), racha (`RachaContext`), permiso de micrófono (`PermisoMicrofonoContext`), vista de la lección (`VistaLeccionContext`) y avisos (`AvisosContext`: alerta propia, cartelito y cartel de sin conexión). | |
 | `src/data/`, `src/theme/` | Datos fijos, fuentes, colores (`colores.js`) y cortina de los carteles (`cortina.js`). | |
 | `plugins/` | Plugins de configuración de Expo que modifican el proyecto nativo al compilar (`withModalEnRecorte`). | |
 | `scripts/` | Scripts de apoyo (`generarClics.mjs`). | |
@@ -120,7 +120,7 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 
 ## 9. Estilos y textos
 - Estilos con `StyleSheet.create` al final del archivo, como en el resto de las pantallas.
-- Usar `COLORES` de `src/theme/colores.js` (violeta, lila, verde, rosa, amarillo) en vez de escribir el código a mano o inventar nuevos.
+- Usar `COLORES` de `src/theme/colores.js` (violeta, lila, verde, rosa, amarillo y `tarjeta`, el fondo de tarjetas y ventanas) en vez de escribir el código a mano o inventar nuevos.
 - Antes de armar algo, reusar las piezas compartidas: `EstadoError` y `EstadoLista` (cargando, error y vacío), `BotonConfirmar` (dos toques), `Pestanas`/`Chips`, `ModalTarjeta`, `TarjetaVidrio`/`PantallaTarjeta`, `Button` con `tamano="chico"`, `useAccion` (ocupado y error), `useMargenesSeguros`; en lecciones, `PasoLayout` y `BotonesPaso`.
 - Fuente de títulos: siempre `FUENTE_TITULO` de `src/theme/fuentes.js`. Nunca `'serif'` directo: en iOS la app se cae.
 - Los textos de la app van en español rioplatense con voseo ("Revisá tu conexión", "Tocá el acorde").

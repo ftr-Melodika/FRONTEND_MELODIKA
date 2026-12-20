@@ -104,7 +104,7 @@ La app tiene una base ordenada: la sesión y las direcciones del servidor están
 **Accesibilidad y detalles**
 - `Button` sin `accessibilityRole`; círculos de `CourseMap` sin etiqueta; chips, ítems de menú y filas de amigos sin rol ni estado; el corazón de `TarjetaCancion.js:39` quizá no sea alcanzable con lector de pantalla.
 - `canciones/Rasgueo.js:9`: el golpe `X` se lee como "sin tocar".
-- `StreakPopup.js` (~318): el título no usa `FUENTE_TITULO`.
+- `AnimacionRacha.js` (antes `StreakPopup.js`, ~318): el título no usa `FUENTE_TITULO`.
 - `DatePickerField.js`: usa `onChange`, que está obsoleto.
 
 ---
@@ -123,7 +123,7 @@ No hay pantallas registradas sin acceso ni archivos de `src/` huérfanos.
 | `olvidarRuido` | `utils/ruidoAmbiente.js:28` | Solo tests; serviría para A8 |
 | prop `onElegir` y su capa táctil | `leccion/GuitarNeck.js` | Nadie la pasa |
 | `notaEsperada` | `services/leccionesService.js:96` | Se arma y no se lee |
-| `hideStreak` | `context/StreakContext.js:39` | Nadie lo consume |
+| `hideStreak` (hoy `ocultarRacha`) | `context/StreakContext.js:39` (hoy `RachaContext.js`) | Nadie lo consume |
 | import `View` | `leccion/MenuPausa.js:4` | Sin uso |
 | `export default`, prop `style` | `components/Background.js` | Sin uso |
 | ícono `fiesta` | `icono/trazos.js:63` | Sin uso |
