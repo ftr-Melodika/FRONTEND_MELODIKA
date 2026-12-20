@@ -2,6 +2,7 @@
 // La práctica de siempre: consignas (notas o acordes) una por una, escuchando el micrófono.
 // Si el mismo acorde se pide varias veces seguidas, entre una y otra un cartel pide sacar la mano del
 // mástil; se cierra solo cuando la guitarra se calla (o al rato, para no quedar trabado).
+// En una práctica de cambios (A, B, A, B, A) hay que hacer pasadas perfectas: ver utils/leccion/cambios.js.
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, View, Text, StyleSheet } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../../../theme/cortina';
@@ -9,18 +10,28 @@ import { PasoContenido, PasoLayout } from '../pasos/PasoLayout';
 import { BotonAtras, BotonesPaso, BotonPrincipal, BotonSaltear, TEXTO_TERMINAR } from '../pasos/BotonesPaso';
 import { GuitarNeck, dedoSugerido } from '../mastil/GuitarNeck';
 import { EstadoDeteccion } from './EstadoDeteccion';
-import { microfonoCaido } from '../../../utils/musica/microfono';
+import { microfonoCaido } from '../../../utils/musica/microfono/microfono';
 import { useDeteccionPractica } from '../../../hooks/microfono/useDeteccionPractica';
 import { useTrasDemora } from '../../../hooks/ui/useTrasDemora';
+import { useInformarSalteo } from '../../../hooks/ui/useInformarSalteo';
 import { useAutoTerminar } from '../../../hooks/ui/useAutoTerminar';
 import { useVistaLeccion } from '../../../context/VistaLeccionContext';
 import { cejillasDeSecuencia } from '../../../utils/musica/cejilla';
 import { acordesDeContexto, agruparConsignas, repiteAcorde } from '../../../utils/musica/acordes';
 import { CartelRiff } from './CartelRiff';
 import { SinAcordes } from './SinAcordes';
+import { AvisoCambios } from './AvisoCambios';
+import { BotonRevisarCuerdas, ofrecerRevision } from '../cejilla/BotonRevisarCuerdas';
+import {
+  esPracticaDeCambios, crearSeguimientoCambios, registrarAcierto, registrarFallo, textoDelSeguimiento, EVENTO,
+} from '../../../utils/leccion/cambios';
 import { COLORES } from '../../../theme/colores';
 
 const SEGUNDOS_PARA_SALTEAR = 20;
+// En los cambios primero tienen que salir: "Saltear" aparece mucho más tarde
+const SEGUNDOS_PARA_SALTEAR_CAMBIOS = 120;
+const PASADAS_FALLADAS_PARA_SALTEAR = 5;
+const MS_AVISO_CAMBIOS = 3000; // Lo que se ve el aviso de una pasada (limpia o que vuelve a empezar)
 const MS_FESTEJO = 300; // Lo que se ve el acierto antes de pasar a la consigna siguiente
 const MS_MINIMO_SOLTAR = 1500; // Lo mínimo que se ve el cartel de sacar la mano
 const MS_MAXIMO_SOLTAR = 4000; // Si la guitarra no se calla (cuerdas al aire sonando), sigue igual
@@ -61,10 +72,15 @@ function Consignas({
   const [indice, setIndice] = useState(0);
   const [festejo, setFestejo] = useState(false);
   const [completo, setCompleto] = useState(false);
-  const puedeSaltear = useTrasDemora(SEGUNDOS_PARA_SALTEAR * 1000);
   const [soltando, setSoltando] = useState(false);
   const [vistoElCartel, setVistoElCartel] = useState(false);
   const { inmersivo, pausado } = useVistaLeccion();
+  const esCambios = useMemo(() => esPracticaDeCambios(secuencia), [secuencia]);
+  const [seguimiento, setSeguimiento] = useState(crearSeguimientoCambios);
+  const [avisoCambios, setAvisoCambios] = useState(null);
+  const [revisando, setRevisando] = useState(false);
+  const pasoElTiempo = useTrasDemora((esCambios ? SEGUNDOS_PARA_SALTEAR_CAMBIOS : SEGUNDOS_PARA_SALTEAR) * 1000);
+  const puedeSaltear = pasoElTiempo || (esCambios && seguimiento.pasadasFalladas >= PASADAS_FALLADAS_PARA_SALTEAR);
 
   const posicion = Math.min(indice, secuencia.length - 1);
   const objetivo = secuencia[posicion];
@@ -78,19 +94,36 @@ function Consignas({
   const numeroConsigna = Math.max(0, consignas.findIndex((g) => posicion >= g.desde && posicion <= g.hasta));
   const grupo = consignas[numeroConsigna];
   const pasosDelGrupo = grupo.hasta - grupo.desde + 1;
-  const { estado, lectura, aprobado, callado } = useDeteccionPractica(objetivo, !completo && !pausado, { seguirAlAprobar: true, esperarSilencio: soltando });
+  // Con la revisión cuerda por cuerda abierta, el micrófono es de ella: esta detección descansa
+  const { estado, lectura, aprobado, callado, intentosFallidos = 0, ultimoFallo = null } = useDeteccionPractica(
+    objetivo, !completo && !pausado && !revisando, { seguirAlAprobar: true, esperarSilencio: soltando },
+  );
 
   // Sin micrófono no hay forma de aprobar: el alumno no puede quedar trabado en la lección
   const sinMicrofono = microfonoCaido(estado);
+  // En la vista inmersiva no hay botón: se ofrece en un cartelito y en el menú de pausa (ver LeccionScreen)
+  const yaSePuedeSaltear = puedeSaltear || sinMicrofono;
+  useInformarSalteo({ disponible: permitirSaltear && !completo && yaSePuedeSaltear, menuBloqueado: esCambios && !yaSePuedeSaltear });
   const varias = consignas.length > 1;
 
-  // Cada acierto se festeja un momento y pasa a la siguiente consigna
+  // Cada acierto se festeja un momento y pasa a la siguiente consigna.
+  // En los cambios, al cerrar una pasada que no alcanza (o con un cambio lento) se vuelve al primer acorde.
   useEffect(() => {
     if (!aprobado || completo) return undefined;
     setFestejo(true);
+    const cambio = esCambios ? registrarAcierto(seguimiento, { indice, total: secuencia.length, ahora: Date.now() }) : null;
+    if (cambio) {
+      setSeguimiento(cambio);
+      setAvisoCambios(textoDelSeguimiento(cambio));
+    }
+    const vuelveAEmpezar = cambio?.evento === EVENTO.PASADA || cambio?.evento === EVENTO.REINICIA;
     const espera = setTimeout(() => {
       setFestejo(false);
-      if (indice + 1 >= secuencia.length) setCompleto(true);
+      if (vuelveAEmpezar) {
+        // El acorde que sigue sonando no tiene que aprobar el primero de la pasada nueva
+        if (secuencia[indice].nombre === secuencia[0].nombre) setSoltando(true);
+        setIndice(0);
+      } else if (indice + 1 >= secuencia.length) setCompleto(true);
       else {
         if (repiteAcorde(secuencia, indice)) setSoltando(true);
         setIndice(indice + 1);
@@ -98,6 +131,21 @@ function Consignas({
     }, MS_FESTEJO);
     return () => clearTimeout(espera);
   }, [aprobado]);
+
+  // En los cambios, un intento fallido arruina la pasada: se avisa y se empieza de nuevo
+  useEffect(() => {
+    if (!esCambios || !intentosFallidos || festejo || completo || soltando) return;
+    const cambio = registrarFallo(seguimiento);
+    setSeguimiento(cambio);
+    setAvisoCambios(textoDelSeguimiento(cambio));
+    setIndice(0);
+  }, [intentosFallidos]);
+
+  useEffect(() => {
+    if (!avisoCambios) return undefined;
+    const espera = setTimeout(() => setAvisoCambios(null), MS_AVISO_CAMBIOS);
+    return () => clearTimeout(espera);
+  }, [avisoCambios]);
 
   // El cartel de sacar la mano: un mínimo a la vista y un máximo por si la guitarra no se calla
   useEffect(() => {
@@ -154,6 +202,25 @@ function Consignas({
     </Modal>
   );
 
+  const progresoCambios = esCambios && !completo ? (
+    <AvisoCambios
+      pasadasLimpias={seguimiento.pasadasLimpias}
+      pasadasNecesarias={seguimiento.pasadasNecesarias}
+      aviso={avisoCambios}
+      reinicio={seguimiento.evento === EVENTO.REINICIA}
+      compacto={inmersivo}
+    />
+  ) : null;
+  const revisarCuerdas = (
+    <BotonRevisarCuerdas
+      objetivo={objetivo}
+      visible={!completo && !festejo && ofrecerRevision(objetivo, intentosFallidos)}
+      abierto={revisando}
+      onAbrir={() => setRevisando(true)}
+      onCerrar={() => setRevisando(false)}
+    />
+  );
+
   if (inmersivo) {
     return (
       <PasoLayout>
@@ -165,8 +232,13 @@ function Consignas({
             </View>
             {enAcordePorCuerdas && !completo && <Progreso total={pasosDelGrupo} actual={posicion - grupo.desde} etiqueta="Paso" />}
           </View>
+          {progresoCambios}
           {mastil}
-          <EstadoDeteccion objetivo={objetivo} estado={estado} lectura={lectura} aprobado={acierto} compacto />
+          <EstadoDeteccion
+            objetivo={objetivo} estado={estado} lectura={lectura} aprobado={acierto}
+            intentosFallidos={intentosFallidos} ultimoFallo={ultimoFallo} compacto
+          />
+          {revisarCuerdas}
         </PasoContenido>
         {cartelSoltar}
       </PasoLayout>
@@ -178,8 +250,13 @@ function Consignas({
       <PasoContenido>
         {varias && <Progreso total={consignas.length} actual={numeroConsigna} completo={completo} />}
         <Text style={styles.consigna} numberOfLines={1}>{titulo}</Text>
+        {progresoCambios}
         {mastil}
-        <EstadoDeteccion objetivo={objetivo} estado={estado} lectura={lectura} aprobado={acierto} />
+        <EstadoDeteccion
+          objetivo={objetivo} estado={estado} lectura={lectura} aprobado={acierto}
+          intentosFallidos={intentosFallidos} ultimoFallo={ultimoFallo}
+        />
+        {revisarCuerdas}
       </PasoContenido>
 
       <BotonesPaso>

@@ -42,6 +42,14 @@ export const useResumen = (perfilId) =>
     enabled: !!perfilId,
   });
 
+// Las clases pendientes (salteadas o de cejilla que no salió), para el aviso de Inicio
+export const usePendientes = (perfilId) =>
+  useQuery({
+    queryKey: ['pendientes', perfilId],
+    queryFn: () => leccionesService.obtenerPendientes(perfilId),
+    enabled: !!perfilId,
+  });
+
 export const useSolicitudes = (perfilId) =>
   useQuery({
     queryKey: ['solicitudes', perfilId],

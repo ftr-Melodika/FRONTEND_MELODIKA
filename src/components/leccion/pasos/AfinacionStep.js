@@ -5,7 +5,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { PasoLayout } from './PasoLayout';
 import { BotonAtras, BotonesPaso, BotonPrincipal, BotonSaltear, TEXTO_TERMINAR } from './BotonesPaso';
 import { AvisoMicrofono } from '../practica/EstadoDeteccion';
-import { microfonoCaido } from '../../../utils/musica/microfono';
+import { microfonoCaido } from '../../../utils/musica/microfono/microfono';
 import { LecturaAfinador, COLOR_AFINADA } from '../../afinador/LecturaAfinador';
 import { useAfinacionGuiada } from '../../../hooks/microfono/useAfinacionGuiada';
 import { useTrasDemora } from '../../../hooks/ui/useTrasDemora';

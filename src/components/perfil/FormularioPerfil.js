@@ -10,13 +10,11 @@ import { DropdownField } from '../form/campos/DropdownField';
 import { ModoZurdoField } from '../form/campos/ModoZurdoField';
 import { OPCIONES_GENERO } from '../../data/generos';
 
-const SIN_GENERO = { label: 'Sin género', value: '' };
-
 // editando: el nombre de usuario no se puede cambiar
+// La opción para quitar el género ("Sin especificar", valor '') ya viene en OPCIONES_GENERO:
+// no se agrega otra, porque dos opciones con el mismo valor repiten la `key` de la lista.
 export function FormularioPerfil({ valores, onCambiar, editando = false }) {
   const alCambiar = (campo) => (valor) => onCambiar(campo, valor);
-  // Como en el país: la opción para quitarlo aparece solo si hay uno elegido
-  const opcionesGenero = valores.genero ? [...OPCIONES_GENERO, SIN_GENERO] : OPCIONES_GENERO;
 
   return (
     <>
@@ -32,7 +30,7 @@ export function FormularioPerfil({ valores, onCambiar, editando = false }) {
       />
       <DatePickerField onDateChange={alCambiar('fechaNacimiento')} initialValue={valores.fechaNacimiento} />
       <PaisField value={valores.pais} onSelect={alCambiar('pais')} />
-      <DropdownField label="Género (opcional)" options={opcionesGenero} value={valores.genero} onSelect={alCambiar('genero')} />
+      <DropdownField label="Género (opcional)" options={OPCIONES_GENERO} value={valores.genero} onSelect={alCambiar('genero')} />
       <ModoZurdoField value={valores.esZurdo} onChange={alCambiar('esZurdo')} />
     </>
   );

@@ -1,6 +1,7 @@
 // Archivo: src/utils/musica/acordes.js
 // Cómo se agrupan los acordes que se tocan en una práctica, también cuerda por cuerda.
 // Es lógica pura: se prueba en acordes.test.js.
+import { midiDePosicion, nombreDeMidi } from './deteccionSonido.js';
 
 // Para tocar un acorde cuerda por cuerda: en cada paso de nota suelta, la forma del acorde al que
 // pertenece (el próximo acorde de la secuencia que tiene esa misma cuerda y traste), o null.
@@ -45,4 +46,20 @@ export function agruparConsignas(secuencia, contextos = acordesDeContexto(secuen
   // Notas sueltas pendientes al final (no deberían quedar: un acorde siempre las cierra)
   if (desde < secuencia.length) grupos.push({ desde, hasta: secuencia.length - 1 });
   return grupos;
+}
+
+// Qué cuerdas revisar cuando a un acorde le faltan notas o suenan desafinadas.
+// `notas`: nombres de nota (como `faltantes` o `desafinadas` de compararAcorde, ej. ['La']).
+// `posiciones`: la forma del acorde ([{ cuerda, traste }]).
+// Una misma nota puede sonar en varias cuerdas (en el Fa con cejilla, el Fa está en la 6ta, la 4ta
+// y la 1ra): se devuelven todas, de la más grave a la más aguda, sin repetir.
+export function cuerdasARevisar(notas, posiciones) {
+  if (!Array.isArray(notas) || !Array.isArray(posiciones) || notas.length === 0) return [];
+  const cuerdas = posiciones
+    .filter((p) => {
+      const midi = midiDePosicion(p?.cuerda, p?.traste);
+      return midi !== null && notas.includes(nombreDeMidi(midi));
+    })
+    .map((p) => Number(p.cuerda));
+  return [...new Set(cuerdas)].sort((a, b) => b - a);
 }

@@ -11,8 +11,9 @@ import { TheoryStep } from '../../components/leccion/pasos/TheoryStep';
 import { PracticeStep } from '../../components/leccion/pasos/PracticeStep';
 import { FinLeccion } from '../../components/leccion/FinLeccion';
 import { IntroPractica } from '../../components/leccion/practica/IntroPractica';
-import { MenuPausa } from '../../components/leccion/MenuPausa';
-import { ModalTerminando } from '../../components/leccion/ModalTerminando';
+import { MenuPausa } from '../../components/leccion/ventanas/MenuPausa';
+import { ModalTerminando } from '../../components/leccion/ventanas/ModalTerminando';
+import { VentanaNoMeSale } from '../../components/leccion/cejilla/VentanaNoMeSale';
 
 import { AuthContext } from '../../context/AuthContext';
 import { VistaLeccionContext } from '../../context/VistaLeccionContext';
@@ -20,15 +21,20 @@ import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useStreak } from '../../hooks/useStreak';
 import { obtenerSecuencia } from '../../utils/musica/deteccionSonido';
 import { obtenerAfinacion, obtenerCancion, obtenerQuiz } from '../../utils/leccion/actividades';
-import { obtenerRitmo } from '../../utils/musica/ritmo';
+import { obtenerRitmo } from '../../utils/musica/ritmo/ritmo';
 import { armarNotasAlAzar, conFormaAprobada, destinoNoMeSale, hayFormaPrevia, obtenerConsignas } from '../../utils/leccion/consignas';
 import { usaVistaInmersiva } from '../../utils/leccion/vistaInmersiva';
 import { AVISO_RACHA_FALLIDA, cierreDeLeccion, estadoAlTerminar as estadoDeLeccionAlTerminar } from '../../utils/leccion/cierreLeccion';
 import { useRuidoAmbiente } from '../../hooks/microfono/useRuidoAmbiente';
 import { useServicioRacha, useServicioLecciones } from '../../hooks/useServicios';
+import { AvisoSaltear } from '../../components/leccion/ventanas/AvisoSaltear';
+import { MOTIVO_NO_ME_SALIO } from '../../utils/leccion/cursos';
 import { COLORES } from '../../theme/colores';
 
 // Texto por defecto de la barra lateral según el tipo de paso
+// Mientras la práctica no avise otra cosa: no se ofrece saltear abajo y el menú no lo bloquea
+const SIN_SALTEO = { disponible: false, menuBloqueado: false };
+
 const INSTRUCCION_POR_DEFECTO = {
   video: 'Mirá la técnica que usa el profe en el video antes de agarrar la guitarra.',
   teoria: 'Leé la teoría con atención. Acordate que la cuerda más fina es la 1ra.',
@@ -80,6 +86,13 @@ export function LeccionScreen({ route, navigation }) {
   const [pausado, setPausado] = useState(false);
   // Sube cada vez que se toca Reiniciar: PracticeStep vuelve a empezar la consigna en la que estaba
   const [reinicios, setReinicios] = useState(0);
+  // Clases de cejilla (practica.noMeSale): la ventana de "¿Te salió?" / "No me sale" ({ etapa, terminada },
+  // terminada = ya se completó la práctica) e `intento`: "Seguir intentando" la empieza desde la primera consigna
+  const [ventanaCejilla, setVentanaCejilla] = useState(null);
+  const [intento, setIntento] = useState(0);
+  // Lo que avisa la práctica (ver VistaLeccionContext): si ya se puede saltear y si el menú lo bloquea
+  const [salteo, setSalteo] = useState(SIN_SALTEO);
+  const [avisoSaltearCerrado, setAvisoSaltearCerrado] = useState(false);
   const [fin, setFin] = useState(null); // { titulo, mensaje, icono, cursoCompletado } al terminar
   // Cómo quedó esta lección, para pasarle la lista al día a la siguiente (null = no cambió)
   const estadoAlTerminar = useRef(null);
@@ -122,12 +135,18 @@ export function LeccionScreen({ route, navigation }) {
     });
     return () => suscripcion.remove();
   }, [jugandoInmersiva]);
-  const vistaInmersiva = useMemo(() => ({ inmersivo: true, pausado }), [pausado]);
+  // Con la ventana de la cejilla abierta, la práctica de atrás deja de escuchar
+  const enPausa = pausado || !!ventanaCejilla;
+  const vistaInmersiva = useMemo(() => ({ inmersivo: true, pausado: enPausa, informarSalteo: setSalteo }), [enPausa]);
+  // El cartelito de saltear va arriba a la izquierda (el título está centrado). Cerrado, vuelve a aparecer en la próxima consigna que se pueda saltear
+  useEffect(() => {
+    if (!salteo.disponible) setAvisoSaltearCerrado(false);
+  }, [salteo.disponible]);
 
   // Al cambiar de paso o reiniciar la práctica hay que volver a completarla
   useEffect(() => {
     setSinGuardar(null);
-  }, [indice, reinicios]);
+  }, [indice, reinicios, intento]);
 
   // En una clase con varias consignas, cada una puede traer su propia instrucción
   const instruccion =
@@ -151,6 +170,7 @@ export function LeccionScreen({ route, navigation }) {
     let xpGanada = 0;
     let yaCompletada = false;
     let cursoCompletado = false;
+    let conPendientes = false;
     let quedoOmitida = omitida;
     const cambiosPerfil = {};
     // "No me sale" lleva a la clase de cambios: hay que saltear las del medio para que el backend la abra
@@ -158,11 +178,15 @@ export function LeccionScreen({ route, navigation }) {
 
     try {
       if (perfilId) {
-        const resultado = await leccionesService.completarLeccion(perfilId, cursoId, leccion.id, { omitida });
+        const motivo = omitida && noMeSale ? MOTIVO_NO_ME_SALIO : null;
+        const resultado = await leccionesService.completarLeccion(perfilId, cursoId, leccion.id, { omitida, motivo });
         xpGanada = resultado.xpGanada || 0;
         yaCompletada = resultado.yaCompletada;
-        // El backend avisa si el curso está terminado, aunque ya lo estuviera antes de esta lección
-        cursoCompletado = !!resultado.cursoCompletado && !route.params?.cursoYaCompletado;
+        // El backend avisa si el curso está aprobado (se desbloquea el siguiente), aunque ya lo estuviera
+        // antes de esta lección. Aprobado con clases salteadas: `cursoCompletado` llega en false.
+        const aprobado = resultado.cursoAprobado ?? resultado.cursoCompletado;
+        cursoCompletado = !!aprobado && !route.params?.cursoYaCompletado;
+        conPendientes = cursoCompletado && resultado.cursoCompletado === false;
         quedoOmitida = resultado.omitida === true;
         // Pidió saltear una lección ya completada: el backend no cambia nada
         if (omitida && resultado.omitida === false && xpGanada === 0) yaCompletada = true;
@@ -201,12 +225,38 @@ export function LeccionScreen({ route, navigation }) {
     const avisoRacha = rachaFallo ? AVISO_RACHA_FALLIDA : '';
     estadoAlTerminar.current = estadoDeLeccionAlTerminar({ quedoOmitida, omitida });
     const cierre = cierreDeLeccion({
-      quedoOmitida, noMeSale, acordeDestino: atajo?.acorde ?? null, yaCompletada, cursoCompletado, xpGanada, avisoRacha,
+      quedoOmitida, noMeSale, acordeDestino: atajo?.acorde ?? null, yaCompletada, cursoCompletado, conPendientes, xpGanada, avisoRacha,
       xpLeccion: leccion.xp,
       acordePrevio: hayFormaPrevia(leccion, lecciones) ? leccion.practica.formaAprendida.acorde : null,
     });
     setFin({ ...cierre, atajo });
   };
+
+  // En las clases de cejilla, terminar la práctica primero pregunta si salió (un saltear sigue directo)
+  const esCejilla = leccion.practica?.noMeSale === true;
+  const alTerminarPractica = (opciones) => {
+    if (!esCejilla || opciones?.omitida) return handleTerminar(opciones);
+    setPausado(false);
+    setVentanaCejilla((abierta) => (abierta ? { ...abierta, terminada: true } : { etapa: 'pregunta', terminada: true }));
+    return undefined;
+  };
+  const cerrarVentanaYTerminar = (opciones) => {
+    setVentanaCejilla(null);
+    handleTerminar(opciones);
+  };
+  const seguirIntentando = () => {
+    if (ventanaCejilla?.terminada) setIntento((n) => n + 1);
+    setVentanaCejilla(null);
+  };
+  const ventanaNoMeSale = ventanaCejilla ? (
+    <VentanaNoMeSale
+      etapa={ventanaCejilla.etapa}
+      onMeSalio={() => cerrarVentanaYTerminar()}
+      onNoMeSalio={() => setVentanaCejilla((abierta) => ({ ...abierta, etapa: 'opciones' }))}
+      onSeguirDespues={() => cerrarVentanaYTerminar({ omitida: true, noMeSale: true })}
+      onSeguirIntentando={seguirIntentando}
+    />
+  ) : null;
 
   // El error de guardado y sus botones, para las dos capas de ModalTerminando (vista normal e inmersiva)
   const propsErrorGuardado = {
@@ -267,13 +317,13 @@ export function LeccionScreen({ route, navigation }) {
     );
   }
 
-  // Las clases de una forma difícil (practica.noMeSale) se pueden saltear a la vista con "No me sale"
-  const botonNoMeSale = leccion.practica?.noMeSale === true && !pausado ? (
+  // Las clases de una forma difícil (practica.noMeSale) tienen a la vista "No me sale", que abre la ventana
+  const botonNoMeSale = esCejilla && !enPausa ? (
     <Button
       title="No me sale"
       variant="secondary"
       tamano="chico"
-      onPress={() => handleTerminar({ omitida: true, noMeSale: true })}
+      onPress={() => setVentanaCejilla({ etapa: 'opciones', terminada: false })}
       loading={finishing}
       style={[styles.noMeSale, { left: Math.max(insets.left, 15) }]}
       textStyle={styles.noMeSaleTexto}
@@ -297,10 +347,11 @@ export function LeccionScreen({ route, navigation }) {
             </View>
             <View style={styles.zonaInmersiva}>
               <PracticeStep
+                key={intento}
                 reinicio={reinicios}
                 leccion={leccion}
                 onBack={irAtras}
-                onFinish={handleTerminar}
+                onFinish={alTerminarPractica}
                 finishing={finishing}
                 onInstruccion={setInstruccionConsigna}
               />
@@ -312,6 +363,15 @@ export function LeccionScreen({ route, navigation }) {
             </View>
           </Pressable>
           {botonNoMeSale}
+          {/* En la cejilla no: ahí está "No me sale", que también deja seguir y volver después */}
+          {salteo.disponible && !esCejilla && !enPausa && !avisoSaltearCerrado && !sinGuardar && !finishing ? (
+            <AvisoSaltear
+              onSaltear={() => handleTerminar({ omitida: true })}
+              onCerrar={() => setAvisoSaltearCerrado(true)}
+              saltando={finishing}
+              left={Math.max(insets.left, 15)}
+            />
+          ) : null}
           {sinGuardar && !errorGuardado && !pausado ? (
             <Button
               title="Terminar"
@@ -328,8 +388,10 @@ export function LeccionScreen({ route, navigation }) {
               onVolver={() => { setPausado(false); salirDeLaClase(); }}
               onSaltear={() => handleTerminar({ omitida: true })}
               saltando={finishing}
+              salteoBloqueado={salteo.menuBloqueado}
             />
           ) : null}
+          {ventanaNoMeSale}
           <ModalTerminando visible={finishing} {...propsErrorGuardado} />
         </VistaLeccionContext.Provider>
       </Background>
@@ -368,9 +430,10 @@ export function LeccionScreen({ route, navigation }) {
 
           {pasoActual === 'practica' && (
             <PracticeStep
+              key={intento}
               leccion={leccion}
               onBack={irAtras}
-              onFinish={handleTerminar}
+              onFinish={alTerminarPractica}
               finishing={finishing}
               onInstruccion={setInstruccionConsigna}
             />
@@ -378,6 +441,7 @@ export function LeccionScreen({ route, navigation }) {
         </View>
 
       </View>
+      {ventanaNoMeSale}
       <ModalTerminando visible={finishing} {...propsErrorGuardado} />
     </Background>
   );

@@ -7,7 +7,7 @@ import { AppState } from 'react-native';
 import { useAudioStream, setAudioModeAsync } from 'expo-audio';
 import { usePermisoMicrofonoGlobal } from '../../context/permisoMicrofonoBase';
 import { usePantallaEnfocada } from './usePantallaEnfocada';
-import { crearTurnos } from '../../utils/musica/turnosMicrofono';
+import { crearTurnos } from '../../utils/musica/microfono/turnosMicrofono';
 
 // Devuelve el estado: 'pausado' | 'iniciando' | 'escuchando' | 'sin-permiso' | 'no-disponible' | 'error'
 // Con medicionInicial es la medición del ruido al dar el permiso: la única que escucha mientras dura

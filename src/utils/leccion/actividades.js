@@ -4,7 +4,7 @@
 // un dato inválido se trata como si no existiera.
 // Es lógica pura: se prueba en actividades.test.js.
 import { esRasgueo } from '../canciones.js';
-import { esCantidadDeVueltas } from '../musica/riff.js';
+import { esCantidadDeVueltas } from '../musica/ritmo/riff.js';
 import { CENTS_AFINADA } from '../musica/afinador.js';
 import { midiAFrecuencia, midiDePosicion, nombreDeMidi } from '../musica/deteccionSonido.js';
 

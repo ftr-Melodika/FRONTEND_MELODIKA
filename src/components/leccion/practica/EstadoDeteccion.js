@@ -2,11 +2,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { BotonPermisoMicrofono } from './BotonPermisoMicrofono';
-import { AVISO_MIDIENDO } from '../../../utils/musica/medicionPrevia';
+import { AVISO_MIDIENDO } from '../../../utils/musica/microfono/medicionPrevia';
 import { COLORES } from '../../../theme/colores';
+import { cuerdasARevisar } from '../../../utils/musica/acordes';
+import { consejoDeFallo } from '../../../utils/musica/consejos';
 
 // La detección se actualiza cada 150 ms: cada mensaje debe quedar lo suficiente para poder leerlo
 const MS_MINIMO_MENSAJE = 1500;
+// Desde cuántos intentos fallidos se muestra un consejo en lugar de lo que se oye
+const INTENTOS_PARA_CONSEJO = 3;
 
 const AVISOS = {
   pausado: 'Micrófono en pausa',
@@ -18,9 +22,19 @@ const AVISOS = {
 };
 
 // Lo que dice el detector de un acorde que todavía no suena bien
-function pistaDeAcorde(lectura) {
+// Cada nota que falta con sus cuerdas: "La (cuerda 3)", "Mi (cuerdas 4 y 1)"
+function faltanteConCuerdas(nota, posiciones) {
+  const cuerdas = cuerdasARevisar([nota], posiciones);
+  if (cuerdas.length === 0) return nota;
+  if (cuerdas.length === 1) return `${nota} (cuerda ${cuerdas[0]})`;
+  return `${nota} (cuerdas ${cuerdas.slice(0, -1).join(', ')} y ${cuerdas[cuerdas.length - 1]})`;
+}
+
+function pistaDeAcorde(objetivo, lectura) {
   const partes = [];
-  if (lectura.faltantes?.length) partes.push(`Falta ${lectura.faltantes.join(', ')}`);
+  if (lectura.faltantes?.length) {
+    partes.push(`Falta ${lectura.faltantes.map((nota) => faltanteConCuerdas(nota, objetivo.posiciones)).join(', ')}`);
+  }
   if (lectura.desafinadas?.length) partes.push(`Desafinada: ${lectura.desafinadas.join(', ')}`);
   if (lectura.sobrantes?.length) partes.push(`Sobra ${lectura.sobrantes.join(', ')}`);
   return partes.join('  •  ');
@@ -46,7 +60,7 @@ function textoDeLectura(objetivo, lectura) {
     return `Suena ${lectura.notaDetectada}, buscá ${objetivo.nombre}`;
   }
 
-  return pistaDeAcorde(lectura);
+  return pistaDeAcorde(objetivo, lectura);
 }
 
 // Muestra el último mensaje recibido, pero sin cambiar antes de que pase el tiempo mínimo.
@@ -74,14 +88,26 @@ function useMensajeLegible(texto, inmediato) {
 }
 
 // `compacto` (vista inmersiva): una cápsula centrada y más chica, para no tapar el mástil
-export function EstadoDeteccion({ objetivo, estado, lectura, aprobado, compacto = false }) {
-  const texto = textoDeLectura(objetivo, lectura);
+// `intentosFallidos` y `ultimoFallo` (de useDeteccionPractica): tras varios intentos mal, en vez
+// de lo que se oye se muestra un consejo para corregir (ver consejos.js)
+export function EstadoDeteccion({ objetivo, estado, lectura, aprobado, compacto = false, intentosFallidos = 0, ultimoFallo = null }) {
+  const consejo = intentosFallidos >= INTENTOS_PARA_CONSEJO && !lectura?.correcta ? consejoDeFallo(objetivo, ultimoFallo) : null;
+  const texto = consejo ?? textoDeLectura(objetivo, lectura);
   const mensaje = useMensajeLegible(texto, !lectura || lectura.correcta);
+  const esConsejo = consejo !== null && mensaje === consejo;
 
   if (aprobado) {
     return (
       <View style={[styles.caja, styles.cajaBien, compacto && styles.cajaCompacta]} accessibilityLiveRegion="polite">
         <Text style={styles.textoBien}>¡Correcto! Sonó {objetivo.nombre} 🎸</Text>
+      </View>
+    );
+  }
+
+  if (estado === 'escuchando' && esConsejo) {
+    return (
+      <View style={[styles.caja, styles.cajaConsejo, compacto && styles.cajaCompacta]} accessibilityLiveRegion="polite">
+        <Text style={styles.textoConsejo} numberOfLines={3}>💡 {mensaje}</Text>
       </View>
     );
   }
@@ -114,6 +140,8 @@ const styles = StyleSheet.create({
   fila: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   texto: { color: '#fff', fontSize: 15, fontWeight: 'bold', textAlign: 'center' },
   textoBien: { color: '#10300f', fontSize: 15, fontWeight: 'bold', textAlign: 'center' },
+  cajaConsejo: { backgroundColor: COLORES.amarillo },
+  textoConsejo: { color: '#3a2a00', fontSize: 14, fontWeight: 'bold', textAlign: 'center' },
   textoSuave: { flex: 1, color: '#fff', fontSize: 14 },
   boton: { width: 140, marginVertical: 0, paddingVertical: 6 },
 });

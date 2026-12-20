@@ -10,7 +10,7 @@ import { PracticaConDeteccion } from '../practica/PracticaConDeteccion';
 import { RiffStep } from './RiffStep';
 import { useCancion, mensajeError } from '../../../hooks/useConsultas';
 import { aprendizajeDeCancion, conRasgueo, riffDeCancion } from '../../../utils/canciones';
-import { opcionesConEscalon } from '../../../utils/musica/riff';
+import { opcionesConEscalon } from '../../../utils/musica/ritmo/riff';
 
 // `bpm`, `rasgueo` y `vueltas` (opcionales) pisan el tempo, el rasgueo y cuántas veces se toca. Con `escalon` (0 a 1) se puede practicar más lento
 // (siempre se empieza a velocidad original), pero la clase solo se aprueba a velocidad original.

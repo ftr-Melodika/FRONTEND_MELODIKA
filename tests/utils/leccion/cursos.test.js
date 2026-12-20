@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { cursoPendiente, cursoDestacado } from '../../../src/utils/leccion/cursos.js';
+import { cursoPendiente, cursoDestacado, cursoAprobado, tienePendientes, pendienteParaAvisar, preguntaDePendiente } from '../../../src/utils/leccion/cursos.js';
 
 const terminado = { id: 'a', desbloqueado: true, completado: true };
 const enMarcha = { id: 'b', desbloqueado: true, completado: false };
@@ -22,4 +22,32 @@ test('sin cursos desbloqueados no hay ninguno', () => {
   assert.strictEqual(cursoPendiente([bloqueado]), null);
   assert.strictEqual(cursoDestacado([bloqueado]), null);
   assert.strictEqual(cursoDestacado([]), null);
+});
+
+test('un curso aprobado con pendientes ya no es el actual: se pasa al siguiente', () => {
+  const conPendientes = { id: 'p', desbloqueado: true, completado: false, aprobado: true, pendientes: 2 };
+  assert.strictEqual(cursoPendiente([conPendientes, enMarcha]), enMarcha);
+  assert.strictEqual(tienePendientes(conPendientes), true);
+  assert.strictEqual(tienePendientes(terminado), false);
+});
+
+test('cursoAprobado usa `aprobado` y, con un backend viejo, `completado`', () => {
+  assert.strictEqual(cursoAprobado({ aprobado: false, completado: true }), false);
+  assert.strictEqual(cursoAprobado({ completado: true }), true);
+  assert.strictEqual(cursoAprobado(null), false);
+});
+
+test('pendienteParaAvisar: la más vieja que toca avisar, con sus ids', () => {
+  const a = { leccionId: 1, cursoId: 9, titulo: 'Fa completo', motivo: 'noMeSalio', avisar: false };
+  const b = { leccionId: 2, cursoId: 9, titulo: 'Cambios con Fa', motivo: 'salteada', avisar: true };
+  const c = { leccionId: 3, cursoId: 9, titulo: 'Otra', motivo: 'salteada', avisar: true };
+  assert.strictEqual(pendienteParaAvisar([a, b, c]), b);
+  assert.strictEqual(pendienteParaAvisar([a]), null);
+  assert.strictEqual(pendienteParaAvisar(null), null);
+});
+
+test('preguntaDePendiente: otra vez si no salió, seguir si se salteó', () => {
+  assert.strictEqual(preguntaDePendiente({ titulo: 'Fa completo', motivo: 'noMeSalio' }), '¿Probamos «Fa completo» de nuevo?');
+  assert.strictEqual(preguntaDePendiente({ titulo: 'Cambios con Fa', motivo: 'salteada' }), '¿Seguimos con «Cambios con Fa»?');
+  assert.strictEqual(preguntaDePendiente({}), null);
 });

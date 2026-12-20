@@ -10,12 +10,12 @@ import { CancionStep } from './CancionStep';
 import { QuizStep } from './QuizStep';
 import { AfinacionStep } from './AfinacionStep';
 import { RitmoStep } from './RitmoStep';
-import { obtenerRitmo } from '../../../utils/musica/ritmo';
+import { obtenerRitmo } from '../../../utils/musica/ritmo/ritmo';
 import { RiffStep } from './RiffStep';
-import { obtenerRiff, opcionesConEscalon, velocidadesDeClase } from '../../../utils/musica/riff';
+import { obtenerRiff, opcionesConEscalon, velocidadesDeClase } from '../../../utils/musica/ritmo/riff';
 import { obtenerConsignas, resolverNotasAlAzar } from '../../../utils/leccion/consignas';
 import { ConsignasStep } from './ConsignasStep';
-import { practicaEscucha } from '../../../utils/musica/practicaEscucha';
+import { practicaEscucha } from '../../../utils/musica/microfono/practicaEscucha';
 import { usePedirMicrofono } from '../../../hooks/microfono/usePedirMicrofono';
 
 const TEXTO_SIGUIENTE = 'Siguiente →';

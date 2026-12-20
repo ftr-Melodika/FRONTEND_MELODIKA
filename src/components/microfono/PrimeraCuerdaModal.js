@@ -12,9 +12,9 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { Button } from '../ui/Button';
 import { useMicrofonoConRuido } from '../../hooks/microfono/useMicrofonoConRuido';
 import { crearDetector } from '../../utils/musica/deteccionSonido';
-import { ruidoMedido } from '../../utils/musica/ruidoAmbiente';
-import { AVISO_MIDIENDO } from '../../utils/musica/medicionPrevia';
-import { MENSAJE_NO_DISPONIBLE, MENSAJE_NO_SE_PUDO_ABRIR } from '../../utils/musica/microfono';
+import { ruidoMedido } from '../../utils/musica/microfono/ruidoAmbiente';
+import { AVISO_MIDIENDO } from '../../utils/musica/microfono/medicionPrevia';
+import { MENSAJE_NO_DISPONIBLE, MENSAJE_NO_SE_PUDO_ABRIR } from '../../utils/musica/microfono/microfono';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 
 const MS_VISIBLE_DESPUES = 2500; // Desde el tic hasta que se cierra sola

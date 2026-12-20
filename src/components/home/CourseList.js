@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Icono, COLORES_ICONO } from '../icono/Icono';
-import { cursoDestacado } from '../../utils/leccion/cursos';
+import { cursoDestacado, tienePendientes } from '../../utils/leccion/cursos';
 import { COLORES } from '../../theme/colores';
 
 // La lista de cursos del backend puede traer el avance o no: si no viene, no se muestra la barra
@@ -38,7 +38,10 @@ function Anillo({ tam, fraccion, children }) {
 function TarjetaCurso({ curso, numero, onPress, actual, onLayout }) {
   const bloqueado = !curso.desbloqueado;
   const avance = avanceDe(curso);
-  const estado = curso.completado ? 'Completado' : bloqueado ? 'Bloqueado' : avance?.hechas ? 'En curso' : 'Disponible';
+  // Aprobado con clases salteadas: abre el siguiente, pero le quedan pendientes (no está completado)
+  const pendientes = tienePendientes(curso) ? Number(curso.pendientes) : 0;
+  const textoPendientes = pendientes === 1 ? '1 clase pendiente' : `${pendientes} clases pendientes`;
+  const estado = curso.completado ? 'Completado' : pendientes ? textoPendientes : bloqueado ? 'Bloqueado' : avance?.hechas ? 'En curso' : 'Disponible';
 
   const icono = (
     <Icono
@@ -76,6 +79,7 @@ function TarjetaCurso({ curso, numero, onPress, actual, onLayout }) {
         <Text style={styles.estado}>{avance ? `${avance.hechas} de ${avance.total}  •  ${estado}` : estado}</Text>
       )}
       {bloqueado && <Text style={styles.estado}>Bloqueado</Text>}
+      {pendientes > 0 && <Text style={[styles.estado, styles.estadoPendientes]}>{textoPendientes}</Text>}
     </TouchableOpacity>
   );
 }
@@ -139,4 +143,5 @@ const styles = StyleSheet.create({
   barra: { width: '100%', height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.2)', marginTop: 10, overflow: 'hidden' },
   barraLlena: { height: '100%', backgroundColor: COLORES.verde },
   estado: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '600', marginTop: 8 },
+  estadoPendientes: { color: COLORES.amarillo },
 });

@@ -6,8 +6,8 @@
 // El audio se procesa en el celular: no se guarda ni se envía a ningún lado.
 import { useEffect, useRef, useState } from 'react';
 import { useMicrofono } from './useMicrofono';
-import { ruidoMedido } from '../../utils/musica/ruidoAmbiente';
-import { crearMedicionPrevia } from '../../utils/musica/medicionPrevia';
+import { ruidoMedido } from '../../utils/musica/microfono/ruidoAmbiente';
+import { crearMedicionPrevia } from '../../utils/musica/microfono/medicionPrevia';
 
 export function useMicrofonoConRuido(onBuffer, activo = true) {
   // 'pendiente' (todavía no llegó audio) | 'midiendo' | 'lista'

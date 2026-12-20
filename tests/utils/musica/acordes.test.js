@@ -1,7 +1,7 @@
 // Ejecutar con: npm test
 import test from 'node:test';
 import assert from 'node:assert';
-import { acordesDeContexto, agruparConsignas, repiteAcorde } from '../../../src/utils/musica/acordes.js';
+import { acordesDeContexto, agruparConsignas, repiteAcorde, cuerdasARevisar } from '../../../src/utils/musica/acordes.js';
 
 test('acordesDeContexto: cada nota del acorde perfecto muestra la forma entera del acorde', () => {
   const nota = (cuerda, traste) => ({ tipo: 'nota', posiciones: [{ cuerda, traste }] });
@@ -49,4 +49,17 @@ test('repiteAcorde: el mismo acorde dos veces seguidas, aunque las cuerdas venga
   assert.strictEqual(repiteAcorde([rem, rem, rem], 2), false); // El último no tiene siguiente
   assert.strictEqual(repiteAcorde([rem, lam], 0), false);
   assert.strictEqual(repiteAcorde([nota, nota], 0), false); // Solo acordes
+});
+
+test('cuerdasARevisar: en el Fa con cejilla, la nota Fa está en la 6ta, la 4ta y la 1ra', () => {
+  const fa = [{ cuerda: 6, traste: 1 }, { cuerda: 5, traste: 3 }, { cuerda: 4, traste: 3 }, { cuerda: 3, traste: 2 }, { cuerda: 2, traste: 1 }, { cuerda: 1, traste: 1 }];
+  assert.deepStrictEqual(cuerdasARevisar(['Fa'], fa), [6, 4, 1]);
+  assert.deepStrictEqual(cuerdasARevisar(['La'], fa), [3]);
+  assert.deepStrictEqual(cuerdasARevisar(['Do', 'La'], fa), [5, 3, 2]);
+});
+
+test('cuerdasARevisar: sin notas o con datos inválidos no devuelve nada', () => {
+  assert.deepStrictEqual(cuerdasARevisar([], [{ cuerda: 1, traste: 0 }]), []);
+  assert.deepStrictEqual(cuerdasARevisar(['Mi'], null), []);
+  assert.deepStrictEqual(cuerdasARevisar(['Mi'], [{ cuerda: 9, traste: 0 }]), []);
 });

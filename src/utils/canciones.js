@@ -9,9 +9,9 @@
 // Con dos acordes, la primera mitad es del primero y la segunda del segundo, salvo que un "|"
 // marque dónde cambia: 'DD|UUDDDU' es 2 corcheas de Em y 6 de C.
 import { midiDePosicion } from './musica/deteccionSonido.js';
-import { cuentaDelCompas } from './musica/ritmo.js';
+import { cuentaDelCompas } from './musica/ritmo/ritmo.js';
 import { normalizarTexto as normalizar } from './texto.js';
-import { secuenciaDePractica } from './musica/riff.js';
+import { secuenciaDePractica } from './musica/ritmo/riff.js';
 import { FORMAS } from '../data/canciones.js';
 
 // Los 8 acordes del curso "Acordes": una canción solo con estos es fácil

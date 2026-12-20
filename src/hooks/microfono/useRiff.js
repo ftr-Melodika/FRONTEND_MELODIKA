@@ -10,11 +10,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMicrofonoConRuido } from './useMicrofonoConRuido';
 import { useAlOcultarse } from './usePantallaEnfocada';
-import { crearRelojDeMuestras } from '../../utils/musica/relojMuestras';
-import { microfonoCaido } from '../../utils/musica/microfono';
+import { crearRelojDeMuestras } from '../../utils/musica/microfono/relojMuestras';
+import { microfonoCaido } from '../../utils/musica/microfono/microfono';
 import { crearDetector, compararAcorde, compararNota } from '../../utils/musica/deteccionSonido';
-import { ruidoMedido } from '../../utils/musica/ruidoAmbiente';
-import { armarRecorrido, crearConfirmador, decidirTropiezo, enVentana, esperaLaPrimera, finDeVentana, olvidarTropiezo, resumir, MS_DESPUES } from '../../utils/musica/riff';
+import { ruidoMedido } from '../../utils/musica/microfono/ruidoAmbiente';
+import { armarRecorrido, crearConfirmador, decidirTropiezo, enVentana, esperaLaPrimera, finDeVentana, olvidarTropiezo, resumir, MS_DESPUES } from '../../utils/musica/ritmo/riff';
 
 // Antes de la primera nota: tiempo para ver cómo se acercan las notas
 const MS_ENTRADA = 2500;

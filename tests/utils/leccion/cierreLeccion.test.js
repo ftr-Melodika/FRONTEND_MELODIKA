@@ -56,3 +56,15 @@ test('"No me sale" con clase de cambios: avisa que se sigue con los cambios', ()
   assert.strictEqual(cierre.titulo, '¡Tranqui!');
   assert.match(cierre.mensaje, /cambios con el Fa/);
 });
+
+test('curso aprobado con clases pendientes: se desbloquea el siguiente y avisa que quedan pendientes', () => {
+  const c = cierreDeLeccion({ cursoCompletado: true, conPendientes: true, xpGanada: 40 });
+  assert.strictEqual(c.titulo, '¡Curso aprobado!');
+  assert.strictEqual(c.cursoCompletado, true);
+  assert.match(c.mensaje, /se desbloqueó el siguiente curso/);
+  assert.match(c.mensaje, /clases pendientes/);
+});
+
+test('una clase salteada avisa que queda pendiente', () => {
+  assert.match(cierreDeLeccion({ quedoOmitida: true }).mensaje, /Queda pendiente/);
+});

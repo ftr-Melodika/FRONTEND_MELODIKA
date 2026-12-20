@@ -67,8 +67,9 @@ function mapearLeccion(ejercicio) {
   };
 }
 
-// Lo que cambia al completar o saltear: el progreso, el XP y los rankings
-const CLAVES_PROGRESO = ['mapa', 'resumen', 'rankings', 'rankingGrupo'];
+// Lo que cambia al completar o saltear: el progreso, el XP, los rankings y las clases pendientes
+const CLAVES_PROGRESO = ['mapa', 'resumen', 'rankings', 'rankingGrupo', 'pendientes'];
+
 
 export const leccionesService = {
   obtenerCursos: async (perfilId) =>
@@ -128,17 +129,18 @@ export const leccionesService = {
       perfilId,
       cursos: resumenCursos,
       totalCursos: cursos.length,
-      cursosCompletados: cursos.filter((c) => c.completado).length,
+      cursosCompletados: cursos.filter((c) => c.completado).length, // Con pendientes no cuenta como terminado
       totalLecciones: resumenCursos.reduce((acc, c) => acc + c.totalLecciones, 0),
       leccionesCompletadas: resumenCursos.reduce((acc, c) => acc + c.leccionesCompletadas, 0),
       cursoActual: cursoPendiente(resumenCursos) || resumenCursos[resumenCursos.length - 1] || null,
     };
   },
 
-  // Con omitida, el alumno salteó la detección: desbloquea la siguiente lección pero no suma XP
-  completarLeccion: async (perfilId, cursoId, leccionId, { omitida = false } = {}) => {
+  // Con omitida, el alumno salteó la detección: desbloquea la siguiente lección pero no suma XP y la
+  // clase queda pendiente. `motivo` (solo con omitida): MOTIVO_NO_ME_SALIO; si no, el backend usa 'salteada'.
+  completarLeccion: async (perfilId, cursoId, leccionId, { omitida = false, motivo = null } = {}) => {
     try {
-      const cuerpo = omitida ? { omitida: true } : undefined;
+      const cuerpo = omitida ? { omitida: true, ...(motivo ? { motivo } : {}) } : undefined;
       // El progreso, el XP y los rankings cambian: lo que está en la caché deja de valer
       const datos = await modificar(
         () => axiosClient.post(ENDPOINTS.completarLeccion(perfilId, cursoId, leccionId), cuerpo),
@@ -153,6 +155,15 @@ export const leccionesService = {
       throw error;
     }
   },
+
+  // Las clases pendientes del perfil: [{ leccionId, cursoId, cursoTitulo, titulo, motivo, omitidaEn, avisar }],
+  // de la más vieja a la más nueva. `avisar`: toca recordarla en Inicio.
+  obtenerPendientes: async (perfilId) =>
+    (await pedir(() => axiosClient.get(ENDPOINTS.pendientes(perfilId)))) || [],
+
+  // "Más tarde" en el aviso de Inicio: vuelve a recordarla dentro de unas clases
+  posponerPendiente: (perfilId, leccionId) =>
+    modificar(() => axiosClient.post(ENDPOINTS.posponerPendiente(perfilId, leccionId)), 'pendientes'),
 
   // Saltea varias en orden (sin XP) y vence la caché una sola vez al final, también si alguna falla
   saltearLecciones: async (perfilId, cursoId, leccionIds) => {

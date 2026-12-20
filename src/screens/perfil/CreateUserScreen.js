@@ -6,7 +6,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { PantallaTarjeta } from '../../components/ui/PantallaTarjeta';
 import { EncabezadoPerfil } from '../../components/perfil/EncabezadoPerfil';
 import { FormularioPerfil } from '../../components/perfil/FormularioPerfil';
-import { useFormularioPerfil } from '../../hooks/useFormularioPerfil';
+import { useFormularioPerfil } from '../../hooks/cuenta/useFormularioPerfil';
 import { datosDePerfil, cumpleEdadMinima, MENSAJE_MENOR_DE_EDAD } from '../../utils/formularioPerfil';
 
 // 👇 Importamos nuestro servicio especialista

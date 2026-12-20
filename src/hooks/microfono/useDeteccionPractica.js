@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMicrofonoConRuido } from './useMicrofonoConRuido';
 import { crearDetector } from '../../utils/musica/deteccionSonido';
-import { ruidoMedido } from '../../utils/musica/ruidoAmbiente';
+import { ruidoMedido } from '../../utils/musica/microfono/ruidoAmbiente';
+import { crearContadorIntentos } from '../../utils/musica/intentos';
 
 // Lo que la pantalla muestra de una lectura. Si no cambió, no hace falta volver a dibujar:
 // llega una lectura cada 150 ms y redibujar todo (mástil incluido) pesa en un celular lento.
@@ -15,6 +16,8 @@ const claveVisible = (l) =>
 
 // estado: ver useMicrofono; además 'midiendo' (ver useMicrofonoConRuido)
 // lectura: última evaluación, ver crearDetector
+// intentosFallidos: cuántas veces sonó algo mal y se dejó sonar (ver intentos.js); vuelve a 0 con otro objetivo
+// ultimoFallo: la lectura del último intento fallido (o null), para dar un consejo (ver consejos.js)
 // Con seguirAlAprobar el micrófono no se corta al acertar: sirve para encadenar notas
 // sin esperar a que el micrófono vuelva a arrancar.
 // Con esperarSilencio (entre dos veces del mismo acorde) solo se escucha si la guitarra se calló;
@@ -23,6 +26,10 @@ export function useDeteccionPractica(objetivo, activo = true, { seguirAlAprobar 
   const [lectura, setLectura] = useState(null);
   const [aprobado, setAprobado] = useState(false);
   const [callado, setCallado] = useState(false);
+  const [intentosFallidos, setIntentosFallidos] = useState(0);
+  const [ultimoFallo, setUltimoFallo] = useState(null);
+  const contador = useRef(null);
+  if (!contador.current) contador.current = crearContadorIntentos();
   const esperando = useRef(esperarSilencio);
   esperando.current = esperarSilencio;
   const silencioDesde = useRef(null);
@@ -47,6 +54,12 @@ export function useDeteccionPractica(objetivo, activo = true, { seguirAlAprobar 
       }
       return;
     }
+    // Solo cambia el estado cuando se cuenta un intento nuevo, no en cada lectura
+    const intento = contador.current.agregar(resultado, Date.now());
+    if (intento.fallo) {
+      setUltimoFallo(intento.lectura);
+      setIntentosFallidos((n) => n + 1);
+    }
     const clave = claveVisible(resultado);
     if (clave === ultimaClave.current) return;
     ultimaClave.current = clave;
@@ -66,6 +79,9 @@ export function useDeteccionPractica(objetivo, activo = true, { seguirAlAprobar 
     ultimaClave.current = '';
     setLectura(null);
     setAprobado(false);
+    contador.current.reiniciar();
+    setIntentosFallidos(0);
+    setUltimoFallo(null);
   }, [objetivo]);
 
   // Al terminar de esperar el silencio, el acorde se escucha de cero
@@ -75,6 +91,7 @@ export function useDeteccionPractica(objetivo, activo = true, { seguirAlAprobar 
     setCallado(false);
     if (esperarSilencio) return;
     if (detector.current && objetivo) detector.current.cambiarObjetivo(objetivo);
+    contador.current.reiniciar(); // El intento que venía sonando no sigue en la vez siguiente
     ultimaClave.current = '';
     setLectura(null);
     setAprobado(false);
@@ -90,9 +107,10 @@ export function useDeteccionPractica(objetivo, activo = true, { seguirAlAprobar 
     if (estado !== 'pausado') return;
     // En la pausa se vuelve a medir el ruido: al reanudar, el detector arranca con lo último medido
     if (detector.current && objetivo) detector.current = crearDetector(objetivo, { ruido: ruidoMedido() });
+    contador.current.reiniciar();
     ultimaClave.current = '';
     setLectura(null);
   }, [estado]);
 
-  return { estado, lectura, aprobado, callado };
+  return { estado, lectura, aprobado, callado, intentosFallidos, ultimoFallo };
 }

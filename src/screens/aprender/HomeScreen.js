@@ -13,6 +13,8 @@ import { AuthContext } from '../../context/AuthContext';
 import { HeaderHome } from '../../components/home/HeaderHome';
 import { CourseMap } from '../../components/home/CourseMap';
 import { CourseList } from '../../components/home/CourseList';
+import { AvisoPendiente } from '../../components/home/AvisoPendiente';
+import { useAvisoPendiente } from '../../hooks/useAvisoPendiente';
 import { TarjetasSkeleton } from '../../components/ui/Skeleton';
 import { PrimeraCuerdaModal } from '../../components/microfono/PrimeraCuerdaModal';
 import { useMicrofonoEnInicio } from '../../hooks/microfono/useMicrofonoEnInicio';
@@ -22,10 +24,11 @@ import { useServicioLecciones } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
 import { EstadoError } from '../../components/ui/EstadoError';
 import { EstadoVacio } from '../../components/ui/EstadoLista';
-import { cursoDestacado } from '../../utils/leccion/cursos';
+import { cursoAprobado, cursoDestacado, tienePendientes } from '../../utils/leccion/cursos';
 
 const INTERVALO_NOTIFICACIONES_MS = 30000;
 const MAPA_VACIO = { cursos: [], curso: null, lecciones: [] };
+const MARGEN_AVISO_ARRIBA = 72; // Debajo del encabezado de Inicio
 
 export function HomeScreen({ navigation, route }) {
   const leccionesService = useServicioLecciones();
@@ -62,6 +65,9 @@ export function HomeScreen({ navigation, route }) {
 
   useActualizarAlEnfocar(consultaMapa);
   useActualizarAlEnfocar(consultaSolicitudes);
+
+  // Cartelito que recuerda una clase pendiente (salteada, o de cejilla que no salió)
+  const avisoPendiente = useAvisoPendiente(perfilId, navigation);
 
   // El permiso del micrófono: la primera vez y, para la bienvenida (que escucha una cuerda), antes de mostrarla
   const bienvenidaLista = useMicrofonoEnInicio({ activo: enfocada && !cargando, bienvenida });
@@ -151,7 +157,8 @@ export function HomeScreen({ navigation, route }) {
     navigation.navigate('Leccion', {
       leccion,
       cursoId: mapa.curso?.id,
-      cursoYaCompletado: !!mapa.curso?.completado,
+      // Aprobado (aunque tenga pendientes): al terminar una clase no vuelve a festejar el curso
+      cursoYaCompletado: cursoAprobado(mapa.curso),
       totalLecciones: mapa.lecciones.length,
       // Para que al terminar se pueda pasar directo al ejercicio siguiente
       lecciones: mapa.lecciones,
@@ -182,6 +189,7 @@ export function HomeScreen({ navigation, route }) {
         <Text style={styles.progressText}>
           {completadas} de {mapa.lecciones.length} ejercicios completados
           {mapa.curso?.completado ? '  •  ¡Curso terminado!' : ''}
+          {tienePendientes(mapa.curso) ? (Number(mapa.curso.pendientes) === 1 ? '  •  Te queda 1 clase pendiente' : `  •  Te quedan ${mapa.curso.pendientes} clases pendientes`) : ''}
         </Text>
         <CourseMap lecciones={mapa.lecciones} onLeccionPress={handleLeccionPress} />
       </>
@@ -209,6 +217,18 @@ export function HomeScreen({ navigation, route }) {
         visible={isMenuOpen}
         onClose={() => setIsMenuOpen(false)}
       />
+      {avisoPendiente.pregunta && enfocada && !isMenuOpen && !bienvenidaLista && (
+        <AvisoPendiente
+          pregunta={avisoPendiente.pregunta}
+          cursoTitulo={avisoPendiente.pendiente.cursoTitulo}
+          onVamos={avisoPendiente.vamos}
+          onMasTarde={avisoPendiente.masTarde}
+          enCurso={avisoPendiente.enCurso}
+          error={avisoPendiente.error}
+          top={insets.top + MARGEN_AVISO_ARRIBA}
+          right={Math.max(insets.right, 15)}
+        />
+      )}
       {/* Solo con Inicio a la vista: usa el micrófono y puede haber una invitación encima */}
       <PrimeraCuerdaModal visible={bienvenidaLista} onCerrar={cerrarBienvenida} />
     </Background>

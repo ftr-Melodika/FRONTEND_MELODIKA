@@ -9,8 +9,8 @@ import { Platform } from 'react-native';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { useMicrofono } from './useMicrofono';
 import { useAlOcultarse } from './usePantallaEnfocada';
-import { crearRelojDeMuestras } from '../../utils/musica/relojMuestras';
-import { armarLineaDeTiempo, crearDetectorGolpes, evaluarGolpes, LATENCIA_MAX } from '../../utils/musica/ritmo';
+import { crearRelojDeMuestras } from '../../utils/musica/microfono/relojMuestras';
+import { armarLineaDeTiempo, crearDetectorGolpes, evaluarGolpes, LATENCIA_MAX } from '../../utils/musica/ritmo/ritmo';
 
 const MS_ANTES_DE_LA_CUENTA = 400; // Desde que el micrófono está listo hasta el primer clic
 const MS_RELOJ = 10;

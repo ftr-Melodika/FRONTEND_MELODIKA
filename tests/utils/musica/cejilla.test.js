@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { detectarCejillas, enCejilla, cejillasDeSecuencia } from '../../../src/utils/musica/cejilla.js';
+import {
+  detectarCejillas, enCejilla, cejillasDeSecuencia, ordenDeRevision, objetivoDeCuerda, consejoDeCuerda, resumenRevision, TEXTO_TODAS_BIEN,
+} from '../../../src/utils/musica/cejilla.js';
 
 const p = (cuerda, traste, dedo) => (dedo ? { cuerda, traste, dedo } : { cuerda, traste });
 
@@ -59,4 +61,62 @@ test('"Si menor con cejilla": la cejilla sale del acorde y cubre la nota de la 5
 test('una escala (un dedo por traste en varias cuerdas) no es una cejilla', () => {
   const escala = [nota(6, 3, 2), nota(5, 0), nota(5, 2, 1), nota(5, 3, 2), nota(4, 0), nota(4, 2, 1)];
   assert.deepStrictEqual(cejillasDeSecuencia(escala), []);
+});
+
+// ---- Revisión cuerda por cuerda ----
+
+const FA_COMPLETO = [p(1, 1, 1), p(2, 1, 1), p(3, 2, 2), p(4, 3, 4), p(5, 3, 3), p(6, 1, 1)];
+
+test('la revisión va de la cuerda más grave a la más aguda, sin repetir', () => {
+  const orden = ordenDeRevision([...FA_COMPLETO, p(1, 1, 1)]);
+  assert.deepStrictEqual(orden.map((x) => x.cuerda), [6, 5, 4, 3, 2, 1]);
+});
+
+test('la revisión descarta posiciones inválidas y pasa los números a número', () => {
+  const orden = ordenDeRevision([{ cuerda: '2', traste: '1', dedo: 1 }, { cuerda: 9, traste: 1 }, null]);
+  assert.deepStrictEqual(orden, [{ cuerda: 2, traste: 1, dedo: 1 }]);
+  assert.deepStrictEqual(ordenDeRevision(undefined), []);
+});
+
+test('el objetivo de una cuerda es la nota que suena en esa posición', () => {
+  const objetivo = objetivoDeCuerda({ cuerda: 6, traste: 1, dedo: 1 });
+  assert.strictEqual(objetivo.tipo, 'nota');
+  assert.strictEqual(objetivo.nombre, 'Fa');
+  assert.deepStrictEqual(objetivo.midis, [41]);
+  assert.deepStrictEqual(objetivo.posiciones, [{ cuerda: 6, traste: 1, dedo: 1 }]);
+  assert.strictEqual(objetivoDeCuerda({ cuerda: 7, traste: 0 }), null);
+});
+
+test('consejo de una cuerda que aprieta la cejilla: el índice', () => {
+  const cejillas = detectarCejillas(FA_COMPLETO);
+  assert.strictEqual(
+    consejoDeCuerda(p(2, 1, 1), cejillas),
+    'La cuerda 2 suena apagada: apretá el índice más cerca del traste y girá un poco el dedo hacia el costado duro.',
+  );
+});
+
+test('consejo de una cuerda que aprieta otro dedo, aunque esté dentro de la barra', () => {
+  const cejillas = detectarCejillas(FA_COMPLETO);
+  const consejo = consejoDeCuerda(p(5, 3, 3), cejillas);
+  assert.match(consejo, /^La cuerda 5 suena apagada/);
+  assert.match(consejo, /dedo 3/);
+  assert.doesNotMatch(consejo, /índice/);
+});
+
+test('consejo de una cuerda al aire: que ningún dedo la roce', () => {
+  assert.match(consejoDeCuerda(p(5, 0), []), /al aire suena apagada/);
+});
+
+test('resumen: todas bien', () => {
+  const resultados = [6, 5, 4, 3, 2, 1].map((cuerda) => ({ cuerda, bien: true }));
+  assert.deepStrictEqual(resumenRevision(resultados, FA_COMPLETO), { todasBien: true, consejos: [TEXTO_TODAS_BIEN] });
+});
+
+test('resumen: un consejo por cada cuerda que sonó mal, en el orden tocado', () => {
+  const resultados = [{ cuerda: 6, bien: true }, { cuerda: 5, bien: false }, { cuerda: 2, bien: false }];
+  const { todasBien, consejos } = resumenRevision(resultados, FA_COMPLETO);
+  assert.strictEqual(todasBien, false);
+  assert.strictEqual(consejos.length, 2);
+  assert.match(consejos[0], /^La cuerda 5 .*dedo 3/);
+  assert.match(consejos[1], /^La cuerda 2 .*índice/);
 });

@@ -29,14 +29,15 @@ import { AvisoRiff, CartelRiff } from '../practica/CartelRiff';
 import { SinAcordes } from '../practica/SinAcordes';
 import { useRiff } from '../../../hooks/microfono/useRiff';
 import { useTrasDemora } from '../../../hooks/ui/useTrasDemora';
+import { useInformarSalteo } from '../../../hooks/ui/useInformarSalteo';
 import { useAutoTerminar } from '../../../hooks/ui/useAutoTerminar';
 import { estilosZurdo, useZurdo } from '../../../hooks/useZurdo';
 import { VISTA_NORMAL, VistaLeccionContext, useVistaLeccion } from '../../../context/VistaLeccionContext';
 import { nombreDeMidi } from '../../../utils/musica/deteccionSonido';
-import { APROBAR, secuenciaDePractica } from '../../../utils/musica/riff';
-import { ALTO_MASTIL_BASE, medidasDelMastil } from '../../../utils/musica/medidasRiff';
-import { AVISO_MIDIENDO } from '../../../utils/musica/medicionPrevia';
-import { AVISO_ABRIENDO_MICROFONO, mensajesDeEjercicio, microfonoCaido } from '../../../utils/musica/microfono';
+import { APROBAR, secuenciaDePractica } from '../../../utils/musica/ritmo/riff';
+import { ALTO_MASTIL_BASE, medidasDelMastil } from '../../../utils/musica/ritmo/medidasRiff';
+import { AVISO_MIDIENDO } from '../../../utils/musica/microfono/medicionPrevia';
+import { AVISO_ABRIENDO_MICROFONO, mensajesDeEjercicio, microfonoCaido } from '../../../utils/musica/microfono/microfono';
 import { BotonPermisoMicrofono } from '../practica/BotonPermisoMicrofono';
 import { usePermisoMicrofonoGlobal } from '../../../context/permisoMicrofonoBase';
 import { COLORES } from '../../../theme/colores';
@@ -140,6 +141,8 @@ function RiffEnMarcha({
   // Practicando más lento no se aprueba la clase: se pasa a la velocidad que sí la aprueba
   const soloPractica = superado && velocidadParaAprobar !== undefined && velocidad !== velocidadParaAprobar;
   const aprobado = superado && !soloPractica;
+  // En la vista inmersiva, "Saltear" se ofrece en un cartelito a los 20 s (ver LeccionScreen)
+  useInformarSalteo({ disponible: permitirSaltear && !aprobado && (puedeSaltear || sinMicrofono) });
 
   // Vista inmersiva: arranca sola al entrar, se frena al pausar y sigue desde ahí al reanudar
   const yaArranco = useRef(false);

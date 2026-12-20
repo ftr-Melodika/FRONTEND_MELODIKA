@@ -7,7 +7,7 @@ import { FormularioPerfil } from '../../components/perfil/FormularioPerfil';
 import { FilaInterruptor } from '../../components/form/campos/FilaInterruptor';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AuthContext } from '../../context/AuthContext';
-import { useFormularioPerfil } from '../../hooks/useFormularioPerfil';
+import { useFormularioPerfil } from '../../hooks/cuenta/useFormularioPerfil';
 import { cambiosDePerfil, valoresInicialesPerfil, cumpleEdadMinima, MENSAJE_MENOR_DE_EDAD } from '../../utils/formularioPerfil';
 import { useServicioPerfiles } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';

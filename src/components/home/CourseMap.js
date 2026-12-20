@@ -8,6 +8,7 @@ import { COLORES } from '../../theme/colores';
 const ANCHO_NODO = 200;
 const TAMANO_CIRCULO = 80;
 const PADDING_MAPA = 40;
+// Una clase salteada (omitida) abre la siguiente pero queda pendiente: se ve en amarillo, con un reloj.
 // Cómo lo dice el lector de pantalla
 const NOMBRE_ESTADO = { completada: 'completado', disponible: 'disponible', bloqueada: 'bloqueado' };
 
@@ -64,6 +65,7 @@ export function CourseMap({ lecciones, onLeccionPress }) {
                 style={[
                   styles.circleNode,
                   leccion.estado === 'completada' && styles.nodeCompletado,
+                  leccion.omitida && styles.nodePendiente,
                   leccion.estado === 'disponible' && styles.nodeDisponible,
                   leccion.estado === 'bloqueada' && styles.nodeBloqueado,
                   esActual && styles.nodeActual,
@@ -71,9 +73,9 @@ export function CourseMap({ lecciones, onLeccionPress }) {
                 onPress={() => onLeccionPress(leccion)}
                 activeOpacity={0.8}
                 accessibilityRole="button"
-                accessibilityLabel={`${leccion.titulo}, ${leccion.omitida ? 'salteado' : NOMBRE_ESTADO[leccion.estado]}`}
+                accessibilityLabel={`${leccion.titulo}, ${leccion.omitida ? 'pendiente' : NOMBRE_ESTADO[leccion.estado]}`}
               >
-                <Icono nombre={leccion.omitida ? 'adelante' : leccion.estado === 'completada' ? 'check' : leccion.estado === 'disponible' ? 'guitarra' : 'candado'} tamano={36} />
+                <Icono nombre={leccion.omitida ? 'reloj' : leccion.estado === 'completada' ? 'check' : leccion.estado === 'disponible' ? 'guitarra' : 'candado'} tamano={36} />
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -84,7 +86,9 @@ export function CourseMap({ lecciones, onLeccionPress }) {
                 accessibilityLabel={leccion.titulo}
               >
                 <Text style={styles.nodeTitle} numberOfLines={2}>{leccion.titulo}</Text>
-                <Text style={styles.nodeSubtitle} numberOfLines={1}>{leccion.tipo} • {leccion.xp} XP</Text>
+                <Text style={[styles.nodeSubtitle, leccion.omitida && styles.subtituloPendiente]} numberOfLines={1}>
+                  {leccion.omitida ? `Pendiente • ${leccion.xp} XP` : `${leccion.tipo} • ${leccion.xp} XP`}
+                </Text>
               </TouchableOpacity>
             </View>
           );
@@ -103,6 +107,8 @@ const styles = StyleSheet.create({
   connectorHecho: { backgroundColor: '#a884ff' },
   circleNode: { width: TAMANO_CIRCULO, height: TAMANO_CIRCULO, borderRadius: TAMANO_CIRCULO / 2, justifyContent: 'center', alignItems: 'center', borderWidth: 3 },
   nodeCompletado: { backgroundColor: '#a884ff', borderColor: '#fff' },
+  nodePendiente: { backgroundColor: '#8a6d1f', borderColor: COLORES.amarillo },
+  subtituloPendiente: { color: COLORES.amarillo },
   nodeDisponible: { backgroundColor: COLORES.violeta, borderColor: COLORES.lila },
   nodeBloqueado: { backgroundColor: '#5b5294', borderColor: 'rgba(255, 255, 255, 0.3)' },
   nodeActual: { borderColor: '#fff', borderWidth: 4, shadowColor: COLORES.lila, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.9, shadowRadius: 12, elevation: 10 },

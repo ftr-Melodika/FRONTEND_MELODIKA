@@ -1,6 +1,8 @@
 // Archivo: src/utils/musica/cejilla.js
 // Detecta las cejillas de un acorde para dibujarlas como una barra en el mástil.
+// También arma la revisión cuerda por cuerda de un acorde con cejilla (ver RevisionCuerdas).
 // Es lógica pura: se prueba en cejilla.test.js.
+import { midiDePosicion, nombreDeMidi } from './deteccionSonido.js';
 
 // Hay cejilla cuando un mismo dedo (indicado en los datos, no sugerido) aprieta 2 o más cuerdas
 // en el mismo traste. La barra va desde la cuerda más grave hasta la más aguda que aprieta ese dedo:
@@ -49,4 +51,56 @@ export function cejillasDeSecuencia(secuencia) {
 // ¿Esta posición queda tapada por alguna cejilla? (mismo traste, dentro del rango de cuerdas)
 export function enCejilla(cejillas, cuerda, traste) {
   return cejillas.some((c) => c.traste === Number(traste) && cuerda <= c.desde && cuerda >= c.hasta);
+}
+
+// ---- Revisión cuerda por cuerda (ver RevisionCuerdas) ----
+// Cuando un acorde con cejilla no sale, se toca cada cuerda sola para encontrar la que suena apagada.
+
+export const TEXTO_TODAS_BIEN = 'Todas las cuerdas suenan bien: el problema puede estar en rasguear todas juntas.';
+
+// Las posiciones del acorde en el orden de la revisión: de la cuerda más grave (6) a la más aguda (1),
+// una sola vez cada cuerda
+export function ordenDeRevision(posiciones) {
+  if (!Array.isArray(posiciones)) return [];
+  const vistas = new Set();
+  return posiciones
+    .map((p) => ({ ...p, cuerda: Number(p?.cuerda), traste: Number(p?.traste) }))
+    .filter((p) => Number.isInteger(p.cuerda) && p.cuerda >= 1 && p.cuerda <= 6 && Number.isInteger(p.traste) && p.traste >= 0)
+    .sort((a, b) => b.cuerda - a.cuerda)
+    .filter((p) => (vistas.has(p.cuerda) ? false : vistas.add(p.cuerda)));
+}
+
+// La nota que tiene que sonar al tocar sola la cuerda de esa posición (un objetivo tipo 'nota', como
+// los de obtenerObjetivo). Null si la posición no es válida.
+export function objetivoDeCuerda(posicion) {
+  const midi = midiDePosicion(posicion?.cuerda, posicion?.traste);
+  if (midi === null) return null;
+  return { tipo: 'nota', nombre: nombreDeMidi(midi), posiciones: [posicion], midis: [midi] };
+}
+
+// El consejo para una cuerda que suena apagada, según quién la aprieta:
+// al aire (algún dedo la roza), la cejilla (índice en el traste de la barra) u otro dedo
+export function consejoDeCuerda(posicion, cejillas = []) {
+  const cuerda = Number(posicion?.cuerda);
+  const traste = Number(posicion?.traste);
+  if (traste === 0) {
+    return `La cuerda ${cuerda} al aire suena apagada: fijate que ningún dedo la esté rozando y arqueá más los dedos.`;
+  }
+  if (enCejilla(cejillas, cuerda, traste)) {
+    return `La cuerda ${cuerda} suena apagada: apretá el índice más cerca del traste y girá un poco el dedo hacia el costado duro.`;
+  }
+  const dedo = posicion?.dedo ? `el dedo ${posicion.dedo}` : 'el dedo';
+  return `La cuerda ${cuerda} suena apagada: apretá con la punta de ${dedo}, bien cerca del traste, y arquealo para no rozar las cuerdas de al lado.`;
+}
+
+// El resumen de la revisión. `resultados`: [{ cuerda, bien }] (en el orden en que se tocaron);
+// `posiciones`: las del acorde entero (para saber dónde está la cejilla y qué dedo aprieta cada cuerda).
+// Devuelve { todasBien, consejos: [texto…] }: un consejo por cada cuerda que sonó mal.
+export function resumenRevision(resultados, posiciones) {
+  const cejillas = detectarCejillas(posiciones);
+  const ordenadas = ordenDeRevision(posiciones);
+  const malas = (Array.isArray(resultados) ? resultados : []).filter((r) => r && r.bien === false);
+  if (malas.length === 0) return { todasBien: true, consejos: [TEXTO_TODAS_BIEN] };
+  const consejos = malas.map((r) => consejoDeCuerda(ordenadas.find((p) => p.cuerda === Number(r.cuerda)) ?? { cuerda: r.cuerda }, cejillas));
+  return { todasBien: false, consejos };
 }

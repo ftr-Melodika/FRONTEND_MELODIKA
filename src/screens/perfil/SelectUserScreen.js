@@ -14,7 +14,7 @@ import { LoadingModal } from '../../components/ui/LoadingModal';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useAvisos } from '../../hooks/useAvisos';
 import { datosDesactualizados, TEXTO_DATOS_DESACTUALIZADOS } from '../../hooks/useConsultas';
-import { usePerfiles, CLAVE_PERFILES } from '../../hooks/usePerfiles';
+import { usePerfiles, CLAVE_PERFILES } from '../../hooks/cuenta/usePerfiles';
 import { tomarInvitacionPendiente } from '../../hooks/social/useInvitacionLink';
 import { estadoTrasElegirPerfil } from '../../utils/social/invitaciones';
 

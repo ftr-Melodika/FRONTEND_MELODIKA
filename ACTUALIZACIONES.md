@@ -2,6 +2,47 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-20 · Carpetas reorganizadas (sin cambios visibles)
+- Se ordenaron carpetas que no cumplían la regla de CLAUDE.md §5. La app hace exactamente lo mismo. Movidos con `git mv`, con imports, cabeceras `// Archivo:` y tests actualizados:
+  - `utils/musica/` → `utils/musica/microfono/`: `microfono`, `relojMuestras`, `turnosMicrofono`, `ruidoAmbiente`, `medicionPrevia`, `practicaEscucha` (y sus tests a `tests/utils/musica/microfono/`).
+  - `utils/musica/` → `utils/musica/ritmo/`: `riff`, `medidasRiff`, `ritmo` (y sus tests a `tests/utils/musica/ritmo/`).
+  - `components/leccion/practica/RevisionCuerdas`, `BotonRevisarCuerdas` y `components/leccion/VentanaNoMeSale` → `components/leccion/cejilla/`.
+  - `components/leccion/MenuPausa`, `ModalTerminando`, `AvisoSaltear` → `components/leccion/ventanas/`.
+  - `hooks/useFormularioPerfil`, `usePerfiles`, `useReenvioConfirmacion` → `hooks/cuenta/`.
+- `tests/utils/musica/ritmo/ritmo.test.js`: ruta a `assets/sonidos/` corregida por la nueva profundidad.
+- CLAUDE.md: tabla de carpetas (§5) y ejemplos de rutas actualizados.
+- [x] Tests 443/443 y `npx expo export` sin errores.
+- [ ] Pendiente: achicar `screens/aprender/LeccionScreen.js` (~460 líneas).
+
+## 2026-12-20 · "Saltear" en la vista inmersiva: cartelito a los 20 s y menú bloqueado en los cambios
+- **Antes:** en las clases con vista inmersiva "Saltear" solo estaba en el menú de pausa, disponible desde el primer segundo; la espera de los cambios (2 min o 5 pasadas falladas) no se aplicaba.
+- **Ahora:** el menú de pausa sigue dejando saltear siempre, salvo en las prácticas de cambios mientras no se cumpla la espera (el botón queda deshabilitado y dice cuándo se puede). Cuando ya se puede saltear (20 s, o la regla de los cambios, o enseguida si falla el micrófono) aparece un cartelito chico arriba a la izquierda (al lado del título, que va centrado): "¿Te está costando? Saltear (sin XP)", con ✕ para cerrarlo. En las clases de cejilla no aparece (está "No me sale").
+- Archivos: `context/VistaLeccionContext.js` (`informarSalteo`), `hooks/ui/useInformarSalteo.js` y `components/leccion/AvisoSaltear.js` (nuevos), `components/leccion/MenuPausa.js`, `screens/aprender/LeccionScreen.js`, `components/leccion/practica/PracticaConDeteccion.js`, `components/leccion/pasos/RiffStep.js`.
+- [x] Tests 443/443 y `npx expo export` sin errores.
+- [ ] Falta probarlo en el celular.
+- [x] ~~**Después de probar** (pedido del usuario): reorganizar carpetas que no cumplen la regla de CLAUDE.md §5 — `utils/musica/` (15 archivos), `components/leccion/practica/` (10), las ventanas sueltas de `components/leccion/` (`MenuPausa`, `ModalTerminando`, `VentanaNoMeSale`, `AvisoSaltear`) — y achicar `screens/aprender/LeccionScreen.js` (~460 líneas).~~ Carpetas reorganizadas (ver entrada de arriba). Achicar `LeccionScreen.js` sigue pendiente.
+
+## 2026-12-20 · Consejos: sin números de traste y conteo de intentos corregido
+- **No aparecían los consejos:** un intento fallido solo terminaba con silencio, y casi nadie calla la guitarra entre intento e intento, así que nunca se llegaba a 3. Ahora también empieza un intento nuevo al volver a pulsar (el volumen salta al doble de lo que venía sonando) o, en notas, si suena otra nota (`utils/musica/intentos.js`, con tests).
+- **Textos de notas** (decisión del usuario): sin números de traste. "Parece que estás en otro traste." (misma cuerda), "Parece que estás en otro traste y otra cuerda." y "Parece que estás en otra cuerda." (otra cuerda en el mismo traste) (`utils/musica/consejos.js`, con tests). Aparecen al 3er intento fallido.
+- [x] Tests 443/443 y `npx expo export` sin errores.
+- [ ] Falta probarlo en el celular con una guitarra.
+
+## 2026-12-20 · Consejos tras 3 errores, cambios perfectos, cejilla "¿Te salió?" y clases pendientes
+- **Consejos:** en las prácticas de las clases, al fallar 3 veces la misma nota o acorde aparece un consejo según lo que se escuchó (traste equivocado, otra cuerda, nota corrida, cuerda apagada o de más). Los acordes que fallan dicen en qué cuerda está la nota que falta ("Falta La (cuerda 3)"). Archivos: `utils/musica/intentos.js` y `utils/musica/consejos.js` (nuevos, con tests), `cuerdasARevisar` en `utils/musica/acordes.js`, `hooks/microfono/useDeteccionPractica.js` (devuelve `intentosFallidos` y `ultimoFallo`), `components/leccion/practica/EstadoDeteccion.js`.
+- **Cambios de acordes:** se aprueban con dos pasadas seguidas sin errores y con cada cambio en 3 s o menos; si no, la pasada vuelve a empezar y se avisa por qué. "Saltear" aparece a los 2 minutos o después de 5 pasadas falladas. Archivos: `utils/leccion/cambios.js` (nuevo, con tests), `components/leccion/practica/PracticaConDeteccion.js`, `AvisoCambios.js` (nuevo).
+- **Cejilla:** al terminar una clase con `noMeSale` se pregunta "¿Te salió la cejilla?". "No me salió" y el botón "No me sale" ofrecen "Seguir con la siguiente clase y volver después" o "Seguir intentando". Si un acorde con cejilla falla 3 veces, se ofrece "Revisar cuerda por cuerda", que dice qué cuerda suena apagada y cómo arreglarla. Archivos: `screens/aprender/LeccionScreen.js`, `components/leccion/VentanaNoMeSale.js`, `components/leccion/practica/RevisionCuerdas.js` y `BotonRevisarCuerdas.js` (nuevos), `utils/musica/cejilla.js`.
+- **Clases pendientes:** una clase salteada (o de cejilla que no salió) deja pasar al curso siguiente pero queda pendiente: en el mapa se ve en amarillo con un reloj, la tarjeta del curso dice cuántas quedan, y en Inicio aparece cada tanto un cartelito arriba a la derecha ("¿Probamos «…» de nuevo?" / "¿Seguimos con «…»?") con "Vamos" y "Más tarde". Usa las rutas nuevas del backend (`/pendientes`, `/pendientes/:leccionId/posponer`, `motivo: 'noMeSalio'` al completar, `aprobado`/`pendientes`/`cursoAprobado`). Archivos: `config/api.js`, `services/aprender/leccionesService.js`, `hooks/useConsultas.js` (`usePendientes`), `hooks/useAvisoPendiente.js` y `components/home/AvisoPendiente.js` (nuevos), `screens/aprender/HomeScreen.js`, `components/home/CourseMap.js`, `components/home/CourseList.js`, `utils/leccion/cursos.js` y `utils/leccion/cierreLeccion.js` (con tests).
+- [x] Tests 442/442 y `npx expo export` sin errores.
+- [x] Migración `024_lecciones_pendientes.sql` del backend aplicada en la base (backend en la rama `lecciones-pendientes`, sin deploy).
+- [ ] Falta probar todo en el celular con una guitarra.
+
+## 2026-12-20 · La 6ta cuerda arriba y aviso de "keys" repetidas al editar el perfil
+- **Cuerdas:** en el mástil de acordes y notas y en el de riffs y canciones, la 6ta (la más gruesa) va arriba y la 1ra abajo, para diestros y zurdos. El modo zurdo sigue espejando todo como antes (guitarra de zurdo). Los acordes del riff ahora van de su cuerda grave (arriba) a la aguda (abajo). Archivos: `components/leccion/mastil/GuitarNeck.js`, `components/leccion/mastil/RiffMastil.js`, `utils/musica/medidasRiff.js` (y su test), comentario de `hooks/useZurdo.js`.
+- **Editar perfil:** Expo avisaba "Encountered two children with the same key" porque el desplegable de género tenía dos opciones vacías ("Sin especificar" y "Sin género"). Quedó solo "Sin especificar" (`components/perfil/FormularioPerfil.js`).
+- [x] Tests 396/396 y `npx expo export` sin errores.
+- [ ] Falta probarlo en el celular.
+
 ## 2026-12-17 13:10 · Al volver internet, las pantallas se recargan solas
 - **Antes:** si una pantalla fallaba sin conexión, el error quedaba hasta tocar "Reintentar", aunque volviera internet.
 - **Causa:** con `networkMode: 'always'`, React Query apaga por su cuenta la recarga al reconectar. Ahora se pide con `refetchOnReconnect: 'always'` (`api/queryClient.js`).

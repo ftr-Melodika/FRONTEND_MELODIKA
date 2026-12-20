@@ -51,6 +51,10 @@ Este repo trabaja junto con BACKEND_MELODIKA, que puede tener su propio chat de 
 - Corre en iOS, Android y web (`react-native-web`). Lo que dependa de la plataforma va con `Platform.select`.
 - **La web no es prioridad** (decisión de 2026-12): no invertir en arreglar cosas que solo fallan en el navegador.
 - **"Atrás" desde las pantallas del menú lateral lleva a Inicio**: al abrir una desde el menú, el historial queda `Home` + esa pantalla. Dentro de un flujo (Grupos → chat) "atrás" vuelve a la anterior.
+- **Clases salteadas quedan pendientes** (decisión de 2026-12): saltear una clase (o "No me salió" en la cejilla) deja avanzar al curso siguiente, pero la clase no figura como hecha sino como pendiente. Cada tanto, Inicio muestra un cartelito arriba a la derecha: "¿Probamos … de nuevo?" / "¿Seguimos con …?", con la clase pendiente. El repaso se guarda en el backend. En la cejilla, "No me salió" / "No me sale" ofrece dos opciones: "Seguir con la siguiente clase y volver después" (queda pendiente) y "Seguir intentando".
+- **Clases de cambios de acordes** (decisión de 2026-12): se aprueban con dos pasadas seguidas sin errores y con cada cambio en 3 segundos o menos. "Saltear" aparece más tarde que en el resto.
+- **"Saltear" en las clases con vista inmersiva** (decisión de 2026-12): en el menú de pausa está siempre disponible, salvo en los cambios hasta los 2 minutos o 5 pasadas falladas. Cuando ya se puede saltear (a los 20 s; en los cambios, con esa regla) aparece un cartelito chico arriba a la izquierda, que se puede cerrar. En la cejilla no, porque ya está "No me sale".
+- **Consejos tras 3 errores** en la misma nota o acorde: solo en las prácticas de las clases (no en el riff en movimiento), al 3er intento fallido. En las notas no se dicen números de traste: "Parece que estás en otro traste." o, si es otra cuerda, "Parece que estás en otro traste y otra cuerda." Volver a pulsar mal (aunque la guitarra siga sonando) cuenta como otro intento.
 - **Links de invitación**: primero se elige qué perfil está usando el celular y después se muestra la invitación (no se usa el último perfil sin preguntar).
 
 ## 5. Dónde va cada cosa
@@ -59,11 +63,11 @@ La app se ordena en dos niveles: primero por tipo de archivo (pantalla, componen
 | Carpeta | Qué contiene | Subcarpetas |
 | --- | --- | --- |
 | `src/screens/` | Una pantalla por archivo (`XxxScreen.js`). Solo arman la vista y usan hooks. | `aprender/`, `ayuda/`, `cuenta/`, `perfil/`, `social/` |
-| `src/components/` | Piezas reutilizables. No hay archivos sueltos en la raíz. | `ui/` (piezas generales), `avisos/` (alerta, cartelito, sin conexión), `form/` (con `campos/`), `menu/`, `microfono/`, `perfil/`, `leccion/` (con `pasos/`, `practica/`, `mastil/`), `grupos/` (con `administrar/`), `moderacion/`, `home/`, `canciones/`, `afinador/`, `ranking/`, `icono/` |
-| `src/hooks/` | Lógica con estado. Sueltos, los de datos y generales (`useConsultas`, `useServicios`, `useZurdo`…). | `microfono/` (todo lo que escucha), `social/` (chat, grupos, invitaciones), `ui/` (teclado, márgenes, desplegables) |
+| `src/components/` | Piezas reutilizables. No hay archivos sueltos en la raíz. | `ui/` (piezas generales), `avisos/` (alerta, cartelito, sin conexión), `form/` (con `campos/`), `menu/`, `microfono/`, `perfil/`, `leccion/` (con `pasos/`, `practica/`, `mastil/`, `cejilla/`, `ventanas/`: menú de pausa y avisos sobre la clase), `grupos/` (con `administrar/`), `moderacion/`, `home/`, `canciones/`, `afinador/`, `ranking/`, `icono/` |
+| `src/hooks/` | Lógica con estado. Sueltos, los de datos y generales (`useConsultas`, `useServicios`, `useZurdo`…). | `microfono/` (todo lo que escucha), `social/` (chat, grupos, invitaciones), `ui/` (teclado, márgenes, desplegables), `cuenta/` (perfiles y formulario de perfil) |
 | `src/services/` | Llamadas al backend, una por módulo. | `aprender/`, `cuenta/`, `social/` |
-| `src/utils/` | Lógica pura sin React, cada una con su test en `tests/`. Sueltas, las generales. | `cuenta/`, `musica/`, `leccion/`, `social/` |
-| `tests/` | Los tests, con las mismas carpetas que `src/` (`tests/utils/musica/ritmo.test.js` prueba `src/utils/musica/ritmo.js`). Los datos de ejemplo para pruebas (`*.fixture.js`) también van acá. | `utils/` (con las mismas subcarpetas) |
+| `src/utils/` | Lógica pura sin React, cada una con su test en `tests/`. Sueltas, las generales. | `cuenta/`, `musica/` (con `microfono/`: micrófono y ruido; `ritmo/`: riff y tempo), `leccion/`, `social/` |
+| `tests/` | Los tests, con las mismas carpetas que `src/` (`tests/utils/musica/ritmo/ritmo.test.js` prueba `src/utils/musica/ritmo/ritmo.js`). Los datos de ejemplo para pruebas (`*.fixture.js`) también van acá. | `utils/` (con las mismas subcarpetas) |
 | `src/api/` | Cliente axios con tokens (`axiosClient`, `tokenSesion`) y caché (`queryClient`). | |
 | `src/config/api.js` | URL del backend y todos los `ENDPOINTS`. | |
 | `src/context/` | Estado global: sesión (`AuthContext`), racha (`StreakContext`), permiso de micrófono (`PermisoMicrofonoContext`), vista de la lección (`VistaLeccionContext`) y avisos (`AvisosContext`: alerta propia, cartelito y cartel de sin conexión). | |
@@ -96,14 +100,15 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 
 ## 7. Lógica, tests y modularización
 - La lógica que se pueda separar de React va en `src/utils/` como funciones puras (ej. `ritmo.js`, `acordes.js`), y se usa desde un hook.
-- Cada archivo de `utils` con lógica tiene su test `nombre.test.js` con `node:test` y `node:assert`, en la misma ruta dentro de `tests/` (ver `tests/utils/musica/ritmo.test.js`). `npm test` corre todo lo que haya en `tests/` que termine en `.test.js`: no hace falta anotarlo en `package.json`.
+- Cada archivo de `utils` con lógica tiene su test `nombre.test.js` con `node:test` y `node:assert`, en la misma ruta dentro de `tests/` (ver `tests/utils/musica/ritmo/ritmo.test.js`). `npm test` corre todo lo que haya en `tests/` que termine en `.test.js`: no hace falta anotarlo en `package.json`.
 - Correr `npm test` antes de dar una tarea por terminada si se tocó algo de `utils`.
 - Una responsabilidad por archivo y por función, nombres en español como el resto del código, y constantes en vez de números mágicos.
 
 ## 8. Audio y micrófono (cuidado especial)
 - El audio se procesa solo en el celular: **nunca guardarlo ni enviarlo al backend**. Es una promesa al usuario (está en el permiso de micrófono de `app.json`).
-- El detector de golpes (`src/utils/musica/ritmo.js`) escucha graves y medios; el clic del metrónomo es agudo (3–4 kHz) para no contarse como golpe. Si se cambian los sonidos, regenerarlos con `node scripts/generarClics.mjs`.
-- Todo lo que dibuje la guitarra o el mástil tiene que respetar el modo zurdo (`useZurdo`).
+- El detector de golpes (`src/utils/musica/ritmo/ritmo.js`) escucha graves y medios; el clic del metrónomo es agudo (3–4 kHz) para no contarse como golpe. Si se cambian los sonidos, regenerarlos con `node scripts/generarClics.mjs`.
+- Todo lo que dibuje la guitarra o el mástil tiene que respetar el modo zurdo (`useZurdo`). **El modo zurdo es una guitarra de zurdo**: espeja mástiles, riffs, dibujos y videos de izquierda a derecha.
+- **En todos los mástiles la 6ta cuerda (la más gruesa) va arriba y la 1ra abajo**, para diestros y zurdos (decisión de 2026-12).
 - **El permiso del micrófono se pide la primera vez que se llega a Inicio** (nunca sobre el inicio de sesión). Si no se aceptó, se pide de nuevo justo antes de algo que escucha (práctica, riff, ritmo, afinador, tocar canción, bienvenida del perfil nuevo).
 - **El micrófono se usa solo cuando se necesita**: fuera de ese primer pedido, nunca se pide ni se abre en pantallas de teoría, video, quiz o listados.
 - **Un solo dueño del micrófono a la vez**: dos partes de la app no deben abrirlo simultáneamente.

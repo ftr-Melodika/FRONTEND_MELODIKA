@@ -5,7 +5,7 @@
 // rasgueo (más transparentes, con su flecha). Todo crece con el alto del mástil (ver medidasRiff).
 import { memo, useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
-import { CUERDAS_RIFF } from '../../../utils/musica/medidasRiff';
+import { CUERDAS_RIFF } from '../../../utils/musica/ritmo/medidasRiff';
 import { COLORES } from '../../../theme/colores';
 
 const GROSOR = { 1: 1.5, 2: 1.8, 3: 2.2, 4: 2.6, 5: 3.1, 6: 3.6 };
@@ -21,8 +21,9 @@ const Nota = memo(function Nota({ nota, resultado, esProxima, medidas, pxPorMs, 
   const radio = Math.round(tamanoNota * RADIO_NOTA);
 
   if (nota.tipo === 'acorde') {
-    const arriba = centroCuerda(nota.cuerdaAguda) - tamanoNota / 2;
-    const abajo = centroCuerda(nota.cuerdaGrave) + tamanoNota / 2;
+    // La 6ta (grave) va arriba: el acorde empieza en su cuerda más grave y termina en la más aguda
+    const arriba = centroCuerda(nota.cuerdaGrave) - tamanoNota / 2;
+    const abajo = centroCuerda(nota.cuerdaAguda) + tamanoNota / 2;
     const ancho = Math.min(anchoGolpe, (nota.msParte ?? Infinity) * pxPorMs - AIRE_ENTRE_GOLPES);
     const angosto = ancho < anchoGolpe;
     return (

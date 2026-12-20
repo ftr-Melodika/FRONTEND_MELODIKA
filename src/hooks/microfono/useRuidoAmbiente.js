@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getRecordingPermissionsAsync } from 'expo-audio';
 import { useMicrofono } from './useMicrofono';
 import { crearMedidorRuido } from '../../utils/musica/deteccionSonido';
-import { guardarRuido, ruidoMedido } from '../../utils/musica/ruidoAmbiente';
+import { guardarRuido, ruidoMedido } from '../../utils/musica/microfono/ruidoAmbiente';
 
 // Al volver de una práctica, deja que ella suelte el micrófono antes de abrirlo acá
 const MS_ANTES_DE_ABRIR = 400;
