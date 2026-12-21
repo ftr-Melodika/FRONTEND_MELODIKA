@@ -4,6 +4,8 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
 
 ## Para mañana (arrancar por acá)
 - **Tutorial de bienvenida en iOS:** hay un problema con cómo anda el tutorial en iPhone (el usuario lo vio al probar). Testearlo en iOS (build con EAS) y encarar desde ahí: ver qué falla exactamente (hueco iluminado, menú dentro del `Modal`, toques, manito, cartelitos) y cómo se comporta distinto que en Android. Probar los dos recorridos (con y sin guitarra) y "Ver el tutorial" desde Soporte.
+  - **Probar con el simulador de iOS en la nube de EAS** (skill `eas-simulator`, de Expo): ver si la cuenta de Expo lo tiene habilitado y si tiene costo antes de usarlo. Sirve para ver cómo se dibujan el tutorial y el menú sin iPhone; el micrófono y el tacto igual se prueban en el iPhone. Esta compu es Windows: iOS no se compila acá.
+  - **Revisar el código buscando diferencias entre iOS y Android:** el `Modal` del menú (`SideMenu`), sombras y elevación de la capa del tutorial (`CapaTutorial`), `measureInWindow` (medición del hueco), barra de estado y zonas seguras.
 
 ## Probar en el celular (lo prueba el usuario)
 - **Lecciones tras el refactor de `LeccionScreen`:** terminar una lección, saltear, pausa, "No me sale" en la cejilla y error de guardado con "Reintentar" (todo igual que antes, con guitarra).
