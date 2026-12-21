@@ -3,7 +3,7 @@ import { useState, useContext } from 'react';
 import { Text, StyleSheet } from 'react-native';
 import { Button } from '../../components/ui/Button';
 import { AuthContext } from '../../context/AuthContext';
-import { PantallaTarjeta } from '../../components/ui/PantallaTarjeta';
+import { PantallaTarjeta } from '../../components/ui/tarjetas/PantallaTarjeta';
 import { EncabezadoPerfil } from '../../components/perfil/EncabezadoPerfil';
 import { FormularioPerfil } from '../../components/perfil/FormularioPerfil';
 import { useFormularioPerfil } from '../../hooks/cuenta/useFormularioPerfil';

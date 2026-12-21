@@ -3,6 +3,17 @@
 Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá y se cuenta en `ACTUALIZACIONES.md`. Los pendientes del backend están en el `PENDIENTES.md` de BACKEND_MELODIKA.
 
 ## Probar en el celular (lo prueba el usuario)
+- **Lecciones tras el refactor de `LeccionScreen`:** terminar una lección, saltear, pausa, "No me sale" en la cejilla y error de guardado con "Reintentar" (todo igual que antes, con guitarra).
+- **"¿Quién va a tocar hoy?"** con el servidor caído (error 5xx): ya no aparece "Cerrar sesión", solo "Reintentar". Sin internet o con sesión vencida el botón sigue.
+- **Build de desarrollo** (`eas build --profile development`): ahora es un development client; y `expo-system-ui` instalado (probar el color de fondo en Android).
+- **Inicio nuevo y Mi perfil (rama `inicio-y-perfil`):**
+  - Elegir perfil abre Inicio; [Seguir] abre el mapa del curso actual y "atrás" vuelve a Inicio; [Ver cursos] abre la lista.
+  - Saltear una clase y volver a Inicio: aparece la franja amarilla; [Más tarde] y [Vamos].
+  - Aviso de notificaciones con y sin solicitudes; tocar un grupo abre su chat; sin grupos, "Crear grupo".
+  - Tarjetitas de Logros, Progreso y Ranking (con y sin rankings) y "atrás" a Inicio.
+  - Menú: tocar la foto o "Mi perfil"; cada tarjeta de Mi perfil; Editar perfil → Guardar vuelve a Mi perfil; Cerrar sesión pide confirmación.
+  - Terminar un curso → "Volver a los cursos" lleva a Cursos. Progreso → "Continuar con el curso".
+  - Perfil nuevo: Inicio lleva a Cursos y el tutorial anda como antes; "Ver el tutorial" desde Soporte.
 - **Tutorial de bienvenida:**
   - Con guitarra hasta afinar, y después entrar a "Las 6 cuerdas": el consejo de la pausa aparece una sola vez.
   - Sin guitarra hasta la clase de muestra: no pide el micrófono hasta volver a Inicio y no suma XP. Las notas arrancan recién en "Mirá cómo avanza". La pausa de la muestra y el último cartelito ("Terminar").
@@ -15,7 +26,6 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
 - **Perfil:**
   - Editar perfil sin internet: aparece "Reintentar" y, al volver internet, carga.
   - Crear y editar perfil; cambiar solo el nombre y ver que la foto sigue.
-  - Menú → Configuración → Guardar vuelve a Inicio.
   - Ya no aparece el aviso de "keys" repetidas al editar el perfil.
 - **Instalación limpia:** el permiso del micrófono aparece en Inicio (no en el inicio de sesión) y, si se omite, de nuevo al entrar a una práctica. Con un perfil nuevo, nunca dos ventanas juntas (sobre todo en iPhone).
 - **Link de invitación** con la app cerrada y abierta.
@@ -28,7 +38,7 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
 - La 6ta cuerda va arriba en todos los mástiles (diestro y zurdo).
 - Consejos tras 3 errores (sin números de traste, y volver a pulsar mal cuenta como otro intento).
 - Clases de cambios de acordes ("cambios perfectos") y la cejilla ("¿Te salió?" / "No me sale").
-- Clases salteadas que quedan pendientes y el cartelito de Inicio ("¿Probamos … de nuevo?").
+- Clases salteadas que quedan pendientes y la franja de Inicio ("¿Probamos … de nuevo?").
 - "Saltear" en la vista inmersiva: cartelito a los 20 s y menú bloqueado en los cambios.
 - Riff y ritmo cambiando de app en el medio; una canción esperando 6 minutos para que vuelva a medir el ruido.
 
@@ -58,14 +68,10 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
 - Borrar lo que quedó de las pruebas del 17/12: dos cuentas sin confirmar (terminadas en `+b1217` y `+c1217`) y el "Grupo Prueba 1217", si el backend no borra los grupos sin miembros.
 
 ## Pedidos del usuario para hacer después
-- En "¿Quién va a tocar hoy?" (`screens/perfil/SelectUserScreen.js`), si no se pudieron cargar los perfiles por un problema del servidor ("Tuvimos un problema de nuestro lado"), sacar el botón "Cerrar sesión" (pedido para cuando termine el tutorial).
+- **Etapa 2 del Inicio nuevo:** adaptar el tutorial de bienvenida al Inicio (qué se ilumina, qué pasos quedan en Cursos, el texto del cartelito "Tu perfil", que todavía nombra progreso, logros y ranking). Consultarle al usuario cómo.
 - Unir las ramas a `main`.
 
 ## Código para ordenar
-- **Achicar `screens/aprender/LeccionScreen.js`** (476 líneas; la guía es ~300). Propuesta, sin cambiar lo que se ve: (1) el cierre de la lección (`handleTerminar`) a `hooks/leccion/useCierreLeccion.js`; (2) la vista inmersiva (intro, pausa, atrás de Android, cartelito de saltear) a `useVistaInmersiva`; (3) la ventana de la cejilla a `useVentanaCejilla`; (4) `armarPasos` e `INSTRUCCION_POR_DEFECTO` a `utils/leccion/`, con test.
-- `#2b2660` escrito a mano en 8 archivos (`DiagramaAcorde`, `DatePickerField`, `AvisoPendiente`, `RiffStep`, `CartelRiff`, `MenuPausa`, `ModalTerminando`, `PrimeraCuerdaModal`): pasar a `COLORES.tarjeta`.
-- Carpetas con más de 8 módulos, para revisar (CLAUDE.md §5): `hooks/microfono/` (11), `components/ui/` (13), `components/leccion/pasos/` (11), `components/form/campos/` (9).
-- Configuración: `userInterfaceStyle` sin `expo-system-ui`, y `eas.json` con `development` igual a `preview`.
 
 ## Antes de lanzar
 - Texto de términos de uso y política de privacidad (hoy la casilla del registro no tiene texto).

@@ -2,7 +2,7 @@
 // La pestaña "Ranking" de la columna derecha del chat.
 import { View, Text, FlatList, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
-import { EstadoError } from '../ui/EstadoError';
+import { EstadoError } from '../ui/estados/EstadoError';
 import { SIN_RANKING, SOLICITUD_ENVIADA } from '../../utils/social/mensajesChat';
 import { COLORES } from '../../theme/colores';
 

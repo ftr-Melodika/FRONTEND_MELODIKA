@@ -1,5 +1,6 @@
-// Archivo: src/screens/aprender/HomeScreen.js
+// Archivo: src/screens/aprender/CursosScreen.js
 // Primero se ven los cursos; al elegir uno, sus ejercicios. Al volver de una lección se queda en el curso.
+// Por ahora el tutorial de bienvenida corre acá (Inicio lo trae a esta pantalla): se adapta a Inicio más adelante.
 import { useState, useContext, useCallback, useEffect, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, BackHandler } from 'react-native';
 import { useIsFocused, useFocusEffect } from '@react-navigation/native';
@@ -13,9 +14,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { HeaderHome } from '../../components/home/HeaderHome';
 import { CourseMap } from '../../components/home/CourseMap';
 import { CourseList } from '../../components/home/CourseList';
-import { AvisoPendiente } from '../../components/home/AvisoPendiente';
-import { useAvisoPendiente } from '../../hooks/useAvisoPendiente';
-import { TarjetasSkeleton } from '../../components/ui/Skeleton';
+import { TarjetasSkeleton } from '../../components/ui/estados/Skeleton';
 import { PrimeraCuerdaModal } from '../../components/microfono/PrimeraCuerdaModal';
 import { useMicrofonoEnInicio } from '../../hooks/microfono/useMicrofonoEnInicio';
 import { useTutorial } from '../../hooks/tutorial/useTutorial';
@@ -27,15 +26,14 @@ import { ESCENAS, TIPOS_PASO, esEscenaDeClase } from '../../utils/tutorial/pasos
 import { useMapa, useCantidadSolicitudes, useActualizarAlEnfocar, mensajeError, datosDesactualizados, TEXTO_DATOS_DESACTUALIZADOS } from '../../hooks/useConsultas';
 import { useServicioLecciones } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
-import { EstadoError } from '../../components/ui/EstadoError';
-import { EstadoVacio } from '../../components/ui/EstadoLista';
+import { EstadoError } from '../../components/ui/estados/EstadoError';
+import { EstadoVacio } from '../../components/ui/estados/EstadoLista';
 import { cursoAprobado, cursoDestacado, tienePendientes } from '../../utils/leccion/cursos';
 
 const INTERVALO_NOTIFICACIONES_MS = 30000;
 const MAPA_VACIO = { cursos: [], curso: null, lecciones: [] };
-const MARGEN_AVISO_ARRIBA = 72; // Debajo del encabezado de Inicio
 
-export function HomeScreen({ navigation, route }) {
+export function CursosScreen({ navigation, route }) {
   const leccionesService = useServicioLecciones();
   const { mostrarAlerta } = useAvisos();
   // Nos traemos el perfil inyectado desde el contexto
@@ -72,9 +70,6 @@ export function HomeScreen({ navigation, route }) {
 
   useActualizarAlEnfocar(consultaMapa);
   useActualizarAlEnfocar(consultaSolicitudes);
-
-  // Cartelito que recuerda una clase pendiente (salteada, o de cejilla que no salió)
-  const avisoPendiente = useAvisoPendiente(perfilId, navigation);
 
   // El permiso del micrófono: la primera vez que se llega (si hay tutorial, al terminarlo) y, en el paso
   // "Tocá cualquier cuerda" (con guitarra), antes de mostrarlo
@@ -146,7 +141,7 @@ export function HomeScreen({ navigation, route }) {
     }
   }, [pasoEnMenu, menuDelTutorial]);
 
-  // Si se vuelve a Inicio con el tutorial todavía en la clase (se salió de ella sin terminarlo), se da por terminado
+  // Si se vuelve a Cursos con el tutorial todavía en la clase (se salió de ella sin terminarlo), se da por terminado
   const escenaTutorial = useRef(null);
   escenaTutorial.current = tutorial.paso?.escena ?? null;
   const { terminar: terminarTutorial } = tutorial;
@@ -173,7 +168,7 @@ export function HomeScreen({ navigation, route }) {
   }, [cursoPedido, navigation]);
 
   // En Android, el botón "atrás" desde los ejercicios vuelve a la lista de cursos, y durante el tutorial
-  // pregunta si salir de él. Solo con Inicio a la vista: con otra pantalla encima (una lección,
+  // pregunta si salir de él. Solo con Cursos a la vista: con otra pantalla encima (una lección,
   // Solicitudes), "atrás" es de esa pantalla.
   const enRecorrido = tutorial.fase === FASES.RECORRIENDO;
   const { pedirSalir } = tutorial;
@@ -270,19 +265,7 @@ export function HomeScreen({ navigation, route }) {
         visible={isMenuOpen}
         onClose={() => setIsMenuOpen(false)}
       />
-      {avisoPendiente.pregunta && enfocada && !isMenuOpen && tutorialLibre && !cuerdaLista && (
-        <AvisoPendiente
-          pregunta={avisoPendiente.pregunta}
-          cursoTitulo={avisoPendiente.pendiente.cursoTitulo}
-          onVamos={avisoPendiente.vamos}
-          onMasTarde={avisoPendiente.masTarde}
-          enCurso={avisoPendiente.enCurso}
-          error={avisoPendiente.error}
-          top={insets.top + MARGEN_AVISO_ARRIBA}
-          right={Math.max(insets.right, 15)}
-        />
-      )}
-      {/* Solo con Inicio a la vista: usa el micrófono y puede haber una invitación encima */}
+      {/* Solo con Cursos a la vista: usa el micrófono y puede haber una invitación encima */}
       <PrimeraCuerdaModal visible={cuerdaLista} onCerrar={tutorial.avanzar} />
 
       {/* Tutorial de bienvenida: la tarjeta inicial y los cartelitos de Inicio (la final va en App.js) */}

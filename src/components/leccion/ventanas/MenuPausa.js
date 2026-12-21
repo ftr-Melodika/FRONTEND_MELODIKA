@@ -31,7 +31,7 @@ const AVISO_SALTEO_BLOQUEADO = 'Los cambios se pueden saltear después de 2 minu
 const styles = StyleSheet.create({
   fondo: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(8,6,28,0.82)', alignItems: 'center', justifyContent: 'center', zIndex: 50 },
   marco: { width: 320, maxWidth: '90%' },
-  tarjeta: { width: '100%', padding: 16, borderRadius: 24, gap: 2, backgroundColor: '#2b2660', borderWidth: 1.5, borderColor: 'rgba(178,140,255,0.6)' },
+  tarjeta: { width: '100%', padding: 16, borderRadius: 24, gap: 2, backgroundColor: COLORES.tarjeta, borderWidth: 1.5, borderColor: 'rgba(178,140,255,0.6)' },
   titulo: { color: '#fff', fontSize: 24, fontFamily: FUENTE_TITULO, fontWeight: 'bold', textAlign: 'center', marginBottom: 4 },
   boton: { marginVertical: 3 },
   botonReanudar: { backgroundColor: COLORES.violeta },

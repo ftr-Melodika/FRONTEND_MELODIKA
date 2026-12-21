@@ -1,6 +1,7 @@
-// Archivo: src/components/form/campos/DatePickerField.js
+// Archivo: src/components/form/campos/selectores/DatePickerField.js
 import { createElement, useState } from 'react';
-import { ORIENTACIONES_MODAL } from '../../../theme/cortina';
+import { ORIENTACIONES_MODAL } from '../../../../theme/cortina';
+import { COLORES } from '../../../../theme/colores';
 import { View, Platform, TouchableOpacity, Text, StyleSheet, Modal, Pressable } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SelectField } from './SelectField';
@@ -147,7 +148,7 @@ const ESTILO_FECHA_WEB = {
 const styles = StyleSheet.create({
   iosFondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 16 },
   iosTarjeta: { width: '100%', maxWidth: 420, backgroundColor: '#fff', borderRadius: 16, paddingTop: 12, paddingBottom: 6, paddingHorizontal: 12 },
-  iosTitulo: { fontSize: 16, fontWeight: 'bold', color: '#2b2660', textAlign: 'center' },
+  iosTitulo: { fontSize: 16, fontWeight: 'bold', color: COLORES.tarjeta, textAlign: 'center' },
   iosPicker: { alignSelf: 'stretch', height: 180 },
   iosActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
   iosButton: { minHeight: 44, paddingHorizontal: 14, justifyContent: 'center' },

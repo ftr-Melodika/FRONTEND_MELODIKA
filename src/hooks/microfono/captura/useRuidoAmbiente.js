@@ -1,4 +1,4 @@
-// Archivo: src/hooks/microfono/useRuidoAmbiente.js
+// Archivo: src/hooks/microfono/captura/useRuidoAmbiente.js
 // Mide el ruido del lugar mientras el alumno no está tocando (en una lección: leyendo la teoría,
 // antes de empezar una práctica, con la pausa abierta) y lo guarda en memoria (ver
 // utils/ruidoAmbiente.js). Así, cuando empieza a tocar, el detector ya sabe cuánto ruido hay.
@@ -11,8 +11,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { getRecordingPermissionsAsync } from 'expo-audio';
 import { useMicrofono } from './useMicrofono';
-import { crearMedidorRuido } from '../../utils/musica/deteccionSonido';
-import { guardarRuido, ruidoMedido, salirDePrimerPlano, volverAPrimerPlano } from '../../utils/musica/microfono/ruidoAmbiente';
+import { crearMedidorRuido } from '../../../utils/musica/deteccionSonido';
+import { guardarRuido, ruidoMedido, salirDePrimerPlano, volverAPrimerPlano } from '../../../utils/musica/microfono/ruidoAmbiente';
 
 // Al volver de una práctica, deja que ella suelte el micrófono antes de abrirlo acá
 const MS_ANTES_DE_ABRIR = 400;

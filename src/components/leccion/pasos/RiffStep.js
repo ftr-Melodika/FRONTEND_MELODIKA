@@ -27,7 +27,7 @@ import { RiffMastil } from '../mastil/RiffMastil';
 import { SwitchVelocidad } from '../practica/SwitchVelocidad';
 import { AvisoRiff, CartelRiff } from '../practica/CartelRiff';
 import { SinAcordes } from '../practica/SinAcordes';
-import { useRiff } from '../../../hooks/microfono/useRiff';
+import { useRiff } from '../../../hooks/microfono/ejercicios/useRiff';
 import { useTrasDemora } from '../../../hooks/ui/useTrasDemora';
 import { useInformarSalteo } from '../../../hooks/ui/useInformarSalteo';
 import { useAutoTerminar } from '../../../hooks/ui/useAutoTerminar';
@@ -376,7 +376,7 @@ const styles = StyleSheet.create({
   estadoError: { color: '#ff9aa5' },
   estadoRetroceso: { color: COLORES.amarillo, fontWeight: 'bold' },
   fondoPractica: { flex: 1, backgroundColor: colorCortina('rgba(0,0,0,0.65)'), justifyContent: 'center', alignItems: 'center', padding: 16 },
-  tarjetaPractica: { width: '100%', maxWidth: 760, height: '100%', maxHeight: 420, padding: 14, borderRadius: 18, backgroundColor: '#2b2660', gap: 6 },
+  tarjetaPractica: { width: '100%', maxWidth: 760, height: '100%', maxHeight: 420, padding: 14, borderRadius: 18, backgroundColor: COLORES.tarjeta, gap: 6 },
   tituloPractica: { color: '#fff', fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
   ayudaPractica: { color: 'rgba(255,255,255,0.85)', fontSize: 13, textAlign: 'center' },
 });

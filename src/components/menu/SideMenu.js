@@ -109,7 +109,7 @@ export function SideMenu({ visible, onClose }) {
 
   // Solo un acordeón abierto a la vez
   const seccionDe = (pantalla) => {
-    if (['EditUser', 'AjustesCuenta', 'Logros', 'Progreso', 'Ranking'].includes(pantalla)) return 'Perfil';
+    if (['Logros', 'Progreso', 'Ranking'].includes(pantalla)) return 'Avances';
     if (['Solicitudes', 'Feedback', 'Grupos', 'GrupoChat'].includes(pantalla)) return 'Comunidad';
     if (['PreguntasFrecuentes', 'UsoMicrofono', 'ReportarError', 'Contacto'].includes(pantalla)) return 'Soporte';
     return null;
@@ -132,11 +132,11 @@ export function SideMenu({ visible, onClose }) {
     Linking.openURL(URL_SITIO_WEB).catch(() => {});
   };
 
-  // Vuelve a mostrar el tutorial de bienvenida, que arranca en Inicio
+  // Vuelve a mostrar el tutorial de bienvenida, que por ahora arranca en Cursos (se adapta a Inicio más adelante)
   const verTutorial = () => {
     onClose();
     repasar();
-    if (pantallaActual !== 'Home') navigation.reset(estadoDesdeMenu(navigation.getState().routes, 'Home'));
+    if (pantallaActual !== 'Cursos') navigation.reset(estadoDesdeMenu(navigation.getState().routes, 'Cursos'));
   };
 
   // "Atrás" de Android: durante el tutorial pregunta si salir de él
@@ -176,7 +176,7 @@ export function SideMenu({ visible, onClose }) {
             { width: anchoTotal, paddingLeft: insets.left, transform: [{ translateX: slideAnim }] },
           ]}
         >
-          <SideMenuHeader perfil={perfil} />
+          <SideMenuHeader perfil={perfil} onPress={() => irA('MiPerfil')} />
 
           <ScrollView
             ref={scrollRef}
@@ -194,32 +194,29 @@ export function SideMenu({ visible, onClose }) {
             scrollEventThrottle={16}
           >
 
+            <MenuItem title="Inicio" icon="casa" isActive={pantallaActual === 'Home'} onPress={() => irA('Home')} />
+
             <MenuItem
               title="Cursos"
               icon="guitarra"
-              isActive={pantallaActual === 'Home' || pantallaActual === 'Leccion'}
-              onPress={() => irA('Home')}
+              isActive={pantallaActual === 'Cursos' || pantallaActual === 'Leccion'}
+              onPress={() => irA('Cursos')}
             />
 
             <ObjetivoTutorial {...objetivo('menuPerfil')}>
-              <AccordotionItem
-                title="Perfil"
+              <MenuItem
+                title="Mi perfil"
                 icon="usuario"
-                {...acordeon('Perfil')}
-              >
-                <MenuItem
-                  secundario
-                  title="Configuración"
-                  icon="ajustes"
-                  isActive={pantallaActual === 'EditUser'}
-                  onPress={() => irA('EditUser', { perfilAEditar: perfil })}
-                />
-                <MenuItem secundario title="Ajustes de cuenta" icon="candado" isActive={pantallaActual === 'AjustesCuenta'} onPress={() => irA('AjustesCuenta')} />
-                <MenuItem secundario title="Logros y recompensas" icon="trofeo" isActive={pantallaActual === 'Logros'} onPress={() => irA('Logros')} />
-                <MenuItem secundario title="Progreso" icon="barras" isActive={pantallaActual === 'Progreso'} onPress={() => irA('Progreso')} />
-                <MenuItem secundario title="Ranking" icon="medalla1" isActive={pantallaActual === 'Ranking'} onPress={() => irA('Ranking')} />
-              </AccordotionItem>
+                isActive={['MiPerfil', 'EditUser', 'AjustesCuenta'].includes(pantallaActual)}
+                onPress={() => irA('MiPerfil')}
+              />
             </ObjetivoTutorial>
+
+            <AccordotionItem title="Mis avances" icon="trofeo" {...acordeon('Avances')}>
+              <MenuItem secundario title="Logros y recompensas" icon="trofeo" isActive={pantallaActual === 'Logros'} onPress={() => irA('Logros')} />
+              <MenuItem secundario title="Progreso" icon="barras" isActive={pantallaActual === 'Progreso'} onPress={() => irA('Progreso')} />
+              <MenuItem secundario title="Ranking" icon="medalla1" isActive={pantallaActual === 'Ranking'} onPress={() => irA('Ranking')} />
+            </AccordotionItem>
 
             <ObjetivoTutorial {...objetivo('menuCanciones')}>
               <MenuItem

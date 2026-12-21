@@ -8,7 +8,7 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
 import { BotonConfirmar } from '../ui/BotonConfirmar';
 import { Pestanas } from '../ui/Pestanas';
-import { ModalPanel } from '../ui/ModalTarjeta';
+import { ModalPanel } from '../ui/tarjetas/ModalTarjeta';
 import { InputField } from '../form/campos/InputField';
 import { FormScroll } from '../form/FormScroll';
 import { cambiosDelRanking, MAXIMO_NOMBRE_RANKING } from '../../utils/social/ranking';

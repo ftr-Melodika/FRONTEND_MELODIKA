@@ -10,7 +10,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Background } from '../../components/ui/Background';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Icono } from '../../components/icono/Icono';
-import { EstadoError } from '../../components/ui/EstadoError';
+import { EstadoError } from '../../components/ui/estados/EstadoError';
 import { PracticaConDeteccion } from '../../components/leccion/practica/PracticaConDeteccion';
 import { RiffStep } from '../../components/leccion/pasos/RiffStep';
 import { Rasgueo } from '../../components/canciones/Rasgueo';

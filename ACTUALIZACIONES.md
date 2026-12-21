@@ -2,6 +2,29 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Lo que falta hacer o probar está en `PENDIENTES.md`. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-21 · Pendientes de código: LeccionScreen más chica, carpetas ordenadas y retoques
+- **`LeccionScreen.js` de 476 a ~320 líneas**, sin cambiar lo que se ve: el cierre de la lección va a `hooks/leccion/useCierreLeccion.js`, la vista inmersiva (intro, pausa, "atrás" de Android, cartelito de saltear) a `useVistaInmersiva.js`, la ventana de la cejilla a `useVentanaCejilla.js`, y `armarPasos`, `tipoDePractica` e `INSTRUCCION_POR_DEFECTO` a `utils/leccion/pasosLeccion.js` (con `tests/utils/leccion/pasosLeccion.test.js`).
+- **Carpetas**: `components/ui/` → `estados/` (EstadoError, EstadoLista, Skeleton, LoadingModal) y `tarjetas/` (ModalTarjeta, PantallaTarjeta, TarjetaVidrio); `components/form/campos/` → `selectores/` (DatePickerField, DropdownField, SelectField, PaisField). Hecho con `git mv`, imports y cabeceras `// Archivo:` actualizados; CLAUDE.md §5 al día.
+- **`hooks/microfono/`** → `captura/` (useMicrofono, useMicrofonoConRuido, useRuidoAmbiente, usePantallaEnfocada) y `ejercicios/` (useRiff, useRitmo, useDeteccionPractica, useAfinador, useAfinacionGuiada); `usePedirMicrofono` y `useMicrofonoEnInicio` quedan sueltos. `components/leccion/pasos/` (11) se deja así, como excepción anotada en CLAUDE.md §5 (una sola familia; dividirla pasaría el máximo de dos niveles).
+- **"¿Quién va a tocar hoy?"**: si no cargan los perfiles por un problema del servidor, se saca "Cerrar sesión" (queda "Reintentar"). Con sin conexión o sesión vencida el botón sigue.
+- `#2b2660` escrito a mano en 8 archivos pasa a `COLORES.tarjeta` (mismo color).
+- Configuración: se instaló `expo-system-ui` (por `userInterfaceStyle`) y `eas.json` → `development` ahora es `developmentClient: true`.
+- Archivos tocados: los de arriba, `SelectUserScreen.js`, `DiagramaAcorde`, `DatePickerField`, `AvisoPendiente`, `RiffStep`, `CartelRiff`, `MenuPausa`, `ModalTerminando`, `PrimeraCuerdaModal`, `package.json`, `eas.json`, `CLAUDE.md`, `PENDIENTES.md`.
+- [x] Tests 493/493 y `npx expo export --platform android` sin errores. Falta probarlo en el celular.
+
+## 2026-12-21 01:15 · Inicio nuevo (resumen), pantalla Cursos y Mi perfil (rama `inicio-y-perfil`)
+- **Inicio nuevo** (`Home`): resumen en dos columnas. Izquierda: "Seguir aprendiendo" (curso actual con su barra de avance, [Seguir] abre el mapa de ese curso y [Ver cursos] la lista) con la franja amarilla de la clase pendiente adentro, y tres tarjetitas con un dato (Logros "4 de 12", Progreso "30% hecho", Ranking "Puesto 2") que abren su pantalla. Derecha: aviso de notificaciones (solicitudes de amistad; abre Solicitudes) y los 3 grupos con el mensaje más nuevo (abre el chat; "Ver todos" abre Grupos). Cada bloque tiene su cargando, error con "Reintentar" y vacío: si falla uno, los demás se ven.
+- **Cursos**: la pantalla de cursos de siempre, ahora aparte (`HomeScreen.js` → `CursosScreen.js`, route `Cursos`). Terminar un curso, "Continuar con el curso" (Progreso) y los logros llevan ahí.
+- **Clase pendiente**: deja de ser un cartelito flotante y pasa a ser una franja dentro de "Seguir aprendiendo".
+- **Mi perfil** (route `MiPerfil`): credencial de músico + tarjetas "Tu perfil" (Editar perfil, Cómo me ven) y "Tu cuenta" (Ajustes de cuenta, Cambiar de perfil); "Cerrar sesión" chico abajo, con confirmación. Se abre tocando la cabecera del menú o "Mi perfil". "Configuración del perfil" pasa a llamarse "Editar perfil".
+- **Menú**: Inicio (ícono nuevo `casa`), Cursos, Mi perfil, "Mis avances" (Logros, Progreso, Ranking), Canciones, Afinador, Comunidad, Soporte. Sale el acordeón "Perfil".
+- **Tutorial, provisorio**: sigue funcionando igual pero sobre Cursos (Inicio lleva ahí si toca mostrarlo; "Ver el tutorial" abre Cursos). El primer pedido del micrófono pasa a Inicio. Falta adaptarlo al Inicio nuevo (etapa 2).
+- `avanceDelCurso` pasa de `CourseList` a `utils/leccion/cursos.js` (lo usan la lista y la tarjeta de Inicio).
+- Antes de empezar se hizo un commit en `tutorial` con lo que estaba sin commitear (tutorial, Ranking y `PENDIENTES.md`) y se creó la rama `inicio-y-perfil` desde ahí.
+- Archivos nuevos: `screens/aprender/InicioScreen.js`, `screens/perfil/MiPerfilScreen.js`, `hooks/useInicio.js`, `utils/inicio.js` (+ `tests/utils/inicio.test.js`), `components/home/{TarjetaSeguirAprendiendo,TarjetasAvances,AvisoNotificaciones,GruposRecientes}.js`, `components/perfil/{TarjetaMusico,TarjetaOpcion}.js`.
+- Archivos cambiados: `navigation/AppNavigator.js`, `screens/aprender/CursosScreen.js` (movido), `components/home/{AvisoPendiente,HeaderHome,CourseList}.js`, `components/menu/{SideMenu,SideMenuHeader}.js`, `components/icono/trazos.js`, `screens/aprender/LeccionScreen.js`, `screens/perfil/{ProgresoScreen,EditUserScreen}.js`, `utils/logros.js`, `utils/leccion/cursos.js` (+ test), `CLAUDE.md` §4 y §5, `PENDIENTES.md`.
+- [x] Tests 489/489 y `npx expo export --platform android` sin errores. Falta probarlo en el celular (lo prueba el usuario).
+
 ## 2026-12-21 · Los pendientes pasan a `PENDIENTES.md` (sin cambios en la app)
 - Lo que faltaba hacer o probar estaba repartido en las entradas de este archivo. Ahora está todo junto, sin repetir, en `PENDIENTES.md`, igual que en el backend. Este archivo queda solo para lo que ya se hizo.
 - Al juntarlos se sacó lo que ya estaba resuelto: recompilar con NetInfo, "atrás" de Android desde 12 pantallas del menú, iniciar sesión con Google en Android y el ranking en pantallas angostas.

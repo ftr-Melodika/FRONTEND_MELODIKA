@@ -1,4 +1,4 @@
-// Archivo: src/hooks/microfono/useMicrofonoConRuido.js
+// Archivo: src/hooks/microfono/captura/useMicrofonoConRuido.js
 // Como useMicrofono, para los ejercicios que descuentan el ruido del lugar: si al abrir el micrófono
 // no hay una medición vigente (ver utils/ruidoAmbiente.js), primero mide un momento en silencio.
 // Mientras tanto el estado es 'midiendo' y no llega audio a `onBuffer`; recién después pasa a
@@ -6,8 +6,8 @@
 // El audio se procesa en el celular: no se guarda ni se envía a ningún lado.
 import { useEffect, useRef, useState } from 'react';
 import { useMicrofono } from './useMicrofono';
-import { ruidoMedido } from '../../utils/musica/microfono/ruidoAmbiente';
-import { crearMedicionPrevia } from '../../utils/musica/microfono/medicionPrevia';
+import { ruidoMedido } from '../../../utils/musica/microfono/ruidoAmbiente';
+import { crearMedicionPrevia } from '../../../utils/musica/microfono/medicionPrevia';
 
 export function useMicrofonoConRuido(onBuffer, activo = true) {
   // 'pendiente' (todavía no llegó audio) | 'midiendo' | 'lista'

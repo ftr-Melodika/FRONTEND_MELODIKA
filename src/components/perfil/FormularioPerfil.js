@@ -4,9 +4,9 @@
 import { StyleSheet, Text } from 'react-native';
 import { InputField } from '../form/campos/InputField';
 import { AvatarPicker } from '../form/campos/AvatarPicker';
-import { DatePickerField } from '../form/campos/DatePickerField';
-import { PaisField } from '../form/campos/PaisField';
-import { DropdownField } from '../form/campos/DropdownField';
+import { DatePickerField } from '../form/campos/selectores/DatePickerField';
+import { PaisField } from '../form/campos/selectores/PaisField';
+import { DropdownField } from '../form/campos/selectores/DropdownField';
 import { ModoZurdoField } from '../form/campos/ModoZurdoField';
 import { OPCIONES_GENERO } from '../../data/generos';
 

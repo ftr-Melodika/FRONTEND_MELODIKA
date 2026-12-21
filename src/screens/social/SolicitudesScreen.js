@@ -5,7 +5,7 @@ import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
-import { EstadoLista } from '../../components/ui/EstadoLista';
+import { EstadoLista } from '../../components/ui/estados/EstadoLista';
 import { Pestanas } from '../../components/ui/Pestanas';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AvatarUsuario } from '../../components/ui/AvatarUsuario';

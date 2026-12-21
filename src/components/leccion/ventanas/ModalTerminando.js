@@ -35,7 +35,7 @@ export function ModalTerminando({ visible, error = null, onReintentar, onCerrar 
 
 const styles = StyleSheet.create({
   fondo: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(8,6,28,0.8)', alignItems: 'center', justifyContent: 'center', zIndex: 100, elevation: 100 },
-  tarjeta: { minWidth: 220, paddingVertical: 22, paddingHorizontal: 30, borderRadius: 22, alignItems: 'center', gap: 12, backgroundColor: '#2b2660', borderWidth: 1.5, borderColor: 'rgba(178,140,255,0.6)' },
+  tarjeta: { minWidth: 220, paddingVertical: 22, paddingHorizontal: 30, borderRadius: 22, alignItems: 'center', gap: 12, backgroundColor: COLORES.tarjeta, borderWidth: 1.5, borderColor: 'rgba(178,140,255,0.6)' },
   texto: { color: '#fff', fontSize: 18, fontFamily: FUENTE_TITULO, fontWeight: 'bold', textAlign: 'center' },
   detalle: { color: 'rgba(255,255,255,0.85)', fontSize: 14, textAlign: 'center', maxWidth: 360 },
   botones: { flexDirection: 'row', gap: 12, marginTop: 4 },

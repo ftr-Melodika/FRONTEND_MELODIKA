@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
-import { EstadoError } from '../ui/EstadoError';
-import { EstadoVacio } from '../ui/EstadoLista';
+import { EstadoError } from '../ui/estados/EstadoError';
+import { EstadoVacio } from '../ui/estados/EstadoLista';
 import { useServicioModeracion } from '../../hooks/useServicios';
 import { mensajeError, quitarDeBloqueados, useBloqueados } from '../../hooks/useConsultas';
 import { useAvisos } from '../../hooks/useAvisos';

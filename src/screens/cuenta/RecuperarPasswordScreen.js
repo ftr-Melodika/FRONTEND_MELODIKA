@@ -7,7 +7,7 @@ import { Background } from '../../components/ui/Background';
 import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';
 import { FormScroll } from '../../components/form/FormScroll';
-import { TarjetaVidrio } from '../../components/ui/TarjetaVidrio';
+import { TarjetaVidrio } from '../../components/ui/tarjetas/TarjetaVidrio';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAuth } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';

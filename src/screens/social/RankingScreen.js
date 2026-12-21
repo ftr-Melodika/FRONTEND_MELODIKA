@@ -5,7 +5,7 @@ import { useContext } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
-import { EstadoLista } from '../../components/ui/EstadoLista';
+import { EstadoLista } from '../../components/ui/estados/EstadoLista';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AuthContext } from '../../context/AuthContext';
 import { useMisRankings, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';

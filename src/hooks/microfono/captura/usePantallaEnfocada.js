@@ -1,4 +1,4 @@
-// Archivo: src/hooks/microfono/usePantallaEnfocada.js
+// Archivo: src/hooks/microfono/captura/usePantallaEnfocada.js
 // Saber si lo que escucha se está viendo: la app en primer plano y sin otra pantalla del navegador
 // encima. Los modales propios de la pantalla (pausa, permiso, práctica aparte) no la tapan.
 // Fuera de una pantalla (por ejemplo, la ventana global del permiso) no hay nada que la tape.

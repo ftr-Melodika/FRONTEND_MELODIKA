@@ -1,8 +1,8 @@
-// Archivo: src/components/ui/EstadoLista.js
+// Archivo: src/components/ui/estados/EstadoLista.js
 // Los tres estados de una lista que se llena con datos del backend: cargando (bloques que laten),
 // error (con "Reintentar") y vacía. Con datos no muestra nada: la lista la dibuja quien lo usa.
 import { View, Text, StyleSheet } from 'react-native';
-import { Button } from './Button';
+import { Button } from '../Button';
 import { EstadoError } from './EstadoError';
 import { ListaSkeleton } from './Skeleton';
 

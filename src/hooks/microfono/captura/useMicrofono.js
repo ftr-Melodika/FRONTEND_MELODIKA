@@ -1,13 +1,13 @@
-// Archivo: src/hooks/microfono/useMicrofono.js
+// Archivo: src/hooks/microfono/captura/useMicrofono.js
 // Abre el micrófono solo mientras `activo` sea true, la app esté en primer plano y la pantalla se esté
 // viendo (si otra pantalla la tapa, se apaga y se retoma al volver).
 // Todo se procesa en el celular: el audio no se guarda ni se envía a ningún lado.
 import { useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import { useAudioStream, setAudioModeAsync } from 'expo-audio';
-import { usePermisoMicrofonoGlobal } from '../../context/permisoMicrofonoBase';
+import { usePermisoMicrofonoGlobal } from '../../../context/permisoMicrofonoBase';
 import { usePantallaEnfocada } from './usePantallaEnfocada';
-import { crearTurnos } from '../../utils/musica/microfono/turnosMicrofono';
+import { crearTurnos } from '../../../utils/musica/microfono/turnosMicrofono';
 
 // Devuelve el estado: 'pausado' | 'iniciando' | 'escuchando' | 'sin-permiso' | 'no-disponible' | 'error'
 // Con medicionInicial es la medición del ruido al dar el permiso: la única que escucha mientras dura

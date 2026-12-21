@@ -7,7 +7,7 @@ import { BotonAtras, BotonesPaso, BotonPrincipal, BotonSaltear, TEXTO_TERMINAR }
 import { AvisoMicrofono } from '../practica/EstadoDeteccion';
 import { microfonoCaido } from '../../../utils/musica/microfono/microfono';
 import { LecturaAfinador, COLOR_AFINADA } from '../../afinador/LecturaAfinador';
-import { useAfinacionGuiada } from '../../../hooks/microfono/useAfinacionGuiada';
+import { useAfinacionGuiada } from '../../../hooks/microfono/ejercicios/useAfinacionGuiada';
 import { useTrasDemora } from '../../../hooks/ui/useTrasDemora';
 import { useAutoTerminar } from '../../../hooks/ui/useAutoTerminar';
 import { COLORES } from '../../../theme/colores';

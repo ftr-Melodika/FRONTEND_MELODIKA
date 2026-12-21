@@ -73,6 +73,7 @@ export const ICONOS = {
   arriba: [L('M6 15l6-6 6 6')],
   abajo: [L('M6 9l6 6 6-6')],
   play: [LA('M8 5.5v13a.8.8 0 0 0 1.2.7l10.3-6.5a.8.8 0 0 0 0-1.4L9.2 4.8A.8.8 0 0 0 8 5.5z')],
+  casa: [LA('M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z')],
   // Personas y comunidad
   usuario: [LA(c(12, 8, 4.5)), L('M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7')],
   amigos: [

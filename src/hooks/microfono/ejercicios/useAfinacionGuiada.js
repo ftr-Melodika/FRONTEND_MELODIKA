@@ -1,9 +1,9 @@
-// Archivo: src/hooks/microfono/useAfinacionGuiada.js
+// Archivo: src/hooks/microfono/ejercicios/useAfinacionGuiada.js
 // Afinación guiada: escucha el micrófono, compara con la cuerda que toca y, cuando queda afinada
 // un rato, la marca y pasa sola a la siguiente. La usan el Afinador y la lección de afinación.
 import { useEffect, useRef, useState } from 'react';
 import { useAfinador } from './useAfinador';
-import { CENTS_AFINADA_POR_DEFECTO, MS_ESTABLE_POR_DEFECTO, compararAfinacion, siguienteCuerda } from '../../utils/leccion/actividades';
+import { CENTS_AFINADA_POR_DEFECTO, MS_ESTABLE_POR_DEFECTO, compararAfinacion, siguienteCuerda } from '../../../utils/leccion/actividades';
 
 // cuerdas: [{ cuerda, nota, frecuencia }] en el orden en que se afinan.
 // Si cambian las notas (otra afinación), la guía vuelve a empezar desde la primera.

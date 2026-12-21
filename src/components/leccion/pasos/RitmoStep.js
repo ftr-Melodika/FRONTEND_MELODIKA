@@ -10,7 +10,7 @@ import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'reac
 import { PasoContenido, PasoLayout } from './PasoLayout';
 import { BotonAtras, BotonesPaso, BotonPrincipal, BotonSaltear, BotonSecundario, TEXTO_TERMINAR } from './BotonesPaso';
 import { Rasgueo } from '../../canciones/Rasgueo';
-import { useRitmo } from '../../../hooks/microfono/useRitmo';
+import { useRitmo } from '../../../hooks/microfono/ejercicios/useRitmo';
 import { useTrasDemora } from '../../../hooks/ui/useTrasDemora';
 import { useAutoTerminar } from '../../../hooks/ui/useAutoTerminar';
 import { cuentaDelCompas, tramosDeLuces, OPACIDAD_LUZ_APAGADA } from '../../../utils/musica/ritmo/ritmo';

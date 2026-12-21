@@ -4,7 +4,7 @@
 // Se monta solo mientras está abierta, así el formulario arranca con los datos actuales.
 import { useState } from 'react';
 import { Text, StyleSheet } from 'react-native';
-import { ModalPanel } from '../../ui/ModalTarjeta';
+import { ModalPanel } from '../../ui/tarjetas/ModalTarjeta';
 import { Pestanas } from '../../ui/Pestanas';
 import { DatosGrupo } from './DatosGrupo';
 import { MiembrosAdmin } from './MiembrosAdmin';

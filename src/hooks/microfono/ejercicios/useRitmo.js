@@ -1,4 +1,4 @@
-// Archivo: src/hooks/microfono/useRitmo.js
+// Archivo: src/hooks/microfono/ejercicios/useRitmo.js
 // Un ejercicio de tempo: hace sonar el metrónomo, escucha los golpes por el micrófono y los evalúa.
 // El audio se procesa en el celular: no se guarda ni se envía a ningún lado.
 // Con `config.sinPuntaje` es solo una guía: no abre el micrófono ni evalúa.
@@ -7,10 +7,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
-import { useMicrofono } from './useMicrofono';
-import { useAlOcultarse } from './usePantallaEnfocada';
-import { crearRelojDeMuestras } from '../../utils/musica/microfono/relojMuestras';
-import { armarLineaDeTiempo, crearDetectorGolpes, evaluarGolpes, LATENCIA_MAX } from '../../utils/musica/ritmo/ritmo';
+import { useMicrofono } from '../captura/useMicrofono';
+import { useAlOcultarse } from '../captura/usePantallaEnfocada';
+import { crearRelojDeMuestras } from '../../../utils/musica/microfono/relojMuestras';
+import { armarLineaDeTiempo, crearDetectorGolpes, evaluarGolpes, LATENCIA_MAX } from '../../../utils/musica/ritmo/ritmo';
 
 const MS_ANTES_DE_LA_CUENTA = 400; // Desde que el micrófono está listo hasta el primer clic
 const MS_RELOJ = 10;
@@ -38,8 +38,8 @@ export function useRitmo(config, { conSonido: pedidoConSonido = true } = {}) {
   const [golpesDetectados, setGolpesDetectados] = useState(0);
   const [inicio, setInicio] = useState(null); // Date.now() del primer clic de la cuenta (para animar las luces)
 
-  const clicNormal = useAudioPlayer(require('../../../assets/sonidos/clic.wav'));
-  const clicFuerte = useAudioPlayer(require('../../../assets/sonidos/clic-fuerte.wav'));
+  const clicNormal = useAudioPlayer(require('../../../../assets/sonidos/clic.wav'));
+  const clicFuerte = useAudioPlayer(require('../../../../assets/sonidos/clic-fuerte.wav'));
 
   // Cambian decenas de veces por segundo: no deben provocar renders
   const detector = useRef(null);

@@ -6,7 +6,7 @@
 // - FinDelTutorial: muestra FinTutorial al llegar al último paso, sobre cualquier pantalla (va en App.js:
 //   con guitarra, el tutorial termina adentro de la primera clase).
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { ModalTarjeta } from '../ui/ModalTarjeta';
+import { ModalTarjeta } from '../ui/tarjetas/ModalTarjeta';
 import { Button } from '../ui/Button';
 import { Icono, COLORES_ICONO } from '../icono/Icono';
 import { COLORES } from '../../theme/colores';

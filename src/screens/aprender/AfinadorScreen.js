@@ -9,7 +9,7 @@ import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Icono } from '../../components/icono/Icono';
 import { AvisoMicrofono } from '../../components/leccion/practica/EstadoDeteccion';
 import { LecturaAfinador, COLOR_AFINADA } from '../../components/afinador/LecturaAfinador';
-import { useAfinacionGuiada } from '../../hooks/microfono/useAfinacionGuiada';
+import { useAfinacionGuiada } from '../../hooks/microfono/ejercicios/useAfinacionGuiada';
 import { AFINACIONES, cuerdasDeAfinacion } from '../../utils/musica/afinador';
 import { usePedirMicrofono } from '../../hooks/microfono/usePedirMicrofono';
 import { COLORES } from '../../theme/colores';

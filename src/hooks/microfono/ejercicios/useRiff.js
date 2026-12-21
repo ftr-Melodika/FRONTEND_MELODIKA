@@ -1,4 +1,4 @@
-// Archivo: src/hooks/microfono/useRiff.js
+// Archivo: src/hooks/microfono/ejercicios/useRiff.js
 // El riff en movimiento: lleva el reloj del recorrido, escucha qué nota suena y marca cada nota
 // como acertada o errada cuando pasa por la línea. En la primera el recorrido se frena hasta que se
 // toque bien y recién ahí avanza a tempo. Si se erra mucho, vuelve atrás; si se traba
@@ -8,13 +8,13 @@
 // la persona toque para seguir.
 // El audio se procesa en el celular: no se guarda ni se envía a ningún lado.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useMicrofonoConRuido } from './useMicrofonoConRuido';
-import { useAlOcultarse } from './usePantallaEnfocada';
-import { crearRelojDeMuestras } from '../../utils/musica/microfono/relojMuestras';
-import { microfonoCaido } from '../../utils/musica/microfono/microfono';
-import { crearDetector, compararAcorde, compararNota } from '../../utils/musica/deteccionSonido';
-import { ruidoMedido } from '../../utils/musica/microfono/ruidoAmbiente';
-import { armarRecorrido, crearConfirmador, decidirTropiezo, enVentana, esperaLaPrimera, finDeVentana, olvidarTropiezo, resumir, MS_DESPUES } from '../../utils/musica/ritmo/riff';
+import { useMicrofonoConRuido } from '../captura/useMicrofonoConRuido';
+import { useAlOcultarse } from '../captura/usePantallaEnfocada';
+import { crearRelojDeMuestras } from '../../../utils/musica/microfono/relojMuestras';
+import { microfonoCaido } from '../../../utils/musica/microfono/microfono';
+import { crearDetector, compararAcorde, compararNota } from '../../../utils/musica/deteccionSonido';
+import { ruidoMedido } from '../../../utils/musica/microfono/ruidoAmbiente';
+import { armarRecorrido, crearConfirmador, decidirTropiezo, enVentana, esperaLaPrimera, finDeVentana, olvidarTropiezo, resumir, MS_DESPUES } from '../../../utils/musica/ritmo/riff';
 
 // Antes de la primera nota: tiempo para ver cómo se acercan las notas
 const MS_ENTRADA = 2500;

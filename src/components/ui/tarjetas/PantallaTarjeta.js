@@ -1,8 +1,8 @@
-// Archivo: src/components/ui/PantallaTarjeta.js
+// Archivo: src/components/ui/tarjetas/PantallaTarjeta.js
 // Pantalla de formulario largo: fondo, desplazamiento que esquiva el teclado y una tarjeta ancha.
 import { StyleSheet } from 'react-native';
-import { Background } from './Background';
-import { FormScroll } from '../form/FormScroll';
+import { Background } from '../Background';
+import { FormScroll } from '../../form/FormScroll';
 import { TarjetaVidrio } from './TarjetaVidrio';
 
 export function PantallaTarjeta({ children }) {

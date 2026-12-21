@@ -9,7 +9,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../ui/Button';
 import { GuitarNeck } from '../mastil/GuitarNeck';
 import { EstadoDeteccion } from '../practica/EstadoDeteccion';
-import { useDeteccionPractica } from '../../../hooks/microfono/useDeteccionPractica';
+import { useDeteccionPractica } from '../../../hooks/microfono/ejercicios/useDeteccionPractica';
 import { objetivoDeCuerda, ordenDeRevision, resumenRevision } from '../../../utils/musica/cejilla';
 import { FUENTE_TITULO } from '../../../theme/fuentes';
 import { COLORES } from '../../../theme/colores';

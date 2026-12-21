@@ -4,7 +4,7 @@
 import { useState, useContext } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Icono } from '../../components/icono/Icono';
-import { PantallaTarjeta } from '../../components/ui/PantallaTarjeta';
+import { PantallaTarjeta } from '../../components/ui/tarjetas/PantallaTarjeta';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';

@@ -11,7 +11,7 @@ import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { COLORES } from '../../theme/colores';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Button } from '../ui/Button';
-import { useMicrofonoConRuido } from '../../hooks/microfono/useMicrofonoConRuido';
+import { useMicrofonoConRuido } from '../../hooks/microfono/captura/useMicrofonoConRuido';
 import { crearDetector } from '../../utils/musica/deteccionSonido';
 import { ruidoMedido } from '../../utils/musica/microfono/ruidoAmbiente';
 import { AVISO_MIDIENDO } from '../../utils/musica/microfono/medicionPrevia';
@@ -208,7 +208,7 @@ export function PrimeraCuerdaModal({ visible, onCerrar }) {
 
 const styles = StyleSheet.create({
   fondo: { flex: 1, backgroundColor: colorCortina('rgba(0,0,0,0.65)'), justifyContent: 'center', alignItems: 'center', padding: 20 },
-  tarjeta: { width: '100%', maxWidth: 460, padding: 20, borderRadius: 20, backgroundColor: '#2b2660', alignItems: 'center', gap: 10 },
+  tarjeta: { width: '100%', maxWidth: 460, padding: 20, borderRadius: 20, backgroundColor: COLORES.tarjeta, alignItems: 'center', gap: 10 },
   titulo: { color: '#fff', fontSize: 20, fontWeight: 'bold', fontFamily: FUENTE_TITULO, textAlign: 'center' },
   centro: { height: 100, justifyContent: 'center', alignItems: 'center' },
   guitarra: { fontSize: 64 },

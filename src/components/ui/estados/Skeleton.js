@@ -1,4 +1,4 @@
-// Archivo: src/components/ui/Skeleton.js
+// Archivo: src/components/ui/estados/Skeleton.js
 // Bloques grises que laten mientras llegan los datos: la pantalla se ve armada al instante
 // en vez de quedar tapada por una pantalla de carga.
 import { useEffect, useRef } from 'react';

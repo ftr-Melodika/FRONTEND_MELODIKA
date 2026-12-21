@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { cursoPendiente, cursoDestacado, cursoAprobado, tienePendientes, pendienteParaAvisar, preguntaDePendiente } from '../../../src/utils/leccion/cursos.js';
+import { cursoPendiente, cursoDestacado, cursoAprobado, tienePendientes, pendienteParaAvisar, preguntaDePendiente, avanceDelCurso } from '../../../src/utils/leccion/cursos.js';
 
 const terminado = { id: 'a', desbloqueado: true, completado: true };
 const enMarcha = { id: 'b', desbloqueado: true, completado: false };
@@ -50,4 +50,15 @@ test('preguntaDePendiente: otra vez si no salió, seguir si se salteó', () => {
   assert.strictEqual(preguntaDePendiente({ titulo: 'Fa completo', motivo: 'noMeSalio' }), '¿Probamos «Fa completo» de nuevo?');
   assert.strictEqual(preguntaDePendiente({ titulo: 'Cambios con Fa', motivo: 'salteada' }), '¿Seguimos con «Cambios con Fa»?');
   assert.strictEqual(preguntaDePendiente({}), null);
+});
+
+test('el avance del curso cuenta las clases hechas y no pasa del 100 %', () => {
+  assert.deepStrictEqual(avanceDelCurso({ totalLecciones: 10, leccionesCompletadas: 6 }), { total: 10, hechas: 6, porcentaje: 60 });
+  assert.strictEqual(avanceDelCurso({ totalLecciones: 4, leccionesCompletadas: 9 }).porcentaje, 100);
+});
+
+test('sin el avance en la lista de cursos no hay barra', () => {
+  assert.strictEqual(avanceDelCurso({ nombre: 'Acordes' }), null);
+  assert.strictEqual(avanceDelCurso({ totalLecciones: 0, leccionesCompletadas: 0 }), null);
+  assert.strictEqual(avanceDelCurso(null), null);
 });

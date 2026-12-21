@@ -1,10 +1,10 @@
-// Archivo: src/hooks/microfono/useDeteccionPractica.js
+// Archivo: src/hooks/microfono/ejercicios/useDeteccionPractica.js
 // Escucha el micrófono y evalúa si suena la nota o el acorde pedido.
 import { useEffect, useRef, useState } from 'react';
-import { useMicrofonoConRuido } from './useMicrofonoConRuido';
-import { crearDetector } from '../../utils/musica/deteccionSonido';
-import { ruidoMedido } from '../../utils/musica/microfono/ruidoAmbiente';
-import { crearContadorIntentos } from '../../utils/musica/intentos';
+import { useMicrofonoConRuido } from '../captura/useMicrofonoConRuido';
+import { crearDetector } from '../../../utils/musica/deteccionSonido';
+import { ruidoMedido } from '../../../utils/musica/microfono/ruidoAmbiente';
+import { crearContadorIntentos } from '../../../utils/musica/intentos';
 
 // Lo que la pantalla muestra de una lectura. Si no cambió, no hace falta volver a dibujar:
 // llega una lectura cada 150 ms y redibujar todo (mástil incluido) pesa en un celular lento.

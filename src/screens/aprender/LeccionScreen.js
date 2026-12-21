@@ -1,6 +1,6 @@
 // Archivo: src/screens/aprender/LeccionScreen.js
-import { useState, useContext, useMemo, useRef, useEffect } from 'react';
-import { View, StyleSheet, Pressable, Text, BackHandler } from 'react-native';
+import { useState, useMemo, useContext, useEffect } from 'react';
+import { View, StyleSheet, Pressable, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
@@ -14,59 +14,25 @@ import { IntroPractica } from '../../components/leccion/practica/IntroPractica';
 import { MenuPausa } from '../../components/leccion/ventanas/MenuPausa';
 import { ModalTerminando } from '../../components/leccion/ventanas/ModalTerminando';
 import { VentanaNoMeSale } from '../../components/leccion/cejilla/VentanaNoMeSale';
+import { AvisoSaltear } from '../../components/leccion/ventanas/AvisoSaltear';
+import { CapaTutorial } from '../../components/tutorial/CapaTutorial';
+import { ConsejoPausa } from '../../components/tutorial/ConsejoPausa';
 
 import { AuthContext } from '../../context/AuthContext';
 import { VistaLeccionContext } from '../../context/VistaLeccionContext';
 import { FUENTE_TITULO } from '../../theme/fuentes';
-import { useRacha } from '../../hooks/useRacha';
-import { obtenerSecuencia } from '../../utils/musica/deteccionSonido';
-import { obtenerAfinacion, obtenerCancion, obtenerQuiz } from '../../utils/leccion/actividades';
-import { obtenerRitmo } from '../../utils/musica/ritmo/ritmo';
-import { armarNotasAlAzar, conFormaAprobada, destinoNoMeSale, hayFormaPrevia, obtenerConsignas } from '../../utils/leccion/consignas';
-import { usaVistaInmersiva } from '../../utils/leccion/vistaInmersiva';
-import { AVISO_RACHA_FALLIDA, cierreDeLeccion, estadoAlTerminar as estadoDeLeccionAlTerminar } from '../../utils/leccion/cierreLeccion';
-import { useRuidoAmbiente } from '../../hooks/microfono/useRuidoAmbiente';
-import { useServicioRacha, useServicioLecciones } from '../../hooks/useServicios';
-import { AvisoSaltear } from '../../components/leccion/ventanas/AvisoSaltear';
-import { MOTIVO_NO_ME_SALIO } from '../../utils/leccion/cursos';
 import { COLORES } from '../../theme/colores';
-import { CapaTutorial } from '../../components/tutorial/CapaTutorial';
-import { ConsejoPausa } from '../../components/tutorial/ConsejoPausa';
+import { conFormaAprobada } from '../../utils/leccion/consignas';
+import { usaVistaInmersiva } from '../../utils/leccion/vistaInmersiva';
+import { armarPasos, tipoDePractica, INSTRUCCION_POR_DEFECTO } from '../../utils/leccion/pasosLeccion';
+import { useRuidoAmbiente } from '../../hooks/microfono/captura/useRuidoAmbiente';
+import { useCierreLeccion } from '../../hooks/leccion/useCierreLeccion';
+import { useVistaInmersiva } from '../../hooks/leccion/useVistaInmersiva';
+import { useVentanaCejilla } from '../../hooks/leccion/useVentanaCejilla';
 import { useTutorialEnLeccion } from '../../hooks/tutorial/useTutorialEnLeccion';
 import { useConsejoPausa } from '../../hooks/tutorial/useConsejoPausa';
 
-// Texto por defecto de la barra lateral según el tipo de paso
-// Mientras la práctica no avise otra cosa: no se ofrece saltear abajo y el menú no lo bloquea
-const SIN_SALTEO = { disponible: false, menuBloqueado: false };
-
-const INSTRUCCION_POR_DEFECTO = {
-  video: 'Mirá la técnica que usa el profe en el video antes de agarrar la guitarra.',
-  teoria: 'Leé la teoría con atención. Acordate que la cuerda más fina es la 1ra.',
-  practica: '¡A tocar! Posicioná tus dedos exactamente como marca el mástil.',
-  quiz: 'Leé cada pregunta y elegí la respuesta correcta. Si hay una imagen, mirala con atención.',
-  afinacion: 'Tocá cada cuerda al aire y girá su clavija hasta que la aguja quede en el centro.',
-  ritmo: 'Tocá Empezar, esperá la cuenta y aplaudí con cada pulso (el clic o la luz). Marcá el pulso con el pie.',
-  ritmoGuitarra: 'Tocá Empezar, esperá la cuenta y tocá con cada pulso (el clic o la luz). Marcá el pulso con el pie.',
-  cancion: 'Armá cada acorde de la canción. En la última clase vas a tocarla entera, con los acordes avanzando por el mástil.',
-  cancionTocar: 'Tocá Empezar y rasgueá cada acorde cuando llegue a la línea amarilla. ¡Es la prueba final del curso!',
-};
-
-// Armamos los pasos según lo que traiga la lección: si no tiene video, no mostramos ese paso, etc.
-function armarPasos(leccion) {
-  const pasos = [];
-  if (leccion.videoId) pasos.push('video');
-  const hayTraste = leccion.trasteObjetivo !== null && leccion.trasteObjetivo !== undefined;
-  const hayPractica = hayTraste || !!obtenerSecuencia(leccion) || !!obtenerQuiz(leccion) || !!obtenerAfinacion(leccion) || !!obtenerRitmo(leccion) || !!obtenerCancion(leccion) || !!obtenerConsignas(leccion) || !!armarNotasAlAzar(leccion.practica);
-  // Sin texto de teoría, ese paso solo mostraría un mensaje genérico: si hay práctica, se saltea
-  const hayTeoria = !!leccion.textoTeoria || !!leccion.textoDestacado;
-  if (hayTeoria || !hayPractica) pasos.push('teoria');
-  if (hayPractica) pasos.push('practica');
-  return pasos;
-}
-
 export function LeccionScreen({ route, navigation }) {
-  const rachaService = useServicioRacha();
-  const leccionesService = useServicioLecciones();
   // La lección siguiente del mismo curso (Home pasa la lista), para seguir sin volver al mapa
   const lecciones = route.params?.lecciones || [];
   const leccionOriginal = route.params?.leccion || {};
@@ -76,52 +42,35 @@ export function LeccionScreen({ route, navigation }) {
 
   const pasos = useMemo(() => armarPasos(leccion), [leccion]);
   const [indice, setIndice] = useState(0);
-  const [finishing, setFinishing] = useState(false);
-  // Si falló el guardado: { mensaje, opciones } para mostrar el error con "Reintentar" (ver ModalTerminando)
-  const [errorGuardado, setErrorGuardado] = useState(null);
-  // Opciones de un "terminar" (no un saltear) que no se pudo guardar: en la vista inmersiva, que no
-  // tiene botones, deja un "Terminar" para reintentar después de cerrar el error
-  const [sinGuardar, setSinGuardar] = useState(null);
-  // Candado instantáneo: `finishing` (estado) tarda un render en activarse y dos disparos seguidos lo pasan
-  const terminandoRef = useRef(false);
   const [instruccionConsigna, setInstruccionConsigna] = useState(null);
-  // Vista inmersiva de la práctica: la intro se ve una vez y el menú de pausa se abre al tocar la pantalla
-  const [introHecha, setIntroHecha] = useState(false);
-  const [pausado, setPausado] = useState(false);
-  // Sube cada vez que se toca Reiniciar: PracticeStep vuelve a empezar la consigna en la que estaba
-  const [reinicios, setReinicios] = useState(0);
-  // Clases de cejilla (practica.noMeSale): la ventana de "¿Te salió?" / "No me sale" ({ etapa, terminada },
-  // terminada = ya se completó la práctica) e `intento`: "Seguir intentando" la empieza desde la primera consigna
-  const [ventanaCejilla, setVentanaCejilla] = useState(null);
-  const [intento, setIntento] = useState(0);
-  // Lo que avisa la práctica (ver VistaLeccionContext): si ya se puede saltear y si el menú lo bloquea
-  const [salteo, setSalteo] = useState(SIN_SALTEO);
-  const [avisoSaltearCerrado, setAvisoSaltearCerrado] = useState(false);
-  const [fin, setFin] = useState(null); // { titulo, mensaje, icono, cursoCompletado } al terminar
-  // Cómo quedó esta lección, para pasarle la lista al día a la siguiente (null = no cambió)
-  const estadoAlTerminar = useRef(null);
 
   const siguiente = lecciones[lecciones.findIndex((l) => l.id === leccion.id) + 1] || null;
 
-  const { perfil, parchearPerfil } = useContext(AuthContext);
+  const { perfil } = useContext(AuthContext);
   const perfilId = perfil?.id;
-  const { mostrarRacha } = useRacha();
   // La app dibuja hasta el borde: a la derecha pueden estar la cámara o la barra de navegación
   const insets = useSafeAreaInsets();
 
   const pasoActual = pasos[indice];
-  const tipoPractica = obtenerRitmo(leccion)?.conGuitarra ? 'ritmoGuitarra'
-    : ['quiz', 'afinacion', 'ritmo'].includes(leccion.practica?.tipo) ? leccion.practica.tipo
-    : obtenerCancion(leccion) ? (leccion.practica.fase === 'tocar' ? 'cancionTocar' : 'cancion')
-    : 'practica';
+  const tipoPractica = tipoDePractica(leccion);
   const esUltimo = indice === pasos.length - 1;
   const irAtras = indice > 0 ? () => setIndice(indice - 1) : null;
   const irAdelante = () => setIndice(Math.min(indice + 1, pasos.length - 1));
 
   // La práctica con mástil ocupa casi toda la pantalla; la intro solo va si es lo primero de la clase
   const inmersiva = pasoActual === 'practica' && usaVistaInmersiva(leccion);
-  const mostrarIntro = inmersiva && indice === 0 && !introHecha;
-  const jugandoInmersiva = inmersiva && !mostrarIntro && !fin;
+
+  // Al terminar se cierra la pausa: `vista` se declara después, pero este callback solo corre más tarde
+  const cierre = useCierreLeccion({
+    leccion, lecciones, cursoId, cursoYaCompletado: route.params?.cursoYaCompletado, alEmpezar: () => vista.setPausado(false),
+  });
+  const { handleTerminar, finishing, errorGuardado, setErrorGuardado, sinGuardar, setSinGuardar, fin, estadoAlTerminar } = cierre;
+
+  const vista = useVistaInmersiva({ inmersiva, esPrimero: indice === 0, terminada: !!fin });
+  const { mostrarIntro, jugando: jugandoInmersiva, setIntroHecha, pausado, setPausado, reinicios, setReinicios, salteo, setSalteo, avisoSaltearCerrado, setAvisoSaltearCerrado } = vista;
+  const cejilla = useVentanaCejilla({ leccion, terminar: handleTerminar, cerrarPausa: () => setPausado(false) });
+  const { esCejilla, ventanaCejilla, intento, alTerminarPractica } = cejilla;
+
   // El ruido del lugar se mide siempre que el alumno no esté tocando ni mirando un video
   const respondiendoPreguntas = pasoActual === 'practica' && tipoPractica === 'quiz';
   useRuidoAmbiente(!finishing && (!!fin || pasoActual === 'teoria' || respondiendoPreguntas || mostrarIntro || (jugandoInmersiva && pausado)));
@@ -130,30 +79,14 @@ export function LeccionScreen({ route, navigation }) {
   const escenaTutorial = useTutorialEnLeccion(pasoActual);
   const consejoPausa = useConsejoPausa(perfilId, jugandoInmersiva);
 
-  // El botón "atrás" de Android abre la pausa (y la cierra si ya estaba abierta) en vez de salir de golpe
-  useEffect(() => {
-    if (!jugandoInmersiva) {
-      setPausado(false);
-      return undefined;
-    }
-    const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
-      setPausado((abierto) => !abierto);
-      return true;
-    });
-    return () => suscripcion.remove();
-  }, [jugandoInmersiva]);
   // Con la ventana de la cejilla abierta, la práctica de atrás deja de escuchar
   const enPausa = pausado || !!ventanaCejilla || consejoPausa.visible;
-  const vistaInmersiva = useMemo(() => ({ inmersivo: true, pausado: enPausa, informarSalteo: setSalteo }), [enPausa]);
-  // El cartelito de saltear va arriba a la izquierda (el título está centrado). Cerrado, vuelve a aparecer en la próxima consigna que se pueda saltear
-  useEffect(() => {
-    if (!salteo.disponible) setAvisoSaltearCerrado(false);
-  }, [salteo.disponible]);
+  const vistaInmersiva = useMemo(() => ({ inmersivo: true, pausado: enPausa, informarSalteo: setSalteo }), [enPausa, setSalteo]);
 
   // Al cambiar de paso o reiniciar la práctica hay que volver a completarla
   useEffect(() => {
     setSinGuardar(null);
-  }, [indice, reinicios, intento]);
+  }, [indice, reinicios, intento, setSinGuardar]);
 
   // En una clase con varias consignas, cada una puede traer su propia instrucción
   const instruccion =
@@ -161,109 +94,16 @@ export function LeccionScreen({ route, navigation }) {
     leccion.instrucciones?.[indice] ||
     INSTRUCCION_POR_DEFECTO[pasoActual === 'practica' ? tipoPractica : pasoActual];
 
-  // Al terminar: 1) registramos la lección (XP) en el backend, 2) chequeamos la racha,
-  // 3) actualizamos el perfil en memoria y 4) mostramos el cierre, con el botón para seguir.
-  // El frontend NO decide si la racha sube: solo obedece lo que devuelve el backend.
-  // Si el alumno salteó la detección (omitida) no suma XP ni sostiene la racha.
-  // `noMeSale`: se salteó con el botón "No me sale" (clases con practica.noMeSale), que tiene su propio cierre
-  const handleTerminar = async (opciones = {}) => {
-    const { omitida = false, noMeSale = false } = opciones;
-    if (finishing || terminandoRef.current) return;
-    terminandoRef.current = true;
-    setErrorGuardado(null);
-    setPausado(false);
-    setFinishing(true);
-
-    let xpGanada = 0;
-    let yaCompletada = false;
-    let cursoCompletado = false;
-    let conPendientes = false;
-    let quedoOmitida = omitida;
-    const cambiosPerfil = {};
-    // "No me sale" lleva a la clase de cambios: hay que saltear las del medio para que el backend la abra
-    const atajo = noMeSale ? destinoNoMeSale(leccion, lecciones) : null;
-
-    try {
-      if (perfilId) {
-        const motivo = omitida && noMeSale ? MOTIVO_NO_ME_SALIO : null;
-        const resultado = await leccionesService.completarLeccion(perfilId, cursoId, leccion.id, { omitida, motivo });
-        xpGanada = resultado.xpGanada || 0;
-        yaCompletada = resultado.yaCompletada;
-        // El backend avisa si el curso está aprobado (se desbloquea el siguiente), aunque ya lo estuviera
-        // antes de esta lección. Aprobado con clases salteadas: `cursoCompletado` llega en false.
-        const aprobado = resultado.cursoAprobado ?? resultado.cursoCompletado;
-        cursoCompletado = !!aprobado && !route.params?.cursoYaCompletado;
-        conPendientes = cursoCompletado && resultado.cursoCompletado === false;
-        quedoOmitida = resultado.omitida === true;
-        // Pidió saltear una lección ya completada: el backend no cambia nada
-        if (omitida && resultado.omitida === false && xpGanada === 0) yaCompletada = true;
-        // En orden: el backend solo deja completar una clase si la anterior ya está completada
-        const salteadas = atajo?.aSaltear.filter((l) => l.id !== leccion.id) ?? [];
-        if (salteadas.length) await leccionesService.saltearLecciones(perfilId, cursoId, salteadas.map((l) => l.id));
-        if (resultado.xpTotal !== null && resultado.xpTotal !== undefined) {
-          cambiosPerfil.xp = Number(resultado.xpTotal);
-        }
-      }
-    } catch (error) {
-      terminandoRef.current = false;
-      setFinishing(false);
-      setErrorGuardado({ mensaje: error.message, opciones });
-      if (!omitida) setSinGuardar(opciones);
-      return;
-    }
-
-    let rachaFallo = false;
-    if (perfilId && !omitida) {
-      const racha = await rachaService.chequearRacha(perfilId);
-      rachaFallo = racha?.error === true;
-      if (racha?.exito !== false && racha?.rachaActual !== undefined) {
-        cambiosPerfil.racha = racha.rachaActual;
-      }
-      if (racha?.mostrarAnimacion) {
-        mostrarRacha(racha.rachaAnterior, racha.rachaActual);
-      }
-    }
-    if (Object.keys(cambiosPerfil).length > 0) {
-      await parchearPerfil(cambiosPerfil);
-    }
-
-    setFinishing(false);
-    // Si la racha no se pudo actualizar (sin conexión, por ejemplo), se avisa en el cierre
-    const avisoRacha = rachaFallo ? AVISO_RACHA_FALLIDA : '';
-    estadoAlTerminar.current = estadoDeLeccionAlTerminar({ quedoOmitida, omitida });
-    const cierre = cierreDeLeccion({
-      quedoOmitida, noMeSale, acordeDestino: atajo?.acorde ?? null, yaCompletada, cursoCompletado, conPendientes, xpGanada, avisoRacha,
-      xpLeccion: leccion.xp,
-      acordePrevio: hayFormaPrevia(leccion, lecciones) ? leccion.practica.formaAprendida.acorde : null,
-    });
-    setFin({ ...cierre, atajo });
-  };
-
-  // En las clases de cejilla, terminar la práctica primero pregunta si salió (un saltear sigue directo)
-  const esCejilla = leccion.practica?.noMeSale === true;
-  const alTerminarPractica = (opciones) => {
-    if (!esCejilla || opciones?.omitida) return handleTerminar(opciones);
-    setPausado(false);
-    setVentanaCejilla((abierta) => (abierta ? { ...abierta, terminada: true } : { etapa: 'pregunta', terminada: true }));
-    return undefined;
-  };
-  const cerrarVentanaYTerminar = (opciones) => {
-    setVentanaCejilla(null);
-    handleTerminar(opciones);
-  };
-  const seguirIntentando = () => {
-    if (ventanaCejilla?.terminada) setIntento((n) => n + 1);
-    setVentanaCejilla(null);
-  };
   const ventanaNoMeSale = ventanaCejilla ? (
     <VentanaNoMeSale
       etapa={ventanaCejilla.etapa}
-      onMeSalio={() => cerrarVentanaYTerminar()}
-      onNoMeSalio={() => setVentanaCejilla((abierta) => ({ ...abierta, etapa: 'opciones' }))}
-      onSeguirDespues={() => cerrarVentanaYTerminar({ omitida: true, noMeSale: true })}
-      onSeguirIntentando={seguirIntentando}
+      onMeSalio={() => cejilla.cerrarVentanaYTerminar()}
+      onNoMeSalio={cejilla.irAOpciones}
+      onSeguirDespues={() => cejilla.cerrarVentanaYTerminar({ omitida: true, noMeSale: true })}
+      onSeguirIntentando={cejilla.seguirIntentando}
     />
   ) : null;
+  const abrirOpciones = cejilla.abrirOpciones;
 
   // El error de guardado y sus botones, para las dos capas de ModalTerminando (vista normal e inmersiva)
   const propsErrorGuardado = {
@@ -300,7 +140,7 @@ export function LeccionScreen({ route, navigation }) {
             icono={fin.icono}
             siguiente={fin.atajo?.destino ?? siguiente}
             onSiguiente={irASiguiente}
-            onVolver={fin.cursoCompletado ? () => navigation.popTo('Home', { verCursos: true }) : () => navigation.goBack()}
+            onVolver={fin.cursoCompletado ? () => navigation.popTo('Cursos', { verCursos: true }) : () => navigation.goBack()}
             textoVolver={fin.cursoCompletado ? 'Volver a los cursos' : 'Volver al curso'}
           />
         </View>
@@ -330,7 +170,7 @@ export function LeccionScreen({ route, navigation }) {
       title="No me sale"
       variant="secondary"
       tamano="chico"
-      onPress={() => setVentanaCejilla({ etapa: 'opciones', terminada: false })}
+      onPress={abrirOpciones}
       loading={finishing}
       style={[styles.noMeSale, { left: Math.max(insets.left, 15) }]}
       textStyle={styles.noMeSaleTexto}

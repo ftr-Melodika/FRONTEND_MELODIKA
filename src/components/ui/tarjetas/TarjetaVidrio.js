@@ -1,4 +1,4 @@
-// Archivo: src/components/ui/TarjetaVidrio.js
+// Archivo: src/components/ui/tarjetas/TarjetaVidrio.js
 // La tarjeta semitransparente de los formularios de cuenta y de perfil.
 import { View, StyleSheet, Dimensions } from 'react-native';
 

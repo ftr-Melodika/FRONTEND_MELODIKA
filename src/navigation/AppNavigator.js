@@ -4,7 +4,7 @@ import { NavigationContainer, createNavigationContainerRef } from '@react-naviga
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthContext } from '../context/AuthContext';
 import { precargarImagenes } from '../utils/precarga';
-import { LoadingModal } from '../components/ui/LoadingModal'; // 👈 El nuevo modal
+import { LoadingModal } from '../components/ui/estados/LoadingModal'; // 👈 El nuevo modal
 import { ProgresoScreen } from '../screens/perfil/ProgresoScreen';
 import { RankingScreen } from '../screens/social/RankingScreen';
 import { RankingGrupoScreen } from '../screens/social/RankingGrupoScreen';
@@ -28,7 +28,9 @@ import { CreateUserScreen } from '../screens/perfil/CreateUserScreen';
 import { SelectUserScreen } from '../screens/perfil/SelectUserScreen';
 import { AjustesCuentaScreen } from '../screens/cuenta/AjustesCuentaScreen';
 import { EditUserScreen } from '../screens/perfil/EditUserScreen';
-import { HomeScreen } from '../screens/aprender/HomeScreen';
+import { InicioScreen } from '../screens/aprender/InicioScreen';
+import { CursosScreen } from '../screens/aprender/CursosScreen';
+import { MiPerfilScreen } from '../screens/perfil/MiPerfilScreen';
 import { LeccionScreen } from '../screens/aprender/LeccionScreen';
 import { ClaseMuestraScreen } from '../screens/aprender/ClaseMuestraScreen';
 import { AfinadorScreen } from '../screens/aprender/AfinadorScreen';
@@ -84,7 +86,10 @@ export function AppNavigator() {
             <Stack.Screen name="CreateUser" component={CreateUserScreen} />
             <Stack.Screen name="EditUser" component={EditUserScreen} />
             <Stack.Screen name="AjustesCuenta" component={AjustesCuentaScreen} />
-            <Stack.Screen name="Home" component={HomeScreen} />
+            {/* "Home" es el Inicio (resumen); la lista de cursos es "Cursos" */}
+            <Stack.Screen name="Home" component={InicioScreen} />
+            <Stack.Screen name="Cursos" component={CursosScreen} />
+            <Stack.Screen name="MiPerfil" component={MiPerfilScreen} />
             <Stack.Screen name="Leccion" component={LeccionScreen} />
             <Stack.Screen name="ClaseMuestra" component={ClaseMuestraScreen} />
             <Stack.Screen name="Progreso" component={ProgresoScreen} />

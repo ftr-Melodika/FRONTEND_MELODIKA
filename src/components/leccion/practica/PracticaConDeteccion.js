@@ -11,7 +11,7 @@ import { BotonAtras, BotonesPaso, BotonPrincipal, BotonSaltear, TEXTO_TERMINAR }
 import { GuitarNeck, dedoSugerido } from '../mastil/GuitarNeck';
 import { EstadoDeteccion } from './EstadoDeteccion';
 import { microfonoCaido } from '../../../utils/musica/microfono/microfono';
-import { useDeteccionPractica } from '../../../hooks/microfono/useDeteccionPractica';
+import { useDeteccionPractica } from '../../../hooks/microfono/ejercicios/useDeteccionPractica';
 import { useTrasDemora } from '../../../hooks/ui/useTrasDemora';
 import { useInformarSalteo } from '../../../hooks/ui/useInformarSalteo';
 import { useAutoTerminar } from '../../../hooks/ui/useAutoTerminar';

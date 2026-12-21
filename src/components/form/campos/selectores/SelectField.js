@@ -1,4 +1,4 @@
-import { Icono } from '../../icono/Icono';
+import { Icono } from '../../../icono/Icono';
 import { Pressable, Text, StyleSheet } from 'react-native';
 
 export function SelectField({ label, value, onPress, isOpen }) {

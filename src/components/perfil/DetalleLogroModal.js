@@ -2,7 +2,7 @@
 // La ventanita que se abre al tocar un logro: qué hay que hacer para desbloquearlo, cuánto falta
 // y un botón que lleva a la pantalla donde se consigue. No sabe nada del backend: recibe el logro armado.
 import { View, Text, StyleSheet } from 'react-native';
-import { ModalTarjeta } from '../ui/ModalTarjeta';
+import { ModalTarjeta } from '../ui/tarjetas/ModalTarjeta';
 import { Icono, COLORES_ICONO } from '../icono/Icono';
 import { Button } from '../ui/Button';
 import { FUENTE_TITULO } from '../../theme/fuentes';

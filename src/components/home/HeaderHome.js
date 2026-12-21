@@ -4,8 +4,11 @@ import { MenuButton } from '../menu/MenuButton';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
 
-// Con `curso` muestra su nombre y un botón para volver a la lista (onVolver); sin curso, "Tus cursos".
-export function HeaderHome({ perfil, cuenta, curso, solicitudesPendientes = 0, onVolver, onOpenMenu, onOpenNotificaciones }) {
+// Con `curso` muestra su nombre y un botón para volver a la lista (onVolver); sin curso, `titulo` (por defecto "Tus cursos").
+// `conObjetivosTutorial`: si el tutorial puede iluminar sus partes. Inicio lo apaga mientras el tutorial corre en
+// Cursos (las dos pantallas quedan montadas y el tutorial no debe encontrar dos campanitas).
+export function HeaderHome({ perfil, cuenta, curso, titulo = 'Tus cursos', iconoTitulo = 'guitarra', solicitudesPendientes = 0, onVolver, onOpenMenu, onOpenNotificaciones, conObjetivosTutorial = true }) {
+  const objetivo = (id) => (conObjetivosTutorial ? id : undefined);
   // Determinamos el nombre a mostrar directamente acá
   const nombreMostrar = perfil ? perfil.nombre : cuenta?.email?.split('@')[0];
   const racha = perfil?.racha ?? 0;
@@ -14,7 +17,7 @@ export function HeaderHome({ perfil, cuenta, curso, solicitudesPendientes = 0, o
     <View style={styles.topBar}>
       {/* Izquierda: menú + saludo (el saludo se recorta si no entra) */}
       <View style={styles.left}>
-        <ObjetivoTutorial id="botonMenu">
+        <ObjetivoTutorial id={objetivo('botonMenu')}>
           <MenuButton onPress={onOpenMenu} />
         </ObjetivoTutorial>
         <Text style={styles.welcomeText} numberOfLines={1}>
@@ -33,9 +36,9 @@ export function HeaderHome({ perfil, cuenta, curso, solicitudesPendientes = 0, o
         accessibilityLabel={onVolver ? 'Volver a todos los cursos' : undefined}
       >
         <View style={styles.cursoFila}>
-          <Icono nombre="guitarra" tamano={24} />
+          <Icono nombre={iconoTitulo} tamano={24} />
           <Text style={styles.courseTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-            {curso?.nombre || 'Tus cursos'}
+            {curso?.nombre || titulo}
           </Text>
         </View>
         {onVolver && <View style={styles.cursoFila}><Icono nombre="volver" tamano={12} color="#fff" /><Text style={styles.cambiar}>Todos los cursos</Text></View>}
@@ -43,7 +46,7 @@ export function HeaderHome({ perfil, cuenta, curso, solicitudesPendientes = 0, o
 
       {/* Derecha: estadísticas (nunca se achican) */}
       <View style={styles.right}>
-        <ObjetivoTutorial id="campana">
+        <ObjetivoTutorial id={objetivo('campana')}>
           <TouchableOpacity
             style={styles.campana}
             onPress={onOpenNotificaciones}
@@ -59,11 +62,11 @@ export function HeaderHome({ perfil, cuenta, curso, solicitudesPendientes = 0, o
             )}
           </TouchableOpacity>
         </ObjetivoTutorial>
-        <ObjetivoTutorial id="xp" style={styles.statChip}>
+        <ObjetivoTutorial id={objetivo('xp')} style={styles.statChip}>
           <Icono nombre="rayo" tamano={17} acento={COLORES_ICONO.rayo} />
           <Text style={styles.statText}>{perfil?.xp ?? 0} XP</Text>
         </ObjetivoTutorial>
-        <ObjetivoTutorial id="racha" style={styles.statChip}>
+        <ObjetivoTutorial id={objetivo('racha')} style={styles.statChip}>
           <Icono nombre="llama" tamano={17} acento={COLORES_ICONO.llama} />
           <Text style={styles.statText}>{racha} {racha === 1 ? 'día' : 'días'}</Text>
         </ObjetivoTutorial>

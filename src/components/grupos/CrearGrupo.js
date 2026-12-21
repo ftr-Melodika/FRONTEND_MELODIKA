@@ -8,7 +8,7 @@ import { InputField } from '../form/campos/InputField';
 import { FormScroll } from '../form/FormScroll';
 import { CampoTexto } from '../form/CampoTexto';
 import { SelectorAmigos } from './SelectorAmigos';
-import { EstadoError } from '../ui/EstadoError';
+import { EstadoError } from '../ui/estados/EstadoError';
 import { alternarSeleccion } from '../../utils/social/amigos';
 import { MAXIMO_DESCRIPCION_GRUPO, MAXIMO_NOMBRE_GRUPO, MINIMO_NOMBRE_GRUPO } from '../../utils/social/grupos';
 import { useServicioGrupos } from '../../hooks/useServicios';

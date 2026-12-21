@@ -7,7 +7,7 @@ import { nivelDeCancion, ESTRELLAS_MAXIMAS } from './canciones.js';
 
 // A dónde lleva el botón de la ventanita de cada logro
 export const DESTINOS = {
-  cursos: { pantalla: 'Home', texto: 'Ir a los cursos' },
+  cursos: { pantalla: 'Cursos', texto: 'Ir a los cursos' },
   canciones: { pantalla: 'Canciones', texto: 'Ir a Canciones' },
 };
 

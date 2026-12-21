@@ -1,10 +1,10 @@
-// Archivo: src/hooks/microfono/useAfinador.js
+// Archivo: src/hooks/microfono/ejercicios/useAfinador.js
 // Escucha el micrófono y devuelve la frecuencia que está sonando (null si no suena nada claro).
 // `objetivo` es la frecuencia de la cuerda que se está afinando, si se sabe: el afinador la busca
 // aunque todavía suenen otras cuerdas. Con `activo` en false no escucha.
 import { useEffect, useRef, useState } from 'react';
-import { useMicrofono } from './useMicrofono';
-import { crearAfinador, redondearFrecuencia } from '../../utils/musica/afinador';
+import { useMicrofono } from '../captura/useMicrofono';
+import { crearAfinador, redondearFrecuencia } from '../../../utils/musica/afinador';
 
 export function useAfinador(objetivo = null, activo = true) {
   const [frecuencia, setFrecuencia] = useState(null);

@@ -1,10 +1,10 @@
-// Archivo: src/components/form/campos/DropdownField.js
+// Archivo: src/components/form/campos/selectores/DropdownField.js
 // Las opciones se abren "empujando" el contenido de abajo (no flotan encima),
 // así nunca quedan tapadas por los campos siguientes.
-import { Icono } from '../../icono/Icono';
+import { Icono } from '../../../icono/Icono';
 import { View, Text, TouchableOpacity, Animated, StyleSheet } from 'react-native';
 import { SelectField } from './SelectField';
-import { useDropdown } from '../../../hooks/ui/useDropDown';
+import { useDropdown } from '../../../../hooks/ui/useDropDown';
 
 const ALTO_OPCION = 42;
 

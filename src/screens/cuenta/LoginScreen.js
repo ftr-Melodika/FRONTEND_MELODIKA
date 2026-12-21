@@ -5,7 +5,7 @@ import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';
 import { AuthContext } from '../../context/AuthContext'; 
 import { FormScroll } from '../../components/form/FormScroll';
-import { TarjetaVidrio } from '../../components/ui/TarjetaVidrio';
+import { TarjetaVidrio } from '../../components/ui/tarjetas/TarjetaVidrio';
 import { AvisoConfirmarEmail } from '../../components/form/AvisoConfirmarEmail';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAuth, useServicioGoogleAuth } from '../../hooks/useServicios';

@@ -4,17 +4,9 @@ import { useRef } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Icono, COLORES_ICONO } from '../icono/Icono';
-import { cursoDestacado, tienePendientes } from '../../utils/leccion/cursos';
+import { cursoDestacado, tienePendientes, avanceDelCurso } from '../../utils/leccion/cursos';
 import { COLORES } from '../../theme/colores';
 import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
-
-// La lista de cursos del backend puede traer el avance o no: si no viene, no se muestra la barra
-function avanceDe(curso) {
-  const total = Number(curso.totalLecciones);
-  const hechas = Number(curso.leccionesCompletadas);
-  if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(hechas)) return null;
-  return { total, hechas, porcentaje: Math.round((Math.min(hechas, total) / total) * 100) };
-}
 
 // Círculo alrededor del logo del curso en el que estás: se va llenando con tu avance
 function Anillo({ tam, fraccion, children }) {
@@ -38,7 +30,7 @@ function Anillo({ tam, fraccion, children }) {
 
 function TarjetaCurso({ curso, numero, onPress, actual }) {
   const bloqueado = !curso.desbloqueado;
-  const avance = avanceDe(curso);
+  const avance = avanceDelCurso(curso);
   // Aprobado con clases salteadas: abre el siguiente, pero le quedan pendientes (no está completado)
   const pendientes = tienePendientes(curso) ? Number(curso.pendientes) : 0;
   const textoPendientes = pendientes === 1 ? '1 clase pendiente' : `${pendientes} clases pendientes`;
