@@ -22,6 +22,8 @@ export function RankingScreen({ navigation }) {
   const rankings = consulta.data ?? [];
   const loading = !!perfil?.id && consulta.isPending; // Sin perfil la consulta no arranca
   const error = mensajeError(consulta);
+  // Sin rankings, el aviso va en el medio de la pantalla en vez de arriba
+  const sinRankings = !loading && !error && rankings.length === 0;
 
   const abrir = (item) => navigation.navigate('RankingGrupo', { grupoId: item.grupoId, nombre: item.rankingNombre || item.grupoNombre });
 
@@ -30,34 +32,38 @@ export function RankingScreen({ navigation }) {
       <View style={[styles.container, margenes]}>
         <ScreenHeader title="Mis rankings" />
 
-        <EstadoLista
-          cargando={loading}
-          error={error}
-          onReintentar={() => consulta.refetch()}
-          reintentando={consulta.isFetching}
-          esqueleto={{ cantidad: 4, alto: 62 }}
-          vacia={rankings.length === 0}
-          vacio={{
-            texto: 'Todavía no estás en ningún ranking. Invitá a tus amigos desde el chat de un grupo, o aceptá una invitación.',
-            accion: { titulo: 'Ir a mis grupos', onPress: () => navigation.navigate('Grupos') },
-          }}
-        />
-        <FlatList
-          data={rankings}
-          keyExtractor={(item) => String(item.grupoId)}
-          contentContainerStyle={{ paddingBottom: 20 }}
-          initialNumToRender={10}
-          windowSize={5}
-          renderItem={({ item }) => (
-            <TouchableOpacity style={styles.fila} onPress={() => abrir(item)} activeOpacity={0.7}>
-              <View style={styles.textos}>
-                <Text style={styles.nombre} numberOfLines={1}>{item.rankingNombre || item.grupoNombre}</Text>
-                <Text style={styles.detalle}>{textoParticipantes(item.totalParticipantes)}</Text>
-              </View>
-              {!!item.miPosicion && <Text style={styles.posicion}>#{item.miPosicion}</Text>}
-            </TouchableOpacity>
-          )}
-        />
+        <View style={sinRankings ? styles.centro : null}>
+          <EstadoLista
+            cargando={loading}
+            error={error}
+            onReintentar={() => consulta.refetch()}
+            reintentando={consulta.isFetching}
+            esqueleto={{ cantidad: 4, alto: 62 }}
+            vacia={rankings.length === 0}
+            vacio={{
+              texto: 'Todavía no estás en ningún ranking. Invitá a tus amigos desde el chat de un grupo, o aceptá una invitación.',
+              accion: { titulo: 'Ir a mis grupos', onPress: () => navigation.navigate('Grupos') },
+            }}
+          />
+        </View>
+        {!sinRankings && (
+          <FlatList
+            data={rankings}
+            keyExtractor={(item) => String(item.grupoId)}
+            contentContainerStyle={{ paddingBottom: 20 }}
+            initialNumToRender={10}
+            windowSize={5}
+            renderItem={({ item }) => (
+              <TouchableOpacity style={styles.fila} onPress={() => abrir(item)} activeOpacity={0.7}>
+                <View style={styles.textos}>
+                  <Text style={styles.nombre} numberOfLines={1}>{item.rankingNombre || item.grupoNombre}</Text>
+                  <Text style={styles.detalle}>{textoParticipantes(item.totalParticipantes)}</Text>
+                </View>
+                {!!item.miPosicion && <Text style={styles.posicion}>#{item.miPosicion}</Text>}
+              </TouchableOpacity>
+            )}
+          />
+        )}
       </View>
     </Background>
   );
@@ -65,6 +71,7 @@ export function RankingScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, width: '100%' },
+  centro: { flex: 1, justifyContent: 'center', alignSelf: 'center', maxWidth: 520, paddingBottom: 40 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   textos: { flex: 1, minWidth: 0 },
   nombre: { color: '#fff', fontSize: 16, fontWeight: 'bold' },

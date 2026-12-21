@@ -67,3 +67,13 @@ export function posicionCartelito({ hueco, pantalla, cartelito }) {
   const left = lado === 'derecha' ? hueco.x + hueco.ancho + SEPARACION : hueco.x - SEPARACION - cartelito.ancho;
   return { left, top, lado, flecha: limitar(centroY - top, MARGEN_FLECHA, cartelito.alto - MARGEN_FLECHA) };
 }
+
+// Para los pasos sin oscuro (se mira la pantalla entera): el cartelito va abajo a la derecha, sin flecha
+export function posicionEnEsquina({ pantalla, cartelito }) {
+  return {
+    left: Math.max(MARGEN_BORDE, pantalla.ancho - cartelito.ancho - MARGEN_BORDE),
+    top: Math.max(MARGEN_BORDE, pantalla.alto - cartelito.alto - MARGEN_BORDE),
+    lado: null,
+    flecha: null,
+  };
+}

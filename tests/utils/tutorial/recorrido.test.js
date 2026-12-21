@@ -93,7 +93,7 @@ test('recorrido: la teoría de la clase se explica con la barra lateral y la afi
 });
 
 test('recorrido: sin guitarra y en el repaso se termina con la clase de muestra, sin la clase de verdad', () => {
-  const muestra = ['irMuestra', 'muestraEmpezar', 'muestraMastil', 'muestraPausa', 'muestraMenuPausa'];
+  const muestra = ['irMuestra', 'muestraEmpezar', 'muestraMastil', 'muestraVer', 'muestraPausa', 'muestraMenuPausa'];
   for (const variante of [VARIANTES.SIN_GUITARRA, VARIANTES.REPASO]) {
     const lista = ids(variante);
     assert.deepStrictEqual(lista.slice(-1 - muestra.length, -1), muestra, variante);

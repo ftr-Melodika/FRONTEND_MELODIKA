@@ -7,7 +7,11 @@
 // escena: dónde se dibuja el cartelito: 'inicio', 'menu', 'leccion' (la barra lateral, durante la teoría)
 //   o 'practica' (la práctica de la clase), 'muestra' (la clase de muestra, sin guitarra)
 // objetivo: el id del <ObjetivoTutorial> que se ilumina
-// esperaToque: hay que tocar lo iluminado para seguir (el resto no responde); si no, hay un botón "Siguiente"
+// esperaToque: hay que tocar lo iluminado para seguir (el resto no responde; una manito lo señala); si no, hay
+//   un botón "Siguiente"
+// sinOscuro: no se oscurece ni ilumina nada: el cartelito va chico en una esquina y se ve la pantalla entera
+//   (ej. para mirar cómo avanza la clase de muestra). Siempre tiene "Siguiente"; con esperaToque, además
+//   la pantalla responde a los toques
 
 export const TIPOS_PASO = { CARTELITO: 'cartelito', CUERDA: 'cuerda', MUESTRA: 'muestra', FIN: 'fin' };
 export const ESCENAS = { INICIO: 'inicio', MENU: 'menu', LECCION: 'leccion', PRACTICA: 'practica', MUESTRA: 'muestra' };
@@ -17,8 +21,8 @@ export function esEscenaDeClase(escena) {
   return escena === ESCENAS.LECCION || escena === ESCENAS.PRACTICA || escena === ESCENAS.MUESTRA;
 }
 
-const cartelito = (id, escena, objetivo, titulo, texto, { esperaToque = false } = {}) => ({
-  id, tipo: TIPOS_PASO.CARTELITO, escena, objetivo, titulo, texto, esperaToque,
+const cartelito = (id, escena, objetivo, titulo, texto, { esperaToque = false, sinOscuro = false } = {}) => ({
+  id, tipo: TIPOS_PASO.CARTELITO, escena, objetivo, titulo, texto, esperaToque, sinOscuro,
 });
 
 export const PASOS = {
@@ -61,8 +65,11 @@ export const PASOS = {
     'Antes de cada práctica ves de qué se trata. Tocá «Empezar».', { esperaToque: true }),
   muestraMastil: cartelito('muestraMastil', ESCENAS.MUESTRA, 'mastilMuestra', 'El mástil',
     'La cuerda marcada es la que tenés que tocar. Acá suenan solas; en una clase de verdad, la app te escucha.'),
+  muestraVer: cartelito('muestraVer', ESCENAS.MUESTRA, null, 'Mirá cómo avanza',
+    'Cuando suena la cuerda correcta, se pone verde y pasa a la siguiente.', { sinOscuro: true }),
+  // "Siguiente" también pausa: la clase de muestra abre la pausa al llegar a muestraMenuPausa
   muestraPausa: cartelito('muestraPausa', ESCENAS.MUESTRA, 'zonaMuestra', 'Pausar',
-    'En estas clases no hay botones: tocá cualquier parte de la pantalla para pausar.', { esperaToque: true }),
+    'En estas clases no hay botones: tocá cualquier parte de la pantalla para pausar.', { esperaToque: true, sinOscuro: true }),
   muestraMenuPausa: cartelito('muestraMenuPausa', ESCENAS.MUESTRA, 'menuPausa', 'En pausa',
     'Desde acá seguís, empezás de nuevo, volvés atrás o salteás la clase (sin sumar XP).'),
   // La tarjeta final se dibuja sobre cualquier pantalla (ver FinDelTutorial)

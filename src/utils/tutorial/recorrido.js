@@ -12,7 +12,7 @@ const RECORRIDO_MENU = ['menuPerfil', 'menuCanciones', 'menuAfinador', 'menuComu
 // Con guitarra se termina adentro de la primera clase, afinando
 const RECORRIDO_CLASE_UNO = ['claseUno', 'leccionConsigna', 'afinacionCuerdas', 'afinacionAguja'];
 // Sin guitarra se termina con una clase de muestra
-const RECORRIDO_MUESTRA = ['irMuestra', 'muestraEmpezar', 'muestraMastil', 'muestraPausa', 'muestraMenuPausa'];
+const RECORRIDO_MUESTRA = ['irMuestra', 'muestraEmpezar', 'muestraMastil', 'muestraVer', 'muestraPausa', 'muestraMenuPausa'];
 
 const TEXTOS_FIN = {
   [VARIANTES.CON_GUITARRA]: {

@@ -1,0 +1,83 @@
+# Pendientes
+
+Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá y se cuenta en `ACTUALIZACIONES.md`. Los pendientes del backend están en el `PENDIENTES.md` de BACKEND_MELODIKA.
+
+## Probar en el celular (lo prueba el usuario)
+- **Tutorial de bienvenida:**
+  - Con guitarra hasta afinar, y después entrar a "Las 6 cuerdas": el consejo de la pausa aparece una sola vez.
+  - Sin guitarra hasta la clase de muestra: no pide el micrófono hasta volver a Inicio y no suma XP. Las notas arrancan recién en "Mirá cómo avanza". La pausa de la muestra y el último cartelito ("Terminar").
+  - Que no parpadee al abrir el menú y que el recuadro vaya opción por opción.
+  - "Ver el tutorial" desde Soporte, estando en Inicio y en otra pantalla.
+  - "Atrás" y "Saltear tutorial" adentro del menú, de la clase y de la muestra.
+  - Modo zurdo en la muestra.
+  - Sin internet al llegar a Inicio, y con un link de invitación pendiente.
+- **Ranking:** sin rankings, el aviso "Todavía no estás en ningún ranking" se ve en el medio.
+- **Perfil:**
+  - Editar perfil sin internet: aparece "Reintentar" y, al volver internet, carga.
+  - Crear y editar perfil; cambiar solo el nombre y ver que la foto sigue.
+  - Menú → Configuración → Guardar vuelve a Inicio.
+  - Ya no aparece el aviso de "keys" repetidas al editar el perfil.
+- **Instalación limpia:** el permiso del micrófono aparece en Inicio (no en el inicio de sesión) y, si se omite, de nuevo al entrar a una práctica. Con un perfil nuevo, nunca dos ventanas juntas (sobre todo en iPhone).
+- **Link de invitación** con la app cerrada y abierta.
+- **Sin conexión:** modo avión en Inicio, rankings, solicitudes y perfil público. Backend apagado con pantallas que no estaban cargadas (el 17/12 solo se vieron pantallas ya cargadas: Inicio avisa, Ranking y Solicitudes no).
+- **"Atrás" de Android** desde Canciones y Afinador (las otras 12 pantallas del menú ya se probaron).
+- Terminar una lección que suba la racha (animación).
+
+## Con una guitarra
+- Práctica, ritmo, afinador y tocar una canción reconocen bien notas, acordes y golpes.
+- La 6ta cuerda va arriba en todos los mástiles (diestro y zurdo).
+- Consejos tras 3 errores (sin números de traste, y volver a pulsar mal cuenta como otro intento).
+- Clases de cambios de acordes ("cambios perfectos") y la cejilla ("¿Te salió?" / "No me sale").
+- Clases salteadas que quedan pendientes y el cartelito de Inicio ("¿Probamos … de nuevo?").
+- "Saltear" en la vista inmersiva: cartelito a los 20 s y menú bloqueado en los cambios.
+- Riff y ritmo cambiando de app en el medio; una canción esperando 6 minutos para que vuelva a medir el ruido.
+
+## Con dos celulares y dos cuentas de prueba
+- Chat de grupo: salir, mandar más de 50 mensajes y volver; bloquear y desbloquear; sacar a alguien con el chat abierto.
+- Denunciar y bloquear, y que llegue el mail.
+
+## En iPhone (con EAS)
+- Franja del teclado en el chat (con "Listo") y en las ventanas de grupo, ranking y denuncia.
+- Diagrama de un acorde en una canción.
+- Modo avión, teclado y pantallas en general.
+- Iniciar sesión con Google.
+
+## Errores encontrados sin arreglar
+- El cartel "Sin conexión" tapa el título de la pantalla.
+- En "¿Quién va a tocar hoy?" se ve un octágono gris adentro del círculo de "Nuevo perfil".
+- Al entrar con Google, dice "Ir a vfjyxlggrwqwavokuqfe.supabase.co" en vez de Melodika.
+- Al tocar "Ahora no" en nuestra ventana del micrófono, el aviso manda a los ajustes del celular, aunque Android todavía no preguntó nada.
+- Hay dos logros distintos con el mismo nombre: "Primeros acordes".
+- Chat de grupo en un celular apaisado: en la lista de miembros entran unas dos personas, porque los tres botones ocupan el panel.
+
+## Cuentas y correos
+- Eliminar desde la web una cuenta de Google y una cuenta sin confirmar.
+- Correos de contacto y denuncia: desde la PC de Fede los frena Avast. Probar desde otra PC o con el análisis de correo saliente de Avast apagado.
+- El correo de recuperar contraseña llega con el asunto en inglés, "Reset your password" (se cambia en Supabase → Authentication → Email Templates).
+- Supabase → Authentication → Email OTP Expiration: 70 minutos o menos.
+- Borrar lo que quedó de las pruebas del 17/12: dos cuentas sin confirmar (terminadas en `+b1217` y `+c1217`) y el "Grupo Prueba 1217", si el backend no borra los grupos sin miembros.
+
+## Pedidos del usuario para hacer después
+- En "¿Quién va a tocar hoy?" (`screens/perfil/SelectUserScreen.js`), si no se pudieron cargar los perfiles por un problema del servidor ("Tuvimos un problema de nuestro lado"), sacar el botón "Cerrar sesión" (pedido para cuando termine el tutorial).
+- Unir las ramas a `main`.
+
+## Código para ordenar
+- **Achicar `screens/aprender/LeccionScreen.js`** (476 líneas; la guía es ~300). Propuesta, sin cambiar lo que se ve: (1) el cierre de la lección (`handleTerminar`) a `hooks/leccion/useCierreLeccion.js`; (2) la vista inmersiva (intro, pausa, atrás de Android, cartelito de saltear) a `useVistaInmersiva`; (3) la ventana de la cejilla a `useVentanaCejilla`; (4) `armarPasos` e `INSTRUCCION_POR_DEFECTO` a `utils/leccion/`, con test.
+- `#2b2660` escrito a mano en 8 archivos (`DiagramaAcorde`, `DatePickerField`, `AvisoPendiente`, `RiffStep`, `CartelRiff`, `MenuPausa`, `ModalTerminando`, `PrimeraCuerdaModal`): pasar a `COLORES.tarjeta`.
+- Carpetas con más de 8 módulos, para revisar (CLAUDE.md §5): `hooks/microfono/` (11), `components/ui/` (13), `components/leccion/pasos/` (11), `components/form/campos/` (9).
+- Configuración: `userInterfaceStyle` sin `expo-system-ui`, y `eas.json` con `development` igual a `preview`.
+
+## Antes de lanzar
+- Texto de términos de uso y política de privacidad (hoy la casilla del registro no tiene texto).
+- `src/config/api.js`: `SERVER_URL` tiene que ser `https://api.melodika.app/api` (hoy cada rama apunta a la compu de alguien).
+- Quitar los respaldos para el servidor viejo, cuando se confirme la versión publicada.
+
+## Mejoras para más adelante
+- Paginar los listados (solo el chat lo tiene; necesita backend).
+
+## Cuando se publique el backend en Render
+- Los enlaces de los correos van a `https://api.melodika.app`, que todavía no existe (`docs/despliegue.md` del backend).
+- `SUPABASE_SERVICE_KEY` en Render (sin ella, toda foto nueva da "No pudimos guardar la foto…"), y probar desde ahí los correos de contacto y denuncia.
+
+## Decidido no hacer por ahora
+- La web no es prioridad (decisión de 2026-12). Quedan anotados por si se retoma: al crear un perfil aparece "Tocá cualquier cuerda" con el aviso de que no hay micrófono; en Canciones, el corazón es un botón dentro de otro botón (HTML no válido).

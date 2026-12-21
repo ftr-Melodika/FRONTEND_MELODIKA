@@ -1,6 +1,7 @@
 // Archivo: src/components/tutorial/CartelitoTutorial.js
-// El globito del tutorial: título, explicación, "Paso 2 de 6" y cómo seguir ("Siguiente", o la pista
-// de tocar lo iluminado). Siempre se puede "Saltear tutorial". Una flechita apunta a lo iluminado.
+// El globito del tutorial: título, explicación, "Paso 2 de 6" y "Siguiente" (salvo en los pasos que piden
+// tocar lo iluminado: ahí lo señala una manito, ver ManitoTutorial). Siempre se puede "Saltear tutorial".
+// Una flechita apunta a lo iluminado.
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Button } from '../ui/Button';
 import { COLORES } from '../../theme/colores';
@@ -11,6 +12,7 @@ const TAM_FLECHA = 14;
 
 // posicion: { left, top, lado, flecha } (ver utils/tutorial/posicionCartelito.js)
 export function CartelitoTutorial({ paso, numero, posicion, onSiguiente, onSaltear, onMedir }) {
+  const esUltimo = !!numero && numero.actual === numero.total; // El último cartelito dice "Terminar"
   return (
     <View
       style={[styles.tarjeta, { left: posicion.left, top: posicion.top }]}
@@ -27,9 +29,8 @@ export function CartelitoTutorial({ paso, numero, posicion, onSiguiente, onSalte
         <TouchableOpacity onPress={onSaltear} hitSlop={8} accessibilityRole="button" accessibilityLabel="Saltear tutorial">
           <Text style={styles.saltear}>Saltear tutorial</Text>
         </TouchableOpacity>
-        {paso.esperaToque
-          ? <Text style={styles.pista}>Tocá lo iluminado 👆</Text>
-          : <Button title="Siguiente" tamano="chico" iconoDerecha="adelante" onPress={onSiguiente} style={styles.boton} />}
+        {(!paso.esperaToque || paso.sinOscuro)
+          && <Button title={esUltimo ? 'Terminar' : 'Siguiente'} tamano="chico" iconoDerecha={esUltimo ? undefined : 'adelante'} onPress={onSiguiente} style={styles.boton} />}
       </View>
     </View>
   );
@@ -64,6 +65,5 @@ const styles = StyleSheet.create({
   texto: { color: 'rgba(255,255,255,0.9)', fontSize: 14, lineHeight: 20, marginTop: 6 },
   pie: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 12 },
   saltear: { color: 'rgba(255,255,255,0.7)', fontSize: 13, textDecorationLine: 'underline' },
-  pista: { color: COLORES.amarillo, fontSize: 13, fontWeight: 'bold' },
   boton: { width: 'auto', marginVertical: 0, paddingHorizontal: 14 },
 });

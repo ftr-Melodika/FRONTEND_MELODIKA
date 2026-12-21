@@ -25,6 +25,7 @@ import { FUENTE_TITULO } from '../../theme/fuentes';
 import { COLORES } from '../../theme/colores';
 
 const { titulo, instruccion, notas } = CLASE_MUESTRA;
+const PASOS_ANTES_DE_VER = ['muestraEmpezar', 'muestraMastil'];
 
 export function ClaseMuestraScreen({ navigation }) {
   const insets = useSafeAreaInsets();
@@ -47,7 +48,15 @@ export function ClaseMuestraScreen({ navigation }) {
     if (enfocada && !enMuestra) navigation.goBack();
   }, [enfocada, enMuestra, navigation]);
 
-  const { indice, sonando, reiniciar } = useDeteccionSimulada(notas.length, empezada && !pausado);
+  // "Siguiente" en el cartelito de la pausa también pausa: al llegar al paso del menú de pausa, se abre
+  const enMenuPausa = tutorial.paso?.id === 'muestraMenuPausa';
+  useEffect(() => {
+    if (enMenuPausa) setPausado(true);
+  }, [enMenuPausa]);
+
+  // Mientras se explica el mástil la clase espera quieta: arranca recién en el paso de mirarla ("Mirá cómo avanza")
+  const esperandoParaVer = PASOS_ANTES_DE_VER.includes(tutorial.paso?.id);
+  const { indice, sonando, reiniciar } = useDeteccionSimulada(notas.length, empezada && !pausado && !esperandoParaVer);
   const nota = notas[indice];
 
   const empezar = () => {

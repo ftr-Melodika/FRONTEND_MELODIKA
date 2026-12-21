@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useContext } from 'react';
+import { useCallback, useEffect, useRef, useState, useContext } from 'react';
 import { View, StyleSheet, Animated, Pressable, ScrollView, Modal, Linking } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { estadoDesdeMenu } from '../../utils/navegacion';
@@ -12,11 +12,13 @@ import { MenuItem } from './MenuItem';
 import { AccordotionItem } from './AccordotionItem';
 import { useTutorial } from '../../hooks/tutorial/useTutorial';
 import { CapaTutorial } from '../tutorial/CapaTutorial';
+import { desplazamientoParaVer } from '../../utils/tutorial/desplazarLista';
 import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
 import { ESCENAS } from '../../utils/tutorial/pasos';
 
 const DRAWER_WIDTH = 300;
 const URL_SITIO_WEB = 'https://melodika.app';
+const RELLENO_LISTA = 5; // Espacio arriba de la primera opción
 
 // El menú se dibuja dentro de un Modal: así queda por encima de cualquier pantalla
 // y tocar en cualquier lugar fuera del panel lo cierra.
@@ -31,43 +33,67 @@ export function SideMenu({ visible, onClose }) {
   const slideAnim = useRef(new Animated.Value(-anchoTotal)).current;
   const fondoAnim = useRef(new Animated.Value(0)).current;
   const [isRendering, setIsRendering] = useState(false);
-  const [entro, setEntro] = useState(false); // Terminó de deslizarse: ya se puede medir dónde quedó cada opción
 
-  const { paso, repasar, pedirSalir } = useTutorial();
+  const { paso, repasar, pedirSalir, avisarMovimiento, versionObjetivos } = useTutorial();
   const enTutorial = paso?.escena === ESCENAS.MENU;
   const scrollRef = useRef(null);
-  const posiciones = useRef({}); // id del objetivo → { y, alto } dentro de la lista
+  const posiciones = useRef({}); // id del objetivo → { x, y, ancho, alto } dentro de la lista
   const altoLista = useRef(0);
-  // Para medir la posición de cada opción que ilumina el tutorial
+  const origenLista = useRef(null); // Dónde empieza la lista dentro del cajón: { x, y }
+  const altoContenido = useRef(Infinity);
+  // Hasta dónde está (o va) desplazada la lista. Durante el tutorial la lista no se puede mover con el dedo:
+  // solo la mueve el tutorial, así que este número es exacto
+  const destinoLista = useRef(0);
+  // Para saber dónde está cada opción que ilumina el tutorial
   const objetivo = (id) => ({
     id,
     onLayout: (e) => {
-      const { y, height } = e.nativeEvent.layout;
-      posiciones.current[id] = { y, alto: height };
+      const { x, y, width, height } = e.nativeEvent.layout;
+      posiciones.current[id] = { x, y, ancho: width, alto: height };
     },
   });
 
-  // Si la opción que se explica no entra en pantalla, se desplaza la lista hasta ella
+  // Durante el tutorial, los acordeones van cerrados (así cada opción está siempre en el mismo lugar)
   useEffect(() => {
-    if (!enTutorial || !entro) return;
-    const pos = posiciones.current[paso.objetivo];
-    if (!pos || !altoLista.current) return;
-    const y = Math.max(0, pos.y + pos.alto / 2 - altoLista.current / 2);
-    scrollRef.current?.scrollTo({ y, animated: false });
-  }, [enTutorial, entro, paso]);
+    if (enTutorial) setSeccionAbierta(null);
+  }, [enTutorial]);
+
+  // Si la opción que se explica no se ve entera, la lista se mueve suave lo justo
+  useEffect(() => {
+    if (!enTutorial) return;
+    const opcion = posiciones.current[paso.objetivo];
+    if (!opcion || !altoLista.current) return;
+    const y = desplazamientoParaVer({
+      opcion, altoLista: altoLista.current, actual: destinoLista.current, altoContenido: altoContenido.current,
+    });
+    if (y === null) return;
+    destinoLista.current = y;
+    scrollRef.current?.scrollTo({ y, animated: true });
+  }, [enTutorial, paso, versionObjetivos]);
+
+  // Dónde queda la opción que ilumina el tutorial (respecto de la capa, que cubre el Modal), ya con el menú
+  // abierto y la lista donde va a quedar. Se calcula en vez de medirse: medir mientras el menú entra o la
+  // lista baja da valores que cambian y el hueco iría a los saltos. Así va directo, de opción en opción,
+  // al mismo tiempo que la lista se mueve
+  const ubicarObjetivo = useCallback((id) => {
+    const opcion = posiciones.current[id];
+    const origen = origenLista.current;
+    if (!opcion || !origen) return null;
+    return { x: origen.x + opcion.x, y: origen.y + RELLENO_LISTA + opcion.y - destinoLista.current, ancho: opcion.ancho, alto: opcion.alto };
+  }, []);
 
   useEffect(() => {
     if (visible) {
       setSeccionAbierta(seccionDe(pantallaActual)); // al abrir, el menú se reinicia
+      destinoLista.current = 0; // La lista se vuelve a armar desde arriba
       setIsRendering(true);
       Animated.parallel([
         Animated.timing(slideAnim, { toValue: 0, duration: 250, useNativeDriver: true }),
         Animated.timing(fondoAnim, { toValue: 1, duration: 250, useNativeDriver: true }),
       ]).start(({ finished }) => {
-        if (finished) setEntro(true);
+        if (finished) avisarMovimiento(); // El tutorial vuelve a medir, ya con el menú quieto
       });
     } else if (isRendering) {
-      setEntro(false);
       Animated.parallel([
         Animated.timing(slideAnim, { toValue: -anchoTotal, duration: 220, useNativeDriver: true }),
         Animated.timing(fondoAnim, { toValue: 0, duration: 220, useNativeDriver: true }),
@@ -157,7 +183,15 @@ export function SideMenu({ visible, onClose }) {
             showsVerticalScrollIndicator={false}
             style={styles.scroll}
             contentContainerStyle={{ paddingBottom: insets.bottom + 10 }}
-            onLayout={(e) => { altoLista.current = e.nativeEvent.layout.height; }}
+            scrollEnabled={!enTutorial}
+            onLayout={(e) => {
+              const { x, y, height } = e.nativeEvent.layout;
+              altoLista.current = height;
+              origenLista.current = { x, y };
+            }}
+            onScroll={(e) => { if (!enTutorial) destinoLista.current = e.nativeEvent.contentOffset.y; }}
+            onContentSizeChange={(_, alto) => { altoContenido.current = alto; }}
+            scrollEventThrottle={16}
           >
 
             <MenuItem
@@ -235,7 +269,7 @@ export function SideMenu({ visible, onClose }) {
           </ScrollView>
         </Animated.View>
 
-        <CapaTutorial escena={ESCENAS.MENU} lista={entro} />
+        <CapaTutorial escena={ESCENAS.MENU} ubicar={ubicarObjetivo} />
       </View>
     </Modal>
   );
@@ -249,5 +283,5 @@ const styles = StyleSheet.create({
     borderRightWidth: 1, borderRightColor: 'rgba(255, 255, 255, 0.08)',
     shadowColor: '#000', shadowOffset: { width: 4, height: 0 }, shadowOpacity: 0.4, shadowRadius: 12, elevation: 16,
   },
-  scroll: { flex: 1, paddingTop: 5 },
+  scroll: { flex: 1, paddingTop: RELLENO_LISTA },
 });

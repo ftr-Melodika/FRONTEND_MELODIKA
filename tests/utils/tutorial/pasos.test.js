@@ -14,9 +14,10 @@ test('pasos: los cartelitos dicen qué iluminan y tienen título y texto', () =>
   const cartelitos = Object.values(PASOS).filter((p) => p.tipo === TIPOS_PASO.CARTELITO);
   assert.ok(cartelitos.length > 0);
   for (const paso of cartelitos) {
-    assert.ok(paso.objetivo, `objetivo de ${paso.id}`);
+    if (!paso.sinOscuro) assert.ok(paso.objetivo, `objetivo de ${paso.id}`); // Sin oscuro no se ilumina nada
     assert.ok(paso.titulo && paso.texto, `textos de ${paso.id}`);
     assert.strictEqual(typeof paso.esperaToque, 'boolean');
+    assert.strictEqual(typeof paso.sinOscuro, 'boolean');
   }
 });
 
@@ -40,4 +41,11 @@ test('esEscenaDeClase: la teoría, la práctica y la muestra son de una clase; I
   assert.strictEqual(esEscenaDeClase(ESCENAS.INICIO), false);
   assert.strictEqual(esEscenaDeClase(ESCENAS.MENU), false);
   assert.strictEqual(esEscenaDeClase(undefined), false);
+});
+
+test('pasos: en la clase de muestra primero se mira la clase sin oscuro y después se explica la pausa', () => {
+  assert.strictEqual(PASOS.muestraVer.sinOscuro, true);
+  assert.strictEqual(PASOS.muestraVer.esperaToque, false); // Mientras se mira, tocar la pantalla no pausa
+  assert.strictEqual(PASOS.muestraPausa.sinOscuro, true);
+  assert.strictEqual(PASOS.muestraPausa.esperaToque, true); // Se puede pausar tocando, o con "Siguiente"
 });

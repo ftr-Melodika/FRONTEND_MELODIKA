@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { posicionCartelito, agrandarHueco, MARGEN_BORDE, SEPARACION } from '../../../src/utils/tutorial/posicionCartelito.js';
+import { posicionCartelito, posicionEnEsquina, agrandarHueco, MARGEN_BORDE, SEPARACION } from '../../../src/utils/tutorial/posicionCartelito.js';
 
 const pantalla = { ancho: 900, alto: 400 };
 const cartelito = { ancho: 290, alto: 130 };
@@ -55,4 +55,16 @@ test('agrandarHueco: suma el relleno sin salirse de la pantalla', () => {
   assert.deepStrictEqual(agrandarHueco({ x: 100, y: 50, ancho: 40, alto: 20 }, pantalla, 6), { x: 94, y: 44, ancho: 52, alto: 32 });
   assert.deepStrictEqual(agrandarHueco({ x: 2, y: 0, ancho: 40, alto: 20 }, pantalla, 6), { x: 0, y: 0, ancho: 48, alto: 26 });
   assert.deepStrictEqual(agrandarHueco({ x: 880, y: 390, ancho: 20, alto: 10 }, pantalla, 6), { x: 874, y: 384, ancho: 26, alto: 16 });
+});
+
+test('posicionEnEsquina: abajo a la derecha, dentro de la pantalla y sin flecha', () => {
+  const posicion = posicionEnEsquina({ pantalla, cartelito });
+  assert.deepStrictEqual(posicion, { left: 600, top: 260, lado: null, flecha: null });
+  assert.ok(dentroDeLaPantalla(posicion));
+});
+
+test('posicionEnEsquina: en una pantalla más chica que el cartelito no se sale por arriba ni por la izquierda', () => {
+  const posicion = posicionEnEsquina({ pantalla: { ancho: 200, alto: 100 }, cartelito });
+  assert.strictEqual(posicion.left, MARGEN_BORDE);
+  assert.strictEqual(posicion.top, MARGEN_BORDE);
 });
