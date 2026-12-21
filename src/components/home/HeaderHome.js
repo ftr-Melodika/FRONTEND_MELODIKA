@@ -1,13 +1,15 @@
 import { Icono, COLORES_ICONO } from '../icono/Icono';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MenuButton } from '../menu/MenuButton';
+import { BotonVolver } from '../menu/BotonVolver';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
 
+// `onVolverInicio`: si se pasa, suma "← Volver" a la derecha, que vuelve a Inicio (la lista de cursos la usa; Inicio no).
 // Con `curso` muestra su nombre y un botón para volver a la lista (onVolver); sin curso, `titulo` (por defecto "Tus cursos").
 // `conObjetivosTutorial`: si el tutorial puede iluminar sus partes. Inicio lo apaga mientras el tutorial corre en
 // Cursos (las dos pantallas quedan montadas y el tutorial no debe encontrar dos campanitas).
-export function HeaderHome({ perfil, cuenta, curso, titulo = 'Tus cursos', iconoTitulo = 'guitarra', solicitudesPendientes = 0, onVolver, onOpenMenu, onOpenNotificaciones, conObjetivosTutorial = true }) {
+export function HeaderHome({ perfil, cuenta, curso, titulo = 'Tus cursos', iconoTitulo = 'guitarra', solicitudesPendientes = 0, onVolver, onVolverInicio, onOpenMenu, onOpenNotificaciones, conObjetivosTutorial = true }) {
   const objetivo = (id) => (conObjetivosTutorial ? id : undefined);
   // Determinamos el nombre a mostrar directamente acá
   const nombreMostrar = perfil ? perfil.nombre : cuenta?.email?.split('@')[0];
@@ -70,6 +72,7 @@ export function HeaderHome({ perfil, cuenta, curso, titulo = 'Tus cursos', icono
           <Icono nombre="llama" tamano={17} acento={COLORES_ICONO.llama} />
           <Text style={styles.statText}>{racha} {racha === 1 ? 'día' : 'días'}</Text>
         </ObjetivoTutorial>
+        {onVolverInicio && <BotonVolver onPress={onVolverInicio} />}
       </View>
     </View>
   );

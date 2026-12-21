@@ -1,13 +1,14 @@
 // Archivo: src/screens/perfil/MiPerfilScreen.js
 // Mi perfil: a la izquierda la "credencial de músico" del perfil activo; a la derecha sus opciones en tarjetas,
-// agrupadas en "Tu perfil" y "Tu cuenta". "Cerrar sesión" va chico abajo, para no tocarlo sin querer.
-// Se abre desde el menú lateral (tocando la foto o "Mi perfil").
+// agrupadas en "Tu perfil" y "Tu cuenta". "Cerrar sesión" es un botón al pie, con confirmación.
+// Se abre desde el menú lateral (tocando la foto de la cabecera).
 import { useContext } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { Background } from '../../components/ui/Background';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { TarjetaMusico } from '../../components/perfil/TarjetaMusico';
 import { TarjetaOpcion } from '../../components/perfil/TarjetaOpcion';
+import { Button } from '../../components/ui/Button';
 import { COLORES_ICONO } from '../../components/icono/Icono';
 import { AuthContext } from '../../context/AuthContext';
 import { usePerfil } from '../../hooks/useConsultas';
@@ -54,11 +55,11 @@ export function MiPerfilScreen({ navigation }) {
                 onPress={() => navigation.navigate('EditUser', { perfilAEditar: perfil })}
               />
               <TarjetaOpcion
-                icono="ojo"
+                icono="amigos"
                 acento={COLORES_ICONO.celeste}
-                titulo="Cómo me ven"
-                detalle="Tu perfil como lo ven los demás"
-                onPress={() => navigation.navigate('PerfilPublico', { perfilId: perfil?.id })}
+                titulo="Mis amigos"
+                detalle="Tus amigos y solicitudes"
+                onPress={() => navigation.navigate('Solicitudes')}
               />
             </View>
 
@@ -80,9 +81,7 @@ export function MiPerfilScreen({ navigation }) {
               />
             </View>
 
-            <TouchableOpacity style={styles.cerrarSesion} onPress={pedirCerrarSesion} hitSlop={10} accessibilityRole="button">
-              <Text style={styles.cerrarSesionTexto}>Cerrar sesión</Text>
-            </TouchableOpacity>
+            <Button title="Cerrar sesión" icono="salir" variant="danger" onPress={pedirCerrarSesion} style={styles.cerrarSesion} />
           </ScrollView>
         </View>
       </View>
@@ -98,6 +97,5 @@ const styles = StyleSheet.create({
   opcionesContenido: { paddingBottom: 20 },
   grupo: { color: 'rgba(255,255,255,0.75)', fontSize: 13, fontWeight: 'bold', fontFamily: FUENTE_TITULO, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 6, marginBottom: 8 },
   fila: { flexDirection: 'row', gap: 12, marginBottom: 10 },
-  cerrarSesion: { alignSelf: 'center', marginTop: 10, paddingVertical: 6 },
-  cerrarSesionTexto: { color: 'rgba(255,255,255,0.7)', fontSize: 14, textDecorationLine: 'underline' },
+  cerrarSesion: { alignSelf: 'center', width: '60%', marginTop: 14 },
 });

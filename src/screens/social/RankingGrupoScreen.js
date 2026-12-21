@@ -121,7 +121,7 @@ export function RankingGrupoScreen({ route, navigation }) {
   return (
     <Background>
       <View style={[styles.container, margenes]}>
-        <ScreenHeader title={titulo ? `Ranking · ${titulo}` : 'Ranking del grupo'} right={enDosFilas ? volver : <View style={styles.acciones}>{acciones}{volver}</View>} />
+        <ScreenHeader title={titulo ? `Ranking · ${titulo}` : 'Ranking del grupo'} conVolver={false} right={enDosFilas ? volver : <View style={styles.acciones}>{acciones}{volver}</View>} />
         {enDosFilas && (esCreador || !!botonSalir) && <View style={styles.accionesAbajo}>{acciones}</View>}
 
         {!!errorSalida && <Text style={styles.errorSalida}>{errorSalida}</Text>}

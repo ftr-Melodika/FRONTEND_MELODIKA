@@ -87,7 +87,7 @@ export function CancionScreen({ route, navigation }) {
     return (
       <Background>
         <View style={[styles.container, margenes]}>
-          <ScreenHeader title="Canción" right={volver} />
+          <ScreenHeader title="Canción" right={volver} conVolver={false} />
           {consulta.isLoading
             ? <ActivityIndicator color="#fff" size="large" />
             : <EstadoError mensaje={consulta.error?.message || 'No encontramos esta canción.'} onReintentar={() => consulta.refetch()} reintentando={consulta.isFetching} />}
@@ -130,7 +130,7 @@ export function CancionScreen({ route, navigation }) {
     return (
       <Background>
         <View style={[styles.container, margenes, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-          <ScreenHeader title={titulo} />
+          <ScreenHeader title={titulo} conVolver={false} />
           {pasoActual === 'acordes' && (
             <PracticaConDeteccion
               key="acordes"
@@ -179,7 +179,7 @@ export function CancionScreen({ route, navigation }) {
   return (
     <Background>
       <View style={[styles.container, margenes]}>
-        <ScreenHeader title={cancion.titulo} right={volver} />
+        <ScreenHeader title={cancion.titulo} right={volver} conVolver={false} />
 
         {/* Sin scroll: dos columnas con lo justo. Si en una pantalla muy baja no entra, la columna se puede deslizar. */}
         <View style={styles.fila}>

@@ -10,6 +10,10 @@ export async function pedir(llamada) {
     const response = await llamada();
     return response.data?.data;
   } catch (error) {
+    // Solo en desarrollo (Metro): la causa real, porque al alumno se le muestra un texto genérico
+    if (__DEV__) {
+      console.warn('[pedir] falló', error?.config?.method, error?.config?.url, '→', error?.response?.status ?? error?.code ?? error?.message, error?.response?.data?.message ?? '');
+    }
     throw errorDeServidor(error);
   }
 }

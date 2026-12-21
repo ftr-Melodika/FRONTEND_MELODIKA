@@ -111,6 +111,9 @@ export function CursosScreen({ navigation, route }) {
     setCursoElegido(null);
   }, []);
 
+  // La flecha de la lista de cursos: vuelve a Inicio (si no hay pantalla anterior, lo abre)
+  const volverAInicio = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'));
+
   // Sin guitarra: la clase de muestra, donde siguen los cartelitos
   const verClaseMuestra = () => {
     tutorial.avanzar();
@@ -250,6 +253,7 @@ export function CursosScreen({ navigation, route }) {
           cuenta={cuenta}
           curso={cursoListo ? mapa.curso : null}
           onVolver={cursoElegido !== null ? volverACursos : undefined}
+          onVolverInicio={cursoElegido === null ? volverAInicio : undefined}
           onOpenMenu={() => {
             setIsMenuOpen(true);
             tutorial.tocar('botonMenu');

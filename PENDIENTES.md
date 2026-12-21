@@ -6,6 +6,14 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
 - **Lecciones tras el refactor de `LeccionScreen`:** terminar una lección, saltear, pausa, "No me sale" en la cejilla y error de guardado con "Reintentar" (todo igual que antes, con guitarra).
 - **"¿Quién va a tocar hoy?"** con el servidor caído (error 5xx): ya no aparece "Cerrar sesión", solo "Reintentar". Sin internet o con sesión vencida el botón sigue.
 - **Build de desarrollo** (`eas build --profile development`): ahora es un development client; y `expo-system-ui` instalado (probar el color de fondo en Android).
+- **Mensajes nuevos en grupos (con dos celulares):** con Inicio abierto en uno, que el otro mande un mensaje: en unos 15 s el grupo sube al primer lugar, con el puntito rosa y el texto en negrita. Al abrir el chat y volver, el puntito se apaga. Lo mismo en Comunidad → Grupos. Un mensaje propio no debería dejar puntito.
+- **Ajustes de Inicio, Mi perfil y menú (Fase 1):**
+  - Menú → cada pantalla tiene ← y vuelve a Inicio; Mi perfil → Editar perfil → ← vuelve a Mi perfil; en Cursos, ← vuelve a Inicio.
+  - Que no haya dos botones de volver en Canción, Agregar amigo, chat de grupo, invitación de amistad, perfil público y ranking del grupo.
+  - Inicio: el aviso de notificaciones aparece solo con solicitudes; la tarjeta "Seguir aprendiendo" llena la altura.
+  - Menú: tocar la foto ("Ver mi perfil") abre Mi perfil. En el tutorial, el paso "Tu perfil" ilumina bien la cabecera.
+  - Mi perfil: "Mis amigos" abre Solicitudes; "Cerrar sesión" (botón rojo) pide confirmación.
+  - "Tus grupos" en Inicio carga sin "Tuvimos un problema de nuestro lado" (reiniciar el backend, ver "Errores encontrados").
 - **Inicio nuevo y Mi perfil (rama `inicio-y-perfil`):**
   - Elegir perfil abre Inicio; [Seguir] abre el mapa del curso actual y "atrás" vuelve a Inicio; [Ver cursos] abre la lista.
   - Saltear una clase y volver a Inicio: aparece la franja amarilla; [Más tarde] y [Vamos].
@@ -53,6 +61,7 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
 - Iniciar sesión con Google.
 
 ## Errores encontrados sin arreglar
+- "Tus grupos" (Inicio) y "Cómo me ven" dieron error 5xx en el celular. El backend probó esas dos rutas contra la base real y andan; lo más probable es que el servidor se reiniciara solo (el `--watch` miraba `node_modules`, ya se cambió a `src/` y `.env`) o que hubiera un proceso viejo en el puerto 3000. Cortar `npm start` del backend y volver a arrancarlo; si sigue, pasarle al chat del backend el perfilId, la hora y la línea de error de su terminal.
 - El cartel "Sin conexión" tapa el título de la pantalla.
 - En "¿Quién va a tocar hoy?" se ve un octágono gris adentro del círculo de "Nuevo perfil".
 - Al entrar con Google, dice "Ir a vfjyxlggrwqwavokuqfe.supabase.co" en vez de Melodika.

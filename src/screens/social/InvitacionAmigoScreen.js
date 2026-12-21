@@ -80,6 +80,7 @@ export function InvitacionAmigoScreen({ route, navigation }) {
       <View style={[styles.container, margenes]}>
         <ScreenHeader
           title="Invitación de amistad"
+          conVolver={false}
           right={<Button title="Cerrar" icono="volver" variant="back" onPress={salir} />}
         />
 

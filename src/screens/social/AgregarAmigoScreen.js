@@ -81,6 +81,7 @@ export function AgregarAmigoScreen({ navigation }) {
       <View style={[styles.container, margenes]}>
         <ScreenHeader
           title="Agregar amigo"
+          conVolver={false}
           right={<Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />}
         />
 

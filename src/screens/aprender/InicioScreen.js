@@ -3,7 +3,7 @@
 // pendiente y los avances); a la derecha, lo social (notificaciones y los grupos con charla más reciente).
 // Es la primera pantalla al elegir perfil, y a la que lleva "atrás" desde las pantallas del menú.
 import { useState, useContext, useCallback, useEffect, useRef } from 'react';
-import { View, ScrollView, Text, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { useIsFocused, useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from '../../components/ui/Background';
@@ -22,7 +22,6 @@ import { useTutorial } from '../../hooks/tutorial/useTutorial';
 import { FASES } from '../../context/TutorialContext';
 import { ESCENAS, esEscenaDeClase } from '../../utils/tutorial/pasos';
 import { estadoDesdeMenu } from '../../utils/navegacion';
-import { FUENTE_TITULO } from '../../theme/fuentes';
 
 export function InicioScreen({ navigation }) {
   const { userData: cuenta, perfil, refrescarPerfil } = useContext(AuthContext);
@@ -99,7 +98,7 @@ export function InicioScreen({ navigation }) {
 
         <View style={styles.columnas}>
           {/* Izquierda: lo de aprender */}
-          <ScrollView style={styles.columnaAprender} contentContainerStyle={styles.columnaContenido} showsVerticalScrollIndicator={false}>
+          <ScrollView style={styles.columnaAprender} contentContainerStyle={styles.columnaAprenderContenido} showsVerticalScrollIndicator={false}>
             <TarjetaSeguirAprendiendo
               estado={inicio.curso}
               onSeguir={(curso) => abrir('Cursos', { cursoId: curso.id })}
@@ -111,7 +110,6 @@ export function InicioScreen({ navigation }) {
 
           {/* Derecha: lo social */}
           <ScrollView style={styles.columnaSocial} contentContainerStyle={styles.columnaContenido} showsVerticalScrollIndicator={false}>
-            <Text style={styles.titulo}>Notificaciones</Text>
             <AvisoNotificaciones estado={inicio.notificaciones} onAbrir={() => navigation.navigate('Solicitudes')} />
             <GruposRecientes
               estado={inicio.grupos}
@@ -133,5 +131,5 @@ const styles = StyleSheet.create({
   columnaAprender: { flex: 1.25 },
   columnaSocial: { flex: 1 },
   columnaContenido: { paddingBottom: 20 },
-  titulo: { color: '#fff', fontSize: 17, fontWeight: 'bold', fontFamily: FUENTE_TITULO, marginBottom: 8 },
+  columnaAprenderContenido: { flexGrow: 1, paddingBottom: 20 },
 });

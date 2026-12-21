@@ -80,6 +80,7 @@ export function GrupoChatScreen({ route, navigation }) {
           <ScreenHeader
             title={nombreGrupo || 'Grupo'}
             right={volver}
+            conVolver={false}
             imagen={grupo ? <AvatarUsuario nombre={grupo.nombre} foto={grupo.fotoUrl} tamano={40} /> : null}
           />
 

@@ -41,6 +41,7 @@ export function SideMenu({ visible, onClose }) {
   const altoLista = useRef(0);
   const origenLista = useRef(null); // Dónde empieza la lista dentro del cajón: { x, y }
   const altoContenido = useRef(Infinity);
+  const cabecera = useRef(null); // Dónde está la cabecera (foto y nombre) dentro del cajón: no se desplaza con la lista
   // Hasta dónde está (o va) desplazada la lista. Durante el tutorial la lista no se puede mover con el dedo:
   // solo la mueve el tutorial, así que este número es exacto
   const destinoLista = useRef(0);
@@ -76,6 +77,7 @@ export function SideMenu({ visible, onClose }) {
   // lista baja da valores que cambian y el hueco iría a los saltos. Así va directo, de opción en opción,
   // al mismo tiempo que la lista se mueve
   const ubicarObjetivo = useCallback((id) => {
+    if (id === 'menuPerfil') return cabecera.current;
     const opcion = posiciones.current[id];
     const origen = origenLista.current;
     if (!opcion || !origen) return null;
@@ -176,7 +178,16 @@ export function SideMenu({ visible, onClose }) {
             { width: anchoTotal, paddingLeft: insets.left, transform: [{ translateX: slideAnim }] },
           ]}
         >
-          <SideMenuHeader perfil={perfil} onPress={() => irA('MiPerfil')} />
+          {/* La cabecera está fuera de la lista: se ubica aparte para el tutorial */}
+          <ObjetivoTutorial
+            id="menuPerfil"
+            onLayout={(e) => {
+              const { x, y, width, height } = e.nativeEvent.layout;
+              cabecera.current = { x, y, ancho: width, alto: height };
+            }}
+          >
+            <SideMenuHeader perfil={perfil} onPress={() => irA('MiPerfil')} />
+          </ObjetivoTutorial>
 
           <ScrollView
             ref={scrollRef}
@@ -202,15 +213,6 @@ export function SideMenu({ visible, onClose }) {
               isActive={pantallaActual === 'Cursos' || pantallaActual === 'Leccion'}
               onPress={() => irA('Cursos')}
             />
-
-            <ObjetivoTutorial {...objetivo('menuPerfil')}>
-              <MenuItem
-                title="Mi perfil"
-                icon="usuario"
-                isActive={['MiPerfil', 'EditUser', 'AjustesCuenta'].includes(pantallaActual)}
-                onPress={() => irA('MiPerfil')}
-              />
-            </ObjetivoTutorial>
 
             <AccordotionItem title="Mis avances" icon="trofeo" {...acordeon('Avances')}>
               <MenuItem secundario title="Logros y recompensas" icon="trofeo" isActive={pantallaActual === 'Logros'} onPress={() => irA('Logros')} />
