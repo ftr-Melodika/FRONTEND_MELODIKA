@@ -3,6 +3,7 @@
 // Mientras el dato no llegó (o si falló), muestran solo su nombre y "Ver más": nunca un número inventado.
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Icono, COLORES_ICONO } from '../icono/Icono';
+import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
 
 const SIN_DATO = 'Ver más';
 
@@ -34,7 +35,7 @@ const textoRanking = (ranking) => {
 export function TarjetasAvances({ avances, onAbrir }) {
   const { logros, progreso, ranking } = avances;
   return (
-    <View style={styles.fila}>
+    <ObjetivoTutorial id="tarjetasAvances" style={styles.fila}>
       <TarjetaAvance
         icono="trofeo"
         acento={COLORES_ICONO.oro}
@@ -56,7 +57,7 @@ export function TarjetasAvances({ avances, onAbrir }) {
         dato={textoRanking(ranking)}
         onPress={() => onAbrir('Ranking')}
       />
-    </View>
+    </ObjetivoTutorial>
   );
 }
 

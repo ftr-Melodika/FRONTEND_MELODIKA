@@ -7,8 +7,8 @@ import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
 
 // `onVolverInicio`: si se pasa, suma "← Volver" a la derecha, que vuelve a Inicio (la lista de cursos la usa; Inicio no).
 // Con `curso` muestra su nombre y un botón para volver a la lista (onVolver); sin curso, `titulo` (por defecto "Tus cursos").
-// `conObjetivosTutorial`: si el tutorial puede iluminar sus partes. Inicio lo apaga mientras el tutorial corre en
-// Cursos (las dos pantallas quedan montadas y el tutorial no debe encontrar dos campanitas).
+// `conObjetivosTutorial`: si el tutorial puede iluminar sus partes (el menú, la campanita, XP y racha). Cursos lo
+// apaga: las dos pantallas quedan montadas y el tutorial no debe encontrar dos campanitas.
 export function HeaderHome({ perfil, cuenta, curso, titulo = 'Tus cursos', iconoTitulo = 'guitarra', solicitudesPendientes = 0, onVolver, onVolverInicio, onOpenMenu, onOpenNotificaciones, conObjetivosTutorial = true }) {
   const objetivo = (id) => (conObjetivosTutorial ? id : undefined);
   // Determinamos el nombre a mostrar directamente acá

@@ -4,25 +4,30 @@
 //
 // tipo: 'cartelito' (ilumina un objetivo y explica), 'cuerda' ("Tocá cualquier cuerda"), 'muestra' (la tarjeta
 //   que invita a la clase de muestra) o 'fin' (tarjeta final)
-// escena: dónde se dibuja el cartelito: 'inicio', 'menu', 'leccion' (la barra lateral, durante la teoría)
-//   o 'practica' (la práctica de la clase), 'muestra' (la clase de muestra, sin guitarra)
+// escena: dónde se dibuja el cartelito: 'inicio' (el resumen), 'cursos' (la lista y el mapa de cursos), 'menu',
+//   'leccion' (la barra lateral, durante la teoría) o 'practica' (la práctica de la clase), 'muestra' (la clase
+//   de muestra, sin guitarra)
 // objetivo: el id del <ObjetivoTutorial> que se ilumina
 // esperaToque: hay que tocar lo iluminado para seguir (el resto no responde; una manito lo señala); si no, hay
 //   un botón "Siguiente"
 // sinOscuro: no se oscurece ni ilumina nada: el cartelito va chico en una esquina y se ve la pantalla entera
 //   (ej. para mirar cómo avanza la clase de muestra). Siempre tiene "Siguiente"; con esperaToque, además
 //   la pantalla responde a los toques
+// omitirSiFalta: si lo que se ilumina no aparece (falló la carga, no hay curso), el paso se saltea en vez de
+//   mostrarse centrado
+// llevaA: las escenas a las que lleva tocar lo iluminado; si el paso se saltea, también se saltean los pasos
+//   siguientes que son de esas escenas (ver omitirPaso en recorrido.js)
 
 export const TIPOS_PASO = { CARTELITO: 'cartelito', CUERDA: 'cuerda', MUESTRA: 'muestra', FIN: 'fin' };
-export const ESCENAS = { INICIO: 'inicio', MENU: 'menu', LECCION: 'leccion', PRACTICA: 'practica', MUESTRA: 'muestra' };
+export const ESCENAS = { INICIO: 'inicio', CURSOS: 'cursos', MENU: 'menu', LECCION: 'leccion', PRACTICA: 'practica', MUESTRA: 'muestra' };
 
 // Los pasos que pasan adentro de una clase (si se sale de ella a mitad, el tutorial termina)
 export function esEscenaDeClase(escena) {
   return escena === ESCENAS.LECCION || escena === ESCENAS.PRACTICA || escena === ESCENAS.MUESTRA;
 }
 
-const cartelito = (id, escena, objetivo, titulo, texto, { esperaToque = false, sinOscuro = false } = {}) => ({
-  id, tipo: TIPOS_PASO.CARTELITO, escena, objetivo, titulo, texto, esperaToque, sinOscuro,
+const cartelito = (id, escena, objetivo, titulo, texto, { esperaToque = false, sinOscuro = false, omitirSiFalta = false, llevaA = [] } = {}) => ({
+  id, tipo: TIPOS_PASO.CARTELITO, escena, objetivo, titulo, texto, esperaToque, sinOscuro, omitirSiFalta, llevaA,
 });
 
 export const PASOS = {
@@ -33,26 +38,46 @@ export const PASOS = {
     'Los días seguidos que practicaste. Con tocar un ratito por día, no se corta.'),
   campana: cartelito('campana', ESCENAS.INICIO, 'campana', 'Notificaciones',
     'Acá te llegan las solicitudes de amistad.'),
-  curso: cartelito('curso', ESCENAS.INICIO, 'cursoActual', 'Tus cursos',
-    'Este es el curso en el que estás. Tocalo para ver sus clases.', { esperaToque: true }),
-  clase: cartelito('clase', ESCENAS.INICIO, 'claseActual', 'Las clases',
-    'Cada círculo es una clase. Se van abriendo a medida que avanzás.'),
+  seguirAprendiendo: cartelito('seguirAprendiendo', ESCENAS.INICIO, 'tarjetaSeguir', 'Seguir aprendiendo',
+    'Acá ves el curso en el que estás y cuánto llevás. «Seguir» te lleva a tu próxima clase y «Ver cursos», a todos los cursos.',
+    { omitirSiFalta: true }),
+  avances: cartelito('avances', ESCENAS.INICIO, 'tarjetasAvances', 'Tus avances',
+    'Tus logros, tu progreso y el ranking de un vistazo. Tocá cada tarjeta para ver más.'),
+  comunidad: cartelito('comunidad', ESCENAS.INICIO, 'columnaSocial', 'Comunidad y amigos',
+    'Acá aparecen tus grupos con el último mensaje (un puntito rosa avisa si hay uno nuevo) y tus solicitudes de amistad. Para sumar amigos o crear grupos, entrá a «Comunidad» en el menú.'),
   menu: cartelito('menu', ESCENAS.INICIO, 'botonMenu', 'El menú',
     'Desde acá llegás a todo lo demás. Tocalo para abrirlo.', { esperaToque: true }),
-  // Adentro del menú lateral
+  // Adentro del menú lateral, en el orden en que aparece
+  menuPerfil: cartelito('menuPerfil', ESCENAS.MENU, 'menuPerfil', 'Tu perfil',
+    'Tocá tu foto para ver tu perfil: ahí editás tus datos (también el modo zurdo), ajustás tu cuenta y cambiás de perfil.'),
+  menuInicio: cartelito('menuInicio', ESCENAS.MENU, 'menuInicio', 'Inicio',
+    'Tu resumen: el curso en el que estás, tus avances y tus grupos.'),
+  menuCursos: cartelito('menuCursos', ESCENAS.MENU, 'menuCursos', 'Cursos',
+    'Todos los cursos y el mapa de clases de cada uno.'),
+  menuAvances: cartelito('menuAvances', ESCENAS.MENU, 'menuAvances', 'Mis avances',
+    'Se abre para mostrarte tres cosas: tus logros y recompensas, tu progreso y el ranking.'),
   menuCanciones: cartelito('menuCanciones', ESCENAS.MENU, 'menuCanciones', 'Canciones',
     'Canciones para tocar con lo que vas aprendiendo.'),
   menuAfinador: cartelito('menuAfinador', ESCENAS.MENU, 'menuAfinador', 'Afinador',
     'Para afinar la guitarra cuando quieras, fuera de las clases.'),
-  menuPerfil: cartelito('menuPerfil', ESCENAS.MENU, 'menuPerfil', 'Tu perfil',
-    'Tu progreso, tus logros, el ranking y la configuración (ahí está el modo zurdo).'),
   menuComunidad: cartelito('menuComunidad', ESCENAS.MENU, 'menuComunidad', 'Comunidad',
     'Tus amigos, los grupos y un lugar para contarnos qué te parece la app.'),
   menuSoporte: cartelito('menuSoporte', ESCENAS.MENU, 'menuSoporte', 'Soporte',
     'Ayuda y preguntas frecuentes. Desde acá también podés volver a ver este tutorial.'),
-  // Con guitarra: la primera clase de verdad ("Afiná tu guitarra")
-  claseUno: cartelito('claseUno', ESCENAS.INICIO, 'claseActual', 'Tu primera clase',
-    'Empezá por acá: afinar la guitarra. Tocala para entrar.', { esperaToque: true }),
+  // Sin guitarra: de Inicio a la lista de cursos y a las clases del curso
+  verCursos: cartelito('verCursos', ESCENAS.INICIO, 'botonVerCursos', 'Los cursos',
+    'Tocá «Ver cursos» para ver todos los cursos que hay.',
+    { esperaToque: true, omitirSiFalta: true, llevaA: [ESCENAS.CURSOS] }),
+  curso: cartelito('curso', ESCENAS.CURSOS, 'cursoActual', 'Tus cursos',
+    'Este es el curso en el que estás. Tocalo para ver sus clases.', { esperaToque: true }),
+  clase: cartelito('clase', ESCENAS.CURSOS, 'claseActual', 'Las clases',
+    'Cada círculo es una clase. Se van abriendo a medida que avanzás.'),
+  // Con guitarra: la primera clase de verdad ("Afiná tu guitarra"), a la que se llega con «Seguir» de Inicio
+  seguirTocar: cartelito('seguirTocar', ESCENAS.INICIO, 'botonSeguir', 'Tu primera clase',
+    'Tocá «Seguir» para ir a las clases de tu curso.',
+    { esperaToque: true, omitirSiFalta: true, llevaA: [ESCENAS.CURSOS, ESCENAS.LECCION, ESCENAS.PRACTICA] }),
+  claseUno: cartelito('claseUno', ESCENAS.CURSOS, 'claseActual', 'Tu primera clase',
+    'Cada círculo es una clase. Empezá por acá: afinar la guitarra. Tocala para entrar.', { esperaToque: true }),
   leccionConsigna: cartelito('leccionConsigna', ESCENAS.LECCION, 'instruccionLeccion', 'Qué hacer',
     'En cada paso de la clase, acá dice qué tenés que hacer. Leé la explicación y tocá «Siguiente» para pasar a afinar.'),
   afinacionCuerdas: cartelito('afinacionCuerdas', ESCENAS.PRACTICA, 'cuerdasAfinacion', 'Las cuerdas',

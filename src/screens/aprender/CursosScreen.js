@@ -1,6 +1,6 @@
 // Archivo: src/screens/aprender/CursosScreen.js
 // Primero se ven los cursos; al elegir uno, sus ejercicios. Al volver de una lección se queda en el curso.
-// Por ahora el tutorial de bienvenida corre acá (Inicio lo trae a esta pantalla): se adapta a Inicio más adelante.
+// El tutorial de bienvenida pasa por acá un momento: la lista de cursos y el mapa de clases (arranca en Inicio).
 import { useState, useContext, useCallback, useEffect, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, BackHandler } from 'react-native';
 import { useIsFocused, useFocusEffect } from '@react-navigation/native';
@@ -15,12 +15,12 @@ import { HeaderHome } from '../../components/home/HeaderHome';
 import { CourseMap } from '../../components/home/CourseMap';
 import { CourseList } from '../../components/home/CourseList';
 import { TarjetasSkeleton } from '../../components/ui/estados/Skeleton';
-import { PrimeraCuerdaModal } from '../../components/microfono/PrimeraCuerdaModal';
-import { useMicrofonoEnInicio } from '../../hooks/microfono/useMicrofonoEnInicio';
 import { useTutorial } from '../../hooks/tutorial/useTutorial';
 import { FASES } from '../../context/TutorialContext';
+import { VARIANTES } from '../../utils/tutorial/recorrido';
+import { estadoDesdeMenu } from '../../utils/navegacion';
 import { CapaTutorial } from '../../components/tutorial/CapaTutorial';
-import { BienvenidaTutorial, InvitacionMuestra } from '../../components/tutorial/BienvenidaTutorial';
+import { InvitacionMuestra } from '../../components/tutorial/BienvenidaTutorial';
 import { ESCENAS, TIPOS_PASO, esEscenaDeClase } from '../../utils/tutorial/pasos';
 
 import { useMapa, useCantidadSolicitudes, useActualizarAlEnfocar, mensajeError, datosDesactualizados, TEXTO_DATOS_DESACTUALIZADOS } from '../../hooks/useConsultas';
@@ -45,8 +45,6 @@ export function CursosScreen({ navigation, route }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // Perfil recién creado: "¡Bienvenido a Melodika!" y el recorrido con cartelitos (ver TutorialContext)
   const tutorial = useTutorial();
-  const tutorialLibre = tutorial.fase === FASES.LIBRE;
-  const pasoCuerda = tutorial.paso?.tipo === TIPOS_PASO.CUERDA;
   // null = lista de cursos; un id = los ejercicios de ese curso
   const [cursoElegido, setCursoElegido] = useState(null);
 
@@ -71,11 +69,26 @@ export function CursosScreen({ navigation, route }) {
   useActualizarAlEnfocar(consultaMapa);
   useActualizarAlEnfocar(consultaSolicitudes);
 
-  // El permiso del micrófono: la primera vez que se llega (si hay tutorial, al terminarlo) y, en el paso
-  // "Tocá cualquier cuerda" (con guitarra), antes de mostrarlo
-  const cuerdaLista = useMicrofonoEnInicio({ activo: enfocada && !cargando && (tutorialLibre || pasoCuerda), bienvenida: pasoCuerda });
-  // La bienvenida espera a que estén los cursos: el recorrido los muestra
-  const mostrarBienvenida = tutorial.fase === FASES.OFRECIDO && enfocada && !cargando && !errorMapa;
+  // Sin guitarra el tutorial termina acá (después de la clase de muestra): al cerrarlo se vuelve a Inicio, que es
+  // donde se pide el permiso del micrófono
+  // (La tarjeta final se cierra sobre la clase de muestra: se vuelve a Inicio cuando Cursos queda a la vista.)
+  const ultimoPaso = useRef(null); // { variante, tipo } del último paso visto
+  const volverAInicioAlTerminar = useRef(false);
+  const { fase: faseTutorial, variante: varianteTutorial, paso: pasoTutorial } = tutorial;
+  useEffect(() => {
+    if (faseTutorial === FASES.RECORRIENDO) {
+      ultimoPaso.current = { variante: varianteTutorial, tipo: pasoTutorial?.tipo };
+      return;
+    }
+    const ultimo = ultimoPaso.current;
+    ultimoPaso.current = null;
+    if (ultimo?.variante === VARIANTES.SIN_GUITARRA && ultimo.tipo === TIPOS_PASO.FIN) volverAInicioAlTerminar.current = true;
+  }, [faseTutorial, varianteTutorial, pasoTutorial]);
+  useEffect(() => {
+    if (!volverAInicioAlTerminar.current || !enfocada || faseTutorial !== FASES.LIBRE) return;
+    volverAInicioAlTerminar.current = false;
+    navigation.reset(estadoDesdeMenu(navigation.getState().routes, 'Home'));
+  }, [enfocada, faseTutorial, navigation]);
 
   useEffect(() => {
     if (!perfilId) navigation.replace('SelectUser');
@@ -120,29 +133,12 @@ export function CursosScreen({ navigation, route }) {
     navigation.navigate('ClaseMuestra');
   };
 
-  // El recorrido arranca en la lista de cursos
-  const empezarTutorial = (conGuitarra) => {
-    setCursoElegido(null);
-    tutorial.empezar(conGuitarra);
-  };
-
   // El paso del curso se explica sobre la lista de cursos (al repasar el tutorial puede haber uno abierto)
   const pasoTutorialId = tutorial.paso?.id;
   useEffect(() => {
     if (tutorial.paso?.objetivo === 'cursoActual') setCursoElegido(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pasoTutorialId]);
-
-  // Terminados los cartelitos del menú (o salteado el tutorial desde ahí), el menú se cierra solo
-  const pasoEnMenu = tutorial.paso?.escena === ESCENAS.MENU;
-  const [menuDelTutorial, setMenuDelTutorial] = useState(false);
-  useEffect(() => {
-    if (pasoEnMenu) setMenuDelTutorial(true);
-    else if (menuDelTutorial) {
-      setMenuDelTutorial(false);
-      setIsMenuOpen(false);
-    }
-  }, [pasoEnMenu, menuDelTutorial]);
 
   // Si se vuelve a Cursos con el tutorial todavía en la clase (se salió de ella sin terminarlo), se da por terminado
   const escenaTutorial = useRef(null);
@@ -254,10 +250,8 @@ export function CursosScreen({ navigation, route }) {
           curso={cursoListo ? mapa.curso : null}
           onVolver={cursoElegido !== null ? volverACursos : undefined}
           onVolverInicio={cursoElegido === null ? volverAInicio : undefined}
-          onOpenMenu={() => {
-            setIsMenuOpen(true);
-            tutorial.tocar('botonMenu');
-          }}
+          conObjetivosTutorial={false}
+          onOpenMenu={() => setIsMenuOpen(true)}
           solicitudesPendientes={solicitudesPendientes}
           onOpenNotificaciones={() => navigation.navigate('Solicitudes')}
         />
@@ -269,19 +263,8 @@ export function CursosScreen({ navigation, route }) {
         visible={isMenuOpen}
         onClose={() => setIsMenuOpen(false)}
       />
-      {/* Solo con Cursos a la vista: usa el micrófono y puede haber una invitación encima */}
-      <PrimeraCuerdaModal visible={cuerdaLista} onCerrar={tutorial.avanzar} />
-
-      {/* Tutorial de bienvenida: la tarjeta inicial y los cartelitos de Inicio (la final va en App.js) */}
-      {enfocada && <CapaTutorial escena={ESCENAS.INICIO} />}
-      {mostrarBienvenida && (
-        <BienvenidaTutorial
-          nombre={perfil?.nombre}
-          onConGuitarra={() => empezarTutorial(true)}
-          onSinGuitarra={() => empezarTutorial(false)}
-          onSaltear={tutorial.terminar}
-        />
-      )}
+      {/* Tutorial de bienvenida: los cartelitos de esta pantalla (la lista de cursos y el mapa de clases) */}
+      {enfocada && <CapaTutorial escena={ESCENAS.CURSOS} />}
       {enfocada && tutorial.paso?.tipo === TIPOS_PASO.MUESTRA && (
         <InvitacionMuestra onVer={verClaseMuestra} onSaltear={tutorial.pedirSalir} />
       )}

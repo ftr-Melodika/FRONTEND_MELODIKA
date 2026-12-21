@@ -54,10 +54,12 @@ export function SideMenu({ visible, onClose }) {
     },
   });
 
-  // Durante el tutorial, los acordeones van cerrados (así cada opción está siempre en el mismo lugar)
+  // Durante el tutorial, los acordeones van cerrados (así cada opción está siempre en el mismo lugar), salvo
+  // "Mis avances" mientras se explica: se abre para mostrar lo que tiene adentro
+  const objetivoDelPaso = enTutorial ? paso.objetivo : null;
   useEffect(() => {
-    if (enTutorial) setSeccionAbierta(null);
-  }, [enTutorial]);
+    if (enTutorial) setSeccionAbierta(objetivoDelPaso === 'menuAvances' ? 'Avances' : null);
+  }, [enTutorial, objetivoDelPaso]);
 
   // Si la opción que se explica no se ve entera, la lista se mueve suave lo justo
   useEffect(() => {
@@ -134,11 +136,11 @@ export function SideMenu({ visible, onClose }) {
     Linking.openURL(URL_SITIO_WEB).catch(() => {});
   };
 
-  // Vuelve a mostrar el tutorial de bienvenida, que por ahora arranca en Cursos (se adapta a Inicio más adelante)
+  // Vuelve a mostrar el tutorial de bienvenida, que arranca en Inicio
   const verTutorial = () => {
     onClose();
     repasar();
-    if (pantallaActual !== 'Cursos') navigation.reset(estadoDesdeMenu(navigation.getState().routes, 'Cursos'));
+    if (pantallaActual !== 'Home') navigation.reset(estadoDesdeMenu(navigation.getState().routes, 'Home'));
   };
 
   // "Atrás" de Android: durante el tutorial pregunta si salir de él
@@ -205,20 +207,26 @@ export function SideMenu({ visible, onClose }) {
             scrollEventThrottle={16}
           >
 
-            <MenuItem title="Inicio" icon="casa" isActive={pantallaActual === 'Home'} onPress={() => irA('Home')} />
+            <ObjetivoTutorial {...objetivo('menuInicio')}>
+              <MenuItem title="Inicio" icon="casa" isActive={pantallaActual === 'Home'} onPress={() => irA('Home')} />
+            </ObjetivoTutorial>
 
-            <MenuItem
-              title="Cursos"
-              icon="guitarra"
-              isActive={pantallaActual === 'Cursos' || pantallaActual === 'Leccion'}
-              onPress={() => irA('Cursos')}
-            />
+            <ObjetivoTutorial {...objetivo('menuCursos')}>
+              <MenuItem
+                title="Cursos"
+                icon="guitarra"
+                isActive={pantallaActual === 'Cursos' || pantallaActual === 'Leccion'}
+                onPress={() => irA('Cursos')}
+              />
+            </ObjetivoTutorial>
 
-            <AccordotionItem title="Mis avances" icon="trofeo" {...acordeon('Avances')}>
-              <MenuItem secundario title="Logros y recompensas" icon="trofeo" isActive={pantallaActual === 'Logros'} onPress={() => irA('Logros')} />
-              <MenuItem secundario title="Progreso" icon="barras" isActive={pantallaActual === 'Progreso'} onPress={() => irA('Progreso')} />
-              <MenuItem secundario title="Ranking" icon="medalla1" isActive={pantallaActual === 'Ranking'} onPress={() => irA('Ranking')} />
-            </AccordotionItem>
+            <ObjetivoTutorial {...objetivo('menuAvances')}>
+              <AccordotionItem title="Mis avances" icon="trofeo" {...acordeon('Avances')}>
+                <MenuItem secundario title="Logros y recompensas" icon="trofeo" isActive={pantallaActual === 'Logros'} onPress={() => irA('Logros')} />
+                <MenuItem secundario title="Progreso" icon="barras" isActive={pantallaActual === 'Progreso'} onPress={() => irA('Progreso')} />
+                <MenuItem secundario title="Ranking" icon="medalla1" isActive={pantallaActual === 'Ranking'} onPress={() => irA('Ranking')} />
+              </AccordotionItem>
+            </ObjetivoTutorial>
 
             <ObjetivoTutorial {...objetivo('menuCanciones')}>
               <MenuItem

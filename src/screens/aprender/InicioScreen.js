@@ -2,8 +2,9 @@
 // El Inicio: un resumen en dos columnas. A la izquierda, lo de aprender (el curso en el que estás, la clase
 // pendiente y los avances); a la derecha, lo social (notificaciones y los grupos con charla más reciente).
 // Es la primera pantalla al elegir perfil, y a la que lleva "atrás" desde las pantallas del menú.
+// Acá arranca el tutorial de bienvenida (los cartelitos de Inicio y del menú; sigue en Cursos y en la clase).
 import { useState, useContext, useCallback, useEffect, useRef } from 'react';
-import { View, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet, BackHandler } from 'react-native';
 import { useIsFocused, useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from '../../components/ui/Background';
@@ -14,13 +15,17 @@ import { AvisoPendiente } from '../../components/home/AvisoPendiente';
 import { TarjetasAvances } from '../../components/home/TarjetasAvances';
 import { AvisoNotificaciones } from '../../components/home/AvisoNotificaciones';
 import { GruposRecientes } from '../../components/home/GruposRecientes';
+import { PrimeraCuerdaModal } from '../../components/microfono/PrimeraCuerdaModal';
+import { CapaTutorial } from '../../components/tutorial/CapaTutorial';
+import { ObjetivoTutorial } from '../../components/tutorial/ObjetivoTutorial';
+import { BienvenidaTutorial, InvitacionMuestra } from '../../components/tutorial/BienvenidaTutorial';
 import { AuthContext } from '../../context/AuthContext';
 import { useInicio } from '../../hooks/useInicio';
 import { useAvisoPendiente } from '../../hooks/useAvisoPendiente';
 import { useMicrofonoEnInicio } from '../../hooks/microfono/useMicrofonoEnInicio';
 import { useTutorial } from '../../hooks/tutorial/useTutorial';
 import { FASES } from '../../context/TutorialContext';
-import { ESCENAS, esEscenaDeClase } from '../../utils/tutorial/pasos';
+import { ESCENAS, TIPOS_PASO, esEscenaDeClase } from '../../utils/tutorial/pasos';
 import { estadoDesdeMenu } from '../../utils/navegacion';
 
 export function InicioScreen({ navigation }) {
@@ -35,8 +40,16 @@ export function InicioScreen({ navigation }) {
   const tutorial = useTutorial();
   const tutorialLibre = tutorial.fase === FASES.LIBRE;
 
-  // El permiso del micrófono se pide la primera vez que se llega acá (con un perfil nuevo, al terminar el tutorial)
-  useMicrofonoEnInicio({ activo: enfocada && tutorialLibre && !inicio.curso.cargando, bienvenida: false });
+  const pasoCuerda = tutorial.paso?.tipo === TIPOS_PASO.CUERDA;
+
+  // El permiso del micrófono: la primera vez que se llega acá (con un perfil nuevo, al terminar el tutorial) y,
+  // en el paso "Tocá cualquier cuerda" (con guitarra), antes de mostrarlo
+  const cuerdaLista = useMicrofonoEnInicio({
+    activo: enfocada && !inicio.curso.cargando && (tutorialLibre || pasoCuerda),
+    bienvenida: pasoCuerda,
+  });
+  // La bienvenida espera a que cargue el curso (si falla, el recorrido saltea lo que depende de él)
+  const mostrarBienvenida = tutorial.fase === FASES.OFRECIDO && enfocada && !inicio.curso.cargando;
 
   useEffect(() => {
     if (!perfilId) navigation.replace('SelectUser');
@@ -50,13 +63,36 @@ export function InicioScreen({ navigation }) {
     }, [])
   );
 
-  // Por ahora el tutorial de bienvenida corre sobre la lista de cursos: si toca mostrarlo, se va a Cursos.
-  // (Se adapta a Inicio más adelante.)
-  const tutorialEnCursos = tutorial.fase === FASES.OFRECIDO
-    || (tutorial.fase === FASES.RECORRIENDO && tutorial.paso?.escena === ESCENAS.INICIO);
+  // Terminados los cartelitos del menú (o salteado el tutorial desde ahí), el menú se cierra solo
+  const pasoEnMenu = tutorial.paso?.escena === ESCENAS.MENU;
+  const [menuDelTutorial, setMenuDelTutorial] = useState(false);
   useEffect(() => {
-    if (enfocada && tutorialEnCursos) navigation.navigate('Cursos');
-  }, [enfocada, tutorialEnCursos, navigation]);
+    if (pasoEnMenu) setMenuDelTutorial(true);
+    else if (menuDelTutorial) {
+      setMenuDelTutorial(false);
+      setIsMenuOpen(false);
+    }
+  }, [pasoEnMenu, menuDelTutorial]);
+
+  // En Android, el botón "atrás" a mitad del tutorial pregunta si salir de él (solo con Inicio a la vista)
+  const enRecorrido = tutorial.fase === FASES.RECORRIENDO;
+  const { pedirSalir } = tutorial;
+  useFocusEffect(
+    useCallback(() => {
+      if (!enRecorrido) return undefined;
+      const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
+        pedirSalir();
+        return true;
+      });
+      return () => suscripcion.remove();
+    }, [enRecorrido, pedirSalir])
+  );
+
+  // Sin guitarra: la clase de muestra, donde siguen los cartelitos
+  const verClaseMuestra = () => {
+    tutorial.avanzar();
+    navigation.navigate('ClaseMuestra');
+  };
 
   // Si se vuelve acá con el tutorial todavía en la clase (se salió de ella sin terminarlo), se da por terminado
   const escenaTutorial = useRef(null);
@@ -90,8 +126,10 @@ export function InicioScreen({ navigation }) {
           cuenta={cuenta}
           titulo="Inicio"
           iconoTitulo="casa"
-          conObjetivosTutorial={false}
-          onOpenMenu={() => setIsMenuOpen(true)}
+          onOpenMenu={() => {
+            setIsMenuOpen(true);
+            tutorial.tocar('botonMenu');
+          }}
           solicitudesPendientes={inicio.notificaciones.cantidad}
           onOpenNotificaciones={() => navigation.navigate('Solicitudes')}
         />
@@ -101,26 +139,50 @@ export function InicioScreen({ navigation }) {
           <ScrollView style={styles.columnaAprender} contentContainerStyle={styles.columnaAprenderContenido} showsVerticalScrollIndicator={false}>
             <TarjetaSeguirAprendiendo
               estado={inicio.curso}
-              onSeguir={(curso) => abrir('Cursos', { cursoId: curso.id })}
-              onVerCursos={() => abrir('Cursos')}
+              onSeguir={(curso) => {
+                abrir('Cursos', { cursoId: curso.id });
+                tutorial.tocar('botonSeguir');
+              }}
+              onVerCursos={() => {
+                abrir('Cursos');
+                tutorial.tocar('botonVerCursos');
+              }}
               pendiente={pendiente}
             />
             <TarjetasAvances avances={inicio.avances} onAbrir={(pantalla) => abrir(pantalla)} />
           </ScrollView>
 
           {/* Derecha: lo social */}
-          <ScrollView style={styles.columnaSocial} contentContainerStyle={styles.columnaContenido} showsVerticalScrollIndicator={false}>
-            <AvisoNotificaciones estado={inicio.notificaciones} onAbrir={() => navigation.navigate('Solicitudes')} />
-            <GruposRecientes
-              estado={inicio.grupos}
-              onAbrirGrupo={(grupo) => navigation.navigate('GrupoChat', { grupoId: grupo.id, nombre: grupo.nombre })}
-              onVerTodos={() => abrir('Grupos')}
-            />
-          </ScrollView>
+          <ObjetivoTutorial id="columnaSocial" style={styles.columnaSocial}>
+            <ScrollView contentContainerStyle={styles.columnaContenido} showsVerticalScrollIndicator={false}>
+              <AvisoNotificaciones estado={inicio.notificaciones} onAbrir={() => navigation.navigate('Solicitudes')} />
+              <GruposRecientes
+                estado={inicio.grupos}
+                onAbrirGrupo={(grupo) => navigation.navigate('GrupoChat', { grupoId: grupo.id, nombre: grupo.nombre })}
+                onVerTodos={() => abrir('Grupos')}
+              />
+            </ScrollView>
+          </ObjetivoTutorial>
         </View>
       </View>
 
       <SideMenu visible={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
+      {/* Solo con Inicio a la vista: usa el micrófono y puede haber una invitación encima */}
+      <PrimeraCuerdaModal visible={cuerdaLista} onCerrar={tutorial.avanzar} />
+
+      {/* Tutorial de bienvenida: la tarjeta inicial y los cartelitos de Inicio (la final va en App.js) */}
+      {enfocada && <CapaTutorial escena={ESCENAS.INICIO} />}
+      {mostrarBienvenida && (
+        <BienvenidaTutorial
+          nombre={perfil?.nombre}
+          onConGuitarra={() => tutorial.empezar(true)}
+          onSinGuitarra={() => tutorial.empezar(false)}
+          onSaltear={tutorial.terminar}
+        />
+      )}
+      {enfocada && tutorial.paso?.tipo === TIPOS_PASO.MUESTRA && (
+        <InvitacionMuestra onVer={verClaseMuestra} onSaltear={tutorial.pedirSalir} />
+      )}
     </Background>
   );
 }

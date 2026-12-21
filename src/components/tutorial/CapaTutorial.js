@@ -8,7 +8,7 @@
 // Al pasar de un paso a otro la pantalla nunca se aclara: el hueco se desliza de un objetivo al siguiente
 // (después de un paso sin oscuro, aparece de una).
 // Si lo que se quiere iluminar no aparece (falló la carga, no hay clase actual), todo queda oscuro y el
-// cartelito va al centro. En los pasos `sinOscuro` no se tapa nada y el cartelito va a una esquina.
+// cartelito va al centro; los pasos con `omitirSiFalta` se saltean. En los pasos `sinOscuro` no se tapa nada y el cartelito va a una esquina.
 // `ubicar(objetivoId)` (opcional) da dónde queda el objetivo respecto de la capa, sin medir: el menú lateral lo
 // calcula para que el hueco vaya directo a su lugar mientras el menú entra o la lista se desplaza.
 //
@@ -51,7 +51,7 @@ function useHuecoAnimado() {
 }
 
 export function CapaTutorial({ escena, ubicar }) {
-  const { paso, numero, versionObjetivos, buscarObjetivo, avanzar, terminar } = useTutorial();
+  const { paso, numero, versionObjetivos, buscarObjetivo, avanzar, omitir, terminar } = useTutorial();
   const activo = paso?.tipo === TIPOS_PASO.CARTELITO && paso.escena === escena;
   const sinOscuro = activo && paso.sinOscuro;
 
@@ -71,6 +71,9 @@ export function CapaTutorial({ escena, ubicar }) {
   };
   const { valores, mover } = useHuecoAnimado();
   const pasoId = activo ? paso.id : null;
+  // Si el objetivo de este paso ya se midió (para el plazo, que se mira un rato después)
+  const medidaRef = useRef({ hecha: false });
+  medidaRef.current = { hecha: medida.pasoId === pasoId && !!medida.hueco && medida.hueco !== MIDIENDO };
   const medirObjetivo = activo && !sinOscuro;
 
   // Con `ubicar` el hueco se sabe en el mismo momento en que cambia el paso, sin esperar a medir: así el
@@ -95,9 +98,11 @@ export function CapaTutorial({ escena, ubicar }) {
   useEffect(() => {
     if (!pasoId || !medirObjetivo) return undefined;
     const plazo = setTimeout(() => {
-      setMedida((m) => (m.pasoId === pasoId ? m : { pasoId, hueco: null }));
+      if (paso.omitirSiFalta && !medidaRef.current.hecha) omitir();
+      else setMedida((m) => (m.pasoId === pasoId ? m : { pasoId, hueco: null }));
     }, PLAZO_OBJETIVO_MS);
     return () => clearTimeout(plazo);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pasoId, medirObjetivo]);
 
   useEffect(() => {

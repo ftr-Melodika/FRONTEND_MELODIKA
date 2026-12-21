@@ -6,13 +6,14 @@ import { PASOS, TIPOS_PASO } from './pasos.js';
 // conGuitarra: empieza tocando una cuerda. sinGuitarra: sin micrófono. repaso: visto de nuevo desde el menú.
 export const VARIANTES = { CON_GUITARRA: 'conGuitarra', SIN_GUITARRA: 'sinGuitarra', REPASO: 'repaso' };
 
-const RECORRIDO_INICIO = ['xp', 'racha', 'campana', 'curso', 'clase', 'menu'];
+// Lo de Inicio, hasta abrir el menú
+const RECORRIDO_INICIO = ['xp', 'racha', 'campana', 'seguirAprendiendo', 'avances', 'comunidad', 'menu'];
 // En el orden en que aparecen en el menú
-const RECORRIDO_MENU = ['menuPerfil', 'menuCanciones', 'menuAfinador', 'menuComunidad', 'menuSoporte'];
-// Con guitarra se termina adentro de la primera clase, afinando
-const RECORRIDO_CLASE_UNO = ['claseUno', 'leccionConsigna', 'afinacionCuerdas', 'afinacionAguja'];
-// Sin guitarra se termina con una clase de muestra
-const RECORRIDO_MUESTRA = ['irMuestra', 'muestraEmpezar', 'muestraMastil', 'muestraVer', 'muestraPausa', 'muestraMenuPausa'];
+const RECORRIDO_MENU = ['menuPerfil', 'menuInicio', 'menuCursos', 'menuAvances', 'menuCanciones', 'menuAfinador', 'menuComunidad', 'menuSoporte'];
+// Con guitarra se llega con «Seguir» a la primera clase y se termina adentro de ella, afinando
+const RECORRIDO_CLASE_UNO = ['seguirTocar', 'claseUno', 'leccionConsigna', 'afinacionCuerdas', 'afinacionAguja'];
+// Sin guitarra se pasa por la lista de cursos y se termina con una clase de muestra
+const RECORRIDO_MUESTRA = ['verCursos', 'curso', 'clase', 'irMuestra', 'muestraEmpezar', 'muestraMastil', 'muestraVer', 'muestraPausa', 'muestraMenuPausa'];
 
 const TEXTOS_FIN = {
   [VARIANTES.CON_GUITARRA]: {
@@ -51,6 +52,17 @@ export function avanzarRecorrido(recorrido) {
   if (!recorrido) return null;
   const indice = recorrido.indice + 1;
   return indice < pasosDe(recorrido.variante).length ? { ...recorrido, indice } : null;
+}
+
+// Como avanzarRecorrido, pero porque lo que el paso iluminaba no apareció: además del paso actual se saltean los
+// siguientes que son de las escenas a las que ese paso llevaba (`llevaA`), porque ya no se puede llegar a ellas
+export function omitirPaso(recorrido) {
+  if (!recorrido) return null;
+  const pasos = pasosDe(recorrido.variante);
+  const llevaA = pasos[recorrido.indice]?.llevaA ?? [];
+  let indice = recorrido.indice + 1;
+  while (indice < pasos.length && llevaA.includes(pasos[indice].escena)) indice += 1;
+  return indice < pasos.length ? { ...recorrido, indice } : null;
 }
 
 // Si tocar ese objetivo hace avanzar el paso actual (solo en los pasos que esperan un toque)

@@ -10,7 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from './AuthContext';
 import { useAvisos } from '../hooks/useAvisos';
 import { marcarConsejoPausa } from '../hooks/tutorial/useConsejoPausa';
-import { VARIANTES, avanzarRecorrido, iniciarRecorrido, numeroDePaso, pasoActual, tocaAvanzar } from '../utils/tutorial/recorrido';
+import { VARIANTES, avanzarRecorrido, iniciarRecorrido, numeroDePaso, omitirPaso, pasoActual, tocaAvanzar } from '../utils/tutorial/recorrido';
 
 export const TutorialContext = createContext(null);
 
@@ -24,8 +24,8 @@ const SIN_TUTORIAL = { perfilId: null, fase: FASES.LIBRE, recorrido: null };
 
 // Cómo queda el estado después del paso actual: el siguiente, o el tutorial terminado.
 // `terminado` hace que se borre la marca del celular (ver el efecto del proveedor).
-function siguienteEstado(e) {
-  const siguiente = avanzarRecorrido(e.recorrido);
+function siguienteEstado(e, pasar = avanzarRecorrido) {
+  const siguiente = pasar(e.recorrido);
   return siguiente ? { ...e, recorrido: siguiente } : { ...e, fase: FASES.LIBRE, recorrido: null, terminado: true };
 }
 
@@ -103,6 +103,11 @@ export function TutorialProvider({ children }) {
     setEstado(siguienteEstado);
   }, []);
 
+  // Lo que el paso iluminaba no apareció (falló la carga, no hay curso): se saltea el paso y lo que dependía de él
+  const omitir = useCallback(() => {
+    setEstado((e) => siguienteEstado(e, omitirPaso));
+  }, []);
+
   // Lo llaman los botones que el tutorial pide tocar (el curso, el menú…): si es el del paso, avanza
   const tocar = useCallback((objetivoId) => {
     setEstado((e) => (tocaAvanzar(pasoActual(e.recorrido), objetivoId) ? siguienteEstado(e) : e));
@@ -141,13 +146,14 @@ export function TutorialProvider({ children }) {
     empezar,
     repasar,
     avanzar,
+    omitir,
     tocar,
     terminar,
     pedirSalir,
     registrarObjetivo,
     avisarMovimiento,
     buscarObjetivo,
-  }), [vigente.fase, vigente.recorrido, paso, versionObjetivos, ofrecerTutorial, empezar, repasar, avanzar, tocar, terminar, pedirSalir, registrarObjetivo, avisarMovimiento, buscarObjetivo]);
+  }), [vigente.fase, vigente.recorrido, paso, versionObjetivos, ofrecerTutorial, empezar, repasar, avanzar, omitir, tocar, terminar, pedirSalir, registrarObjetivo, avisarMovimiento, buscarObjetivo]);
 
   return <TutorialContext.Provider value={valor}>{children}</TutorialContext.Provider>;
 }

@@ -21,9 +21,28 @@ test('pasos: los cartelitos dicen qué iluminan y tienen título y texto', () =>
   }
 });
 
-test('pasos: tocar el curso es lo que lleva a ver sus clases', () => {
+test('pasos: tocar el curso es lo que lleva a ver sus clases, y pasa en Cursos', () => {
   assert.strictEqual(PASOS.curso.esperaToque, true);
   assert.strictEqual(PASOS.curso.objetivo, 'cursoActual');
+  assert.strictEqual(PASOS.curso.escena, ESCENAS.CURSOS);
+  assert.strictEqual(PASOS.clase.escena, ESCENAS.CURSOS);
+});
+
+test('pasos: «Seguir» y «Ver cursos» de Inicio se tocan para pasar a Cursos, y si no aparecen se saltean', () => {
+  for (const [id, objetivo] of [['seguirTocar', 'botonSeguir'], ['verCursos', 'botonVerCursos']]) {
+    assert.strictEqual(PASOS[id].escena, ESCENAS.INICIO, id);
+    assert.strictEqual(PASOS[id].objetivo, objetivo, id);
+    assert.strictEqual(PASOS[id].esperaToque, true, id);
+    assert.strictEqual(PASOS[id].omitirSiFalta, true, id);
+    assert.ok(PASOS[id].llevaA.includes(ESCENAS.CURSOS), id);
+  }
+  assert.strictEqual(PASOS.claseUno.escena, ESCENAS.CURSOS); // Con guitarra se llega al mapa con «Seguir»
+});
+
+test('pasos: los pasos que explican lo de Inicio se saltean si falta el curso, y no esperan toque', () => {
+  assert.strictEqual(PASOS.seguirAprendiendo.omitirSiFalta, true);
+  assert.strictEqual(PASOS.seguirAprendiendo.esperaToque, false);
+  for (const id of ['xp', 'racha', 'campana', 'avances', 'comunidad', 'menu']) assert.strictEqual(PASOS[id].escena, ESCENAS.INICIO, id);
 });
 
 test('pasos: tocar el botón del menú lo abre y sigue con los cartelitos de adentro del menú', () => {
@@ -39,6 +58,7 @@ test('esEscenaDeClase: la teoría, la práctica y la muestra son de una clase; I
   assert.strictEqual(esEscenaDeClase(ESCENAS.PRACTICA), true);
   assert.strictEqual(esEscenaDeClase(ESCENAS.MUESTRA), true);
   assert.strictEqual(esEscenaDeClase(ESCENAS.INICIO), false);
+  assert.strictEqual(esEscenaDeClase(ESCENAS.CURSOS), false);
   assert.strictEqual(esEscenaDeClase(ESCENAS.MENU), false);
   assert.strictEqual(esEscenaDeClase(undefined), false);
 });

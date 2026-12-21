@@ -2,6 +2,9 @@
 
 Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá y se cuenta en `ACTUALIZACIONES.md`. Los pendientes del backend están en el `PENDIENTES.md` de BACKEND_MELODIKA.
 
+## Para mañana (arrancar por acá)
+- **Tutorial de bienvenida en iOS:** hay un problema con cómo anda el tutorial en iPhone (el usuario lo vio al probar). Testearlo en iOS (build con EAS) y encarar desde ahí: ver qué falla exactamente (hueco iluminado, menú dentro del `Modal`, toques, manito, cartelitos) y cómo se comporta distinto que en Android. Probar los dos recorridos (con y sin guitarra) y "Ver el tutorial" desde Soporte.
+
 ## Probar en el celular (lo prueba el usuario)
 - **Lecciones tras el refactor de `LeccionScreen`:** terminar una lección, saltear, pausa, "No me sale" en la cejilla y error de guardado con "Reintentar" (todo igual que antes, con guitarra).
 - **"¿Quién va a tocar hoy?"** con el servidor caído (error 5xx): ya no aparece "Cerrar sesión", solo "Reintentar". Sin internet o con sesión vencida el botón sigue.
@@ -21,8 +24,12 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
   - Tarjetitas de Logros, Progreso y Ranking (con y sin rankings) y "atrás" a Inicio.
   - Menú: tocar la foto o "Mi perfil"; cada tarjeta de Mi perfil; Editar perfil → Guardar vuelve a Mi perfil; Cerrar sesión pide confirmación.
   - Terminar un curso → "Volver a los cursos" lleva a Cursos. Progreso → "Continuar con el curso".
-  - Perfil nuevo: Inicio lleva a Cursos y el tutorial anda como antes; "Ver el tutorial" desde Soporte.
-- **Tutorial de bienvenida:**
+- **Tutorial de bienvenida (adaptado al Inicio nuevo):**
+  - Perfil nuevo **con guitarra**: bienvenida → "Tocá cualquier cuerda" → cartelitos de Inicio (XP, racha, campanita, Seguir aprendiendo, avances, Comunidad y amigos) → menú (el recuadro pasa por Mi perfil, Inicio, Cursos, Mis avances —se abre solo—, Canciones, Afinador, Comunidad y Soporte) → [Seguir] → "Tu primera clase" → afinar.
+  - Perfil nuevo **sin guitarra**: lo mismo hasta el menú → [Ver cursos] → tocar el curso → "Las clases" → invitación a la clase de muestra. Al cerrar la tarjeta final vuelve a Inicio y ahí pide el micrófono (una sola vez).
+  - Con el curso sin cargar (modo avión al llegar a Inicio): "Seguir aprendiendo" y los pasos que llevan a Cursos se saltean y el recorrido sigue en el menú. Con guitarra, sin [Seguir] termina en la tarjeta final.
+  - Que el recuadro ilumine bien la cabecera del menú, "Mis avances" abierto (con sus 3 opciones adentro) y la columna derecha de Inicio (aunque sea alta).
+  - "Atrás" de Android adentro de Inicio a mitad del tutorial pregunta "¿Salir del tutorial?".
   - Con guitarra hasta afinar, y después entrar a "Las 6 cuerdas": el consejo de la pausa aparece una sola vez.
   - Sin guitarra hasta la clase de muestra: no pide el micrófono hasta volver a Inicio y no suma XP. Las notas arrancan recién en "Mirá cómo avanza". La pausa de la muestra y el último cartelito ("Terminar").
   - Que no parpadee al abrir el menú y que el recuadro vaya opción por opción.
@@ -77,7 +84,6 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
 - Borrar lo que quedó de las pruebas del 17/12: dos cuentas sin confirmar (terminadas en `+b1217` y `+c1217`) y el "Grupo Prueba 1217", si el backend no borra los grupos sin miembros.
 
 ## Pedidos del usuario para hacer después
-- **Etapa 2 del Inicio nuevo:** adaptar el tutorial de bienvenida al Inicio (qué se ilumina, qué pasos quedan en Cursos, el texto del cartelito "Tu perfil", que todavía nombra progreso, logros y ranking). Consultarle al usuario cómo.
 - Unir las ramas a `main`.
 
 ## Código para ordenar
