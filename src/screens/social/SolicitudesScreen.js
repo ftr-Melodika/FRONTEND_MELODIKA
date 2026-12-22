@@ -1,7 +1,7 @@
 // Archivo: src/screens/social/SolicitudesScreen.js
 // Portal social: aceptar o rechazar solicitudes, ver las enviadas y la lista de amigos.
 import { useCallback, useContext, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
@@ -14,6 +14,7 @@ import { useSolicitudes, useAmigos, useActualizarAlEnfocar, mensajeError } from 
 import { useServicioAmistades } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
 import { useAccion } from '../../hooks/ui/useAccion';
+import { Text } from '../../components/ui/Texto';
 
 const VACIO = {
   recibidas: 'No tenés solicitudes pendientes.',

@@ -2,7 +2,7 @@
 // Ranking de XP entre los miembros de un grupo que aceptaron la invitación.
 import { Icono, TextoConIcono, COLORES_ICONO } from '../../components/icono/Icono';
 import { useContext, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { EstadoLista } from '../../components/ui/estados/EstadoLista';
@@ -18,6 +18,7 @@ import { useServicioRankings } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
 import { useAccion } from '../../hooks/ui/useAccion';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 // Con menos ancho que esto, los botones no dejan lugar para el título: van en una fila debajo
 const ANCHO_MINIMO_UNA_FILA = 820;

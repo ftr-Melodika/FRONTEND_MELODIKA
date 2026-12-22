@@ -1,8 +1,9 @@
 // Archivo: src/components/leccion/practica/SinAcordes.js
 // Una canción de la que no se conoce ningún acorde: no hay nada para dibujar ni para escuchar.
 // Se avisa y se puede volver (o, en una lección, saltear sin XP).
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { BotonAtras, BotonesPaso, BotonSaltear } from '../pasos/BotonesPaso';
+import { Text } from '../../ui/Texto';
 
 export function SinAcordes({ onBack, onFinish, finishing, permitirSaltear }) {
   return (

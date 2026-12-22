@@ -1,10 +1,11 @@
 import { Icono, COLORES_ICONO } from '../icono/Icono';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { MenuButton } from '../menu/MenuButton';
 import { BotonVolver } from '../menu/BotonVolver';
 import { EncabezadoCentrado, ALTO_BOTON_ENCABEZADO } from '../ui/EncabezadoCentrado';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
+import { Text } from '../ui/Texto';
 
 // `onVolverInicio`: si se pasa, suma "← Volver" a la derecha, que vuelve a Inicio (la lista de cursos la usa; Inicio no).
 // Con `curso` muestra su nombre y un botón para volver a la lista (onVolver); sin curso, `titulo` (por defecto "Tus cursos").

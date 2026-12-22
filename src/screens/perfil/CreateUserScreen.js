@@ -1,6 +1,6 @@
 // Archivo: src/screens/perfil/CreateUserScreen.js
 import { useState, useContext } from 'react';
-import { Text, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Button } from '../../components/ui/Button';
 import { AuthContext } from '../../context/AuthContext';
 import { PantallaTarjeta } from '../../components/ui/tarjetas/PantallaTarjeta';
@@ -16,6 +16,7 @@ import { useTutorial } from '../../hooks/tutorial/useTutorial';
 import { tomarInvitacionPendiente } from '../../hooks/social/useInvitacionLink';
 import { estadoTrasElegirPerfil } from '../../utils/social/invitaciones';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 
 export function CreateUserScreen({ navigation }) {

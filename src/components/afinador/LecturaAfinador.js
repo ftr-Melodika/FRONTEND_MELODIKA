@@ -1,8 +1,9 @@
 // Archivo: src/components/afinador/LecturaAfinador.js
 // Lo que muestra un afinador: la nota, un medidor con la aguja y hacia dónde girar la clavija.
 import { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { CENTS_AFINADA_POR_DEFECTO } from '../../utils/leccion/actividades';
+import { Text } from '../ui/Texto';
 
 const CENTS_ESCALA = 50; // El medidor llega hasta medio tono para cada lado
 export const COLOR_AFINADA = '#32CD32';

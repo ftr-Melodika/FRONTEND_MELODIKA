@@ -4,7 +4,7 @@
 //   acordes de la canción; 3) tocarla.
 // - Tocarla: los acordes avanzan por el mástil y se rasguea cada uno cuando llega a la línea.
 import { useContext, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Background } from '../../components/ui/Background';
@@ -31,6 +31,7 @@ import { usePedirMicrofono } from '../../hooks/microfono/usePedirMicrofono';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { useServicioCanciones } from '../../hooks/useServicios';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 // Los pasos de "Aprenderla"
 const PASOS_APRENDER = ['acordes', 'cambios', 'tocar'];

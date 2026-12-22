@@ -5,7 +5,7 @@
 // subtítulo por grupo: favoritas, fáciles, intermedias y difíciles. Cada canción muestra sus estrellas.
 // Las canciones vienen del backend.
 import { useCallback, useContext, useMemo, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
@@ -20,6 +20,7 @@ import { useCanciones, useActualizarAlEnfocar, useEstrellasCanciones, useFavorit
 import { useAlternarFavorita } from '../../hooks/useAlternarFavorita';
 import { columnasDeCanciones, filtrarCanciones, generosDeCanciones, seccionesDeCanciones, TITULO_FAVORITAS } from '../../utils/canciones';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 const FILAS = 3;
 const SEPARACION = 10;

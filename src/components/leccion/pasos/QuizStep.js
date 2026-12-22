@@ -3,13 +3,14 @@
 // si ni la pregunta ni el quiz traen imagen, la pregunta ocupa todo el ancho.
 // Al responder se ve si estuvo bien y por qué. Al final se puede repasar lo que se falló.
 import { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { PasoLayout } from './PasoLayout';
 import { BotonAtras, BotonesPaso, BotonPrincipal, BotonSecundario, TEXTO_TERMINAR } from './BotonesPaso';
 import { GuitarraIlustrada, proporcionImagen } from '../mastil/GuitarraIlustrada';
 import { FUENTE_TITULO } from '../../../theme/fuentes';
 import { useAutoTerminar } from '../../../hooks/ui/useAutoTerminar';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
 
 const VERDE = COLORES.verde;
 

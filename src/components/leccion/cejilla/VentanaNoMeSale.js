@@ -4,11 +4,12 @@
 // - 'opciones': al tocar "No me sale" (o "No me salió"), seguir con la siguiente clase y volver después,
 //   o seguir intentando.
 // Solo muestra y avisa qué se eligió: qué hace cada opción lo decide LeccionScreen.
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { ModalTarjeta } from '../../ui/tarjetas/ModalTarjeta';
 import { Button } from '../../ui/Button';
 import { FUENTE_TITULO } from '../../../theme/fuentes';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
 
 const TEXTOS = {
   pregunta: {

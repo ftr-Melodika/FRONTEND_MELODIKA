@@ -6,7 +6,7 @@
 // Si no hay una medición del ruido vigente, antes pide un momento de silencio y mide.
 // El audio se procesa en el celular: no se guarda ni se envía a ningún lado.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { COLORES } from '../../theme/colores';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -17,6 +17,7 @@ import { ruidoMedido } from '../../utils/musica/microfono/ruidoAmbiente';
 import { AVISO_MIDIENDO } from '../../utils/musica/microfono/medicionPrevia';
 import { MENSAJE_NO_DISPONIBLE, MENSAJE_NO_SE_PUDO_ABRIR } from '../../utils/musica/microfono/microfono';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { Text } from '../ui/Texto';
 
 const MS_VISIBLE_DESPUES = 2500; // Desde el tic hasta que se cierra sola
 const COLORES_CONFETI = [COLORES.amarillo, '#2fbf5b', COLORES.violeta, '#ff6f91', '#5cd6ff', COLORES.lila];

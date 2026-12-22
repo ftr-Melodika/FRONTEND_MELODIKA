@@ -1,6 +1,7 @@
 import { Icono } from '../icono/Icono';
-import { TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { TouchableOpacity, StyleSheet } from 'react-native';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 // secundario: las opciones de adentro de un acordeón (más chicas y sin la marca a la izquierda)
 export function MenuItem({ title, icon, isActive, onPress, secundario = false }) {

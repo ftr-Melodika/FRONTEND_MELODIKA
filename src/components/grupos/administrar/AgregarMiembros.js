@@ -1,12 +1,13 @@
 // Elegir amigos para sumar a un grupo que ya existe.
 import { useMemo, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Button } from '../../ui/Button';
 import { SelectorAmigos } from '../SelectorAmigos';
 import { EstadoError } from '../../ui/estados/EstadoError';
 import { alternarSeleccion } from '../../../utils/social/amigos';
 import { amigosParaAgregar } from '../../../utils/social/grupos';
 import { useAmigos, mensajeError } from '../../../hooks/useConsultas';
+import { Text } from '../../ui/Texto';
 
 export function AgregarMiembros({ miId, miembros, agregando, onAgregar, onVolver }) {
   // Con la misma caché que la lista de amigos: si ya se vieron, aparecen al instante

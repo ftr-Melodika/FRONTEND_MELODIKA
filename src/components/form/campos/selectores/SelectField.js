@@ -1,5 +1,6 @@
 import { Icono } from '../../../icono/Icono';
-import { Pressable, Text, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { Text } from '../../../ui/Texto';
 
 export function SelectField({ label, value, onPress, isOpen }) {
   return (

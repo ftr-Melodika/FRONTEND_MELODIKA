@@ -1,11 +1,12 @@
 // Archivo: src/components/ui/tarjetas/ModalTarjeta.js
 // Una tarjeta sobre la pantalla oscurecida. Se monta solo mientras está abierta.
-import { Modal, Pressable, View, Text, StyleSheet } from 'react-native';
+import { Modal, Pressable, View, StyleSheet } from 'react-native';
 import { Button } from '../Button';
 import { BarraTeclado } from '../../form/BarraTeclado';
 import { PROPS_CORTINA, colorCortina } from '../../../theme/cortina';
 import { FUENTE_TITULO } from '../../../theme/fuentes';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../Texto';
 
 // `style` da el tamaño y la disposición de la tarjeta. `cerrarAlTocarAfuera`: tocar la zona oscura la cierra.
 export function ModalTarjeta({ onCerrar, cerrarAlTocarAfuera = false, style, children }) {

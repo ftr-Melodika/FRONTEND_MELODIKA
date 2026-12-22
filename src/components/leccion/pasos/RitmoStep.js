@@ -6,7 +6,7 @@
 // y al terminar los compases se puede repetir o seguir.
 // Si la app pasa a segundo plano o se tapa la pantalla, queda en pausa; al seguir vuelve a empezar la cuenta.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, Easing, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { PasoContenido, PasoLayout } from './PasoLayout';
 import { BotonAtras, BotonesPaso, BotonPrincipal, BotonSaltear, BotonSecundario, TEXTO_TERMINAR } from './BotonesPaso';
 import { Rasgueo } from '../../canciones/Rasgueo';
@@ -18,6 +18,7 @@ import { AVISO_ABRIENDO_MICROFONO, mensajesDeEjercicio, microfonoCaido } from '.
 import { BotonPermisoMicrofono } from '../practica/BotonPermisoMicrofono';
 import { usePermisoMicrofonoGlobal } from '../../../context/permisoMicrofonoBase';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
 
 const SEGUNDOS_PARA_SALTEAR = 20;
 const MS_DESTELLO = 250;

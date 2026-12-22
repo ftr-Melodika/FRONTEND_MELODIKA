@@ -3,7 +3,7 @@
 // y no son amigos, las estadísticas directamente no llegan.
 import { Icono, TextoConIcono, COLORES_ICONO } from '../../components/icono/Icono';
 import { useContext, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
@@ -21,6 +21,7 @@ import { useAvisos } from '../../hooks/useAvisos';
 import { useAccion } from '../../hooks/ui/useAccion';
 import { usePerfilSocial, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 const ERROR_RECARGA = 'No pudimos actualizar el perfil.';
 

@@ -5,7 +5,7 @@
 // Es solo el contenido: quien lo muestra lo pone dentro de un Modal y apaga su propia detección mientras
 // está abierto (este componente es el dueño del micrófono). La lógica pura está en utils/musica/cejilla.js.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Button } from '../../ui/Button';
 import { GuitarNeck } from '../mastil/GuitarNeck';
 import { EstadoDeteccion } from '../practica/EstadoDeteccion';
@@ -13,6 +13,7 @@ import { useDeteccionPractica } from '../../../hooks/microfono/ejercicios/useDet
 import { objetivoDeCuerda, ordenDeRevision, resumenRevision } from '../../../utils/musica/cejilla';
 import { FUENTE_TITULO } from '../../../theme/fuentes';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
 
 const FALLOS_PARA_MARCAR = 2; // Intentos fallidos con los que la cuerda queda como apagada
 const MS_POR_CUERDA = 8000; // Escuchando este rato sin acertar, también queda como apagada

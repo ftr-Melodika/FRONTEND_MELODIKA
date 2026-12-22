@@ -1,7 +1,7 @@
 // Archivo: src/components/moderacion/PerfilesBloqueados.js
 // La lista de personas bloqueadas por la cuenta, con la opción de desbloquear.
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
 import { EstadoError } from '../ui/estados/EstadoError';
 import { EstadoVacio } from '../ui/estados/EstadoLista';
@@ -9,6 +9,7 @@ import { useServicioModeracion } from '../../hooks/useServicios';
 import { mensajeError, quitarDeBloqueados, useBloqueados } from '../../hooks/useConsultas';
 import { useAvisos } from '../../hooks/useAvisos';
 import { nombreDeBloqueado } from '../../utils/social/moderacion';
+import { Text } from '../ui/Texto';
 
 export function PerfilesBloqueados({ miId }) {
   const moderacionService = useServicioModeracion();

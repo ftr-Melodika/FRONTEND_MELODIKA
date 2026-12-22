@@ -1,11 +1,12 @@
 // Archivo: src/components/tutorial/ConsejoPausa.js
 // El consejo que aparece una sola vez al entrar por primera vez a una clase con mástil (ver useConsejoPausa).
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { ModalTarjeta } from '../ui/tarjetas/ModalTarjeta';
 import { Button } from '../ui/Button';
 import { Icono, COLORES_ICONO } from '../icono/Icono';
 import { COLORES } from '../../theme/colores';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { Text } from '../ui/Texto';
 
 export function ConsejoPausa({ onCerrar }) {
   return (

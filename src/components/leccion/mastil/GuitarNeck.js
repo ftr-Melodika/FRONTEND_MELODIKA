@@ -1,10 +1,11 @@
 // Archivo: src/components/leccion/mastil/GuitarNeck.js
 import { memo } from 'react';
-import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { detectarCejillas, enCejilla } from '../../../utils/musica/cejilla';
 import { estilosZurdo, useZurdo } from '../../../hooks/useZurdo';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
 
 // El alto del mástil se adapta a la pantalla (en un celular horizontal no entran 220px + botones)
 const ALTO_MAXIMO = 220;

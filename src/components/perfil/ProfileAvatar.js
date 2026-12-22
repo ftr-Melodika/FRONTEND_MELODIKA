@@ -1,8 +1,9 @@
 // Archivo: src/components/perfil/ProfileAvatar.js
 import { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Image } from 'expo-image'; // Decodifica fuera del hilo principal y guarda las fotos en caché
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 export function ProfileAvatar({ nombre, foto, isAddButton, onPress }) {
   // Si no hay nombre (es el botón de agregar) usamos el signo +

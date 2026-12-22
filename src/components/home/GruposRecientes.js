@@ -1,13 +1,14 @@
 // Archivo: src/components/home/GruposRecientes.js
 // "Tus grupos" en Inicio: los 3 donde se habló último, con el último mensaje. Tocar uno abre su chat;
 // "Ver todos" abre Grupos. Sin grupos, invita a crear uno (mensaje centrado y más abajo).
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { AvatarUsuario } from '../ui/AvatarUsuario';
 import { Button } from '../ui/Button';
 import { EstadoLista } from '../ui/estados/EstadoLista';
 import { vistaPrevia } from '../../utils/social/mensajesChat';
 import { hayMensajeNuevo } from '../../utils/social/gruposVistos';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { Text } from '../ui/Texto';
 
 // `estado`: lo que arma useInicio ({ cargando, error, reintentar, reintentando, lista, hayGrupos, vistos })
 // Un puntito rosa marca los grupos con un mensaje que todavía no viste.

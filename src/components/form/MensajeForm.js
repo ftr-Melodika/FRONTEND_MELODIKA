@@ -2,7 +2,7 @@
 // Pantalla de formulario compartida por Dar feedback, Reportar errores y Contacto.
 // El resultado se muestra en la propia pantalla para que se vea igual en celular y en web.
 import { useContext, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../ui/Background';
 import { Button } from '../ui/Button';
@@ -15,6 +15,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { useServicioMensajes } from '../../hooks/useServicios';
 import { esEmailValido } from '../../utils/cuenta/email';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 const MINIMO_CARACTERES = 10;
 const MAXIMO_CARACTERES = 2000;

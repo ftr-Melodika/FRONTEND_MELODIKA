@@ -3,7 +3,7 @@
 // A la derecha, dos pestañas: los miembros y el ranking del grupo.
 // Solo se llega a los grupos propios: si te sacan con el chat abierto, se avisa y se vuelve a la lista.
 import { useCallback, useContext, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useAlturaTeclado } from '../../hooks/ui/useAlturaTeclado';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
@@ -26,6 +26,7 @@ import { useChatGrupo } from '../../hooks/social/useChatGrupo';
 import { useAccion } from '../../hooks/ui/useAccion';
 import { useRankingDelChat, useAccionesRanking } from '../../hooks/social/useRankingDelChat';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 export function GrupoChatScreen({ route, navigation }) {
   const gruposService = useServicioGrupos();

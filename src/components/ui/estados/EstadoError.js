@@ -1,9 +1,10 @@
 // Archivo: src/components/ui/estados/EstadoError.js
 // Cuando algo no se pudo cargar: el motivo y un botón para volver a pedirlo. Mientras reintenta, el botón
 // muestra la ruedita. Sin onReintentar (cuando reintentar no cambiaría nada) va solo el motivo.
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Button } from '../Button';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../Texto';
 
 const MENSAJE_GENERICO = 'No pudimos cargar esto. Revisá tu conexión.';
 

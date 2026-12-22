@@ -2,13 +2,14 @@
 // A la izquierda, denunciar (el mensaje desde el que se abrió o, si no, a la persona);
 // a la derecha, bloquear o desbloquear. Se monta solo mientras está abierta, así arranca limpia.
 import { useState } from 'react';
-import { Modal, View, Text, ScrollView, StyleSheet } from 'react-native';
+import { Modal, View, ScrollView, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
 import { BarraTeclado } from '../form/BarraTeclado';
 import { FormularioDenuncia } from './FormularioDenuncia';
 import { useServicioModeracion } from '../../hooks/useServicios';
 import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { Text } from '../ui/Texto';
 
 // perfil: { id, nombre, username }. mensaje: { id, contenido } o null (entonces no hace falta grupoId)
 export function DenunciarBloquearModal({ miId, grupoId, perfil, mensaje, bloqueado: bloqueadoInicial, onCerrar, onBloqueado, onDesbloqueado }) {

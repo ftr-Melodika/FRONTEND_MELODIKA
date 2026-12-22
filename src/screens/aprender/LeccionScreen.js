@@ -1,6 +1,6 @@
 // Archivo: src/screens/aprender/LeccionScreen.js
 import { useState, useMemo, useContext, useEffect } from 'react';
-import { View, StyleSheet, Pressable, Text } from 'react-native';
+import { View, StyleSheet, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
@@ -31,6 +31,7 @@ import { useVistaInmersiva } from '../../hooks/leccion/useVistaInmersiva';
 import { useVentanaCejilla } from '../../hooks/leccion/useVentanaCejilla';
 import { useTutorialEnLeccion } from '../../hooks/tutorial/useTutorialEnLeccion';
 import { useConsejoPausa } from '../../hooks/tutorial/useConsejoPausa';
+import { Text } from '../../components/ui/Texto';
 
 export function LeccionScreen({ route, navigation }) {
   // La lección siguiente del mismo curso (Home pasa la lista), para seguir sin volver al mapa

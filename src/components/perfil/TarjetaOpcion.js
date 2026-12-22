@@ -1,7 +1,8 @@
 // Archivo: src/components/perfil/TarjetaOpcion.js
 // Una tarjeta grande con ícono, título y una línea de detalle, para las opciones de Mi perfil.
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Icono, COLORES_ICONO } from '../icono/Icono';
+import { Text } from '../ui/Texto';
 
 export function TarjetaOpcion({ icono, acento = COLORES_ICONO.violeta, titulo, detalle, onPress }) {
   return (

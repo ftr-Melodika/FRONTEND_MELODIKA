@@ -2,8 +2,9 @@
 // El cartelito que aparece unos segundos abajo de la pantalla y se va solo ("Solicitud aceptada").
 // No se come los toques: se puede seguir usando la pantalla mientras está.
 import { useEffect, useRef } from 'react';
-import { Animated, Text, StyleSheet } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 const COLOR_POR_TIPO = { exito: COLORES.verde, error: COLORES.rosa, info: COLORES.lila };
 const DURACION_ANIMACION_MS = 200;

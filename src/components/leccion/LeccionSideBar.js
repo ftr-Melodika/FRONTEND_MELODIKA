@@ -1,7 +1,7 @@
 // Archivo: src/components/leccion/LeccionSideBar.js
 import { TextoConIcono, COLORES_ICONO } from '../icono/Icono';
 import { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MenuButton } from '../menu/MenuButton';
 import { SideMenu } from '../menu/SideMenu';
@@ -9,6 +9,7 @@ import { BotonVolver } from '../menu/BotonVolver';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { COLORES } from '../../theme/colores';
 import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
+import { Text } from '../ui/Texto';
 
 // `onVolver`: la flecha "← Volver" que sale de la clase
 export function LeccionSidebar({ leccion, paso, totalPasos, instruccion, onVolver }) {

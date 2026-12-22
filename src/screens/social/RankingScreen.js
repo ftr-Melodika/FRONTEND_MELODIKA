@@ -2,7 +2,7 @@
 // Los rankings en los que participo, uno por grupo. Ya no hay ranking global:
 // se entra aceptando la invitación que alguien manda al chat de un grupo.
 import { useContext } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { EstadoLista } from '../../components/ui/estados/EstadoLista';
@@ -10,6 +10,7 @@ import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AuthContext } from '../../context/AuthContext';
 import { useMisRankings, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 const textoParticipantes = (n) => `${n ?? 0} ${n === 1 ? 'participante' : 'participantes'}`;
 

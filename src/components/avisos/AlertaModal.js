@@ -1,11 +1,12 @@
 // Archivo: src/components/avisos/AlertaModal.js
 // La ventana de aviso con el diseño de Melodika. Reemplaza a Alert.alert, que en web no se ve.
 // Los botones usan la misma forma que Alert.alert: { text, style: 'cancel' | 'destructive', onPress }.
-import { Modal, View, Text, StyleSheet } from 'react-native';
+import { Modal, View, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 const BOTON_ENTENDIDO = [{ text: 'Entendido' }];
 

@@ -1,6 +1,7 @@
 // Archivo: src/components/canciones/DatoCancion.js
 // Los datos de la ficha de una canción (tempo, capo, nivel) y el corazón para marcarla como favorita.
-import { Text, TouchableOpacity, View, StyleSheet } from 'react-native';
+import { TouchableOpacity, View, StyleSheet } from 'react-native';
+import { Text } from '../ui/Texto';
 
 export function DatoCancion({ etiqueta, valor }) {
   return (

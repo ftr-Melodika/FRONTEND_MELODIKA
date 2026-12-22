@@ -1,11 +1,12 @@
 // Archivo: src/components/perfil/TarjetaMusico.js
 // La "credencial de músico" de Mi perfil: foto grande con aro de color, nombre, @usuario, XP, racha y si el
 // perfil es público o privado (`esPublico` puede ser undefined mientras no se sabe: entonces no se muestra).
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { AvatarUsuario } from '../ui/AvatarUsuario';
 import { TextoConIcono, COLORES_ICONO } from '../icono/Icono';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 const TAMANO_FOTO = 96;
 const GROSOR_ARO = 3;

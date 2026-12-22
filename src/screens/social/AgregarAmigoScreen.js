@@ -1,7 +1,7 @@
 // Archivo: src/screens/social/AgregarAmigoScreen.js
 // Dos formas de sumar amigos: enviar una solicitud por username exacto o compartir mi link de invitación.
 import { useCallback, useContext, useRef, useState } from 'react';
-import { View, Text, ScrollView, Share, StyleSheet } from 'react-native';
+import { View, ScrollView, Share, StyleSheet } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
@@ -17,6 +17,7 @@ import { useAvisos } from '../../hooks/useAvisos';
 import { useAccion } from '../../hooks/ui/useAccion';
 import { useMiInvitacion, guardarMiInvitacion, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 const ERROR_COMPARTIR = 'No pudimos abrir el menú para compartir. Copiá el link y mandalo vos.';
 

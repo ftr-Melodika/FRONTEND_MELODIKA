@@ -23,7 +23,7 @@ import { AppNavigator } from './src/navigation/AppNavigator';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function App() {
-  // La fuente de los títulos viene adentro de la app: mientras se carga sigue la pantalla de inicio.
+  // La letra de la app (Montserrat) viene adentro de la app: mientras se carga sigue la pantalla de inicio.
   // Si fallara, la app arranca igual con la letra del sistema.
   const [fuentesListas, errorFuentes] = useFonts(FUENTES_A_CARGAR);
   if (!fuentesListas && !errorFuentes) return null;

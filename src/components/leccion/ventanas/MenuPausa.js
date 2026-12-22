@@ -2,11 +2,12 @@
 // El menú de pausa de la vista inmersiva: se abre al tocar cualquier parte de la pantalla.
 // Reanudar, reiniciar la práctica, volver atrás o saltear la clase sin XP. Tocar afuera de la tarjeta también reanuda.
 // Con `salteoBloqueado` (práctica de cambios que todavía no cumplió la espera) "Saltear" no se puede tocar.
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { Button } from '../../ui/Button';
 import { FUENTE_TITULO } from '../../../theme/fuentes';
 import { COLORES } from '../../../theme/colores';
 import { ObjetivoTutorial } from '../../tutorial/ObjetivoTutorial';
+import { Text } from '../../ui/Texto';
 
 export function MenuPausa({ onReanudar, onReiniciar, onVolver, onSaltear, saltando, salteoBloqueado = false }) {
   return (

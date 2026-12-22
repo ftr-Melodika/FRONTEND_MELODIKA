@@ -5,7 +5,7 @@
 // - FinTutorial: "¡Listo!" con lo que conviene hacer después.
 // - FinDelTutorial: muestra FinTutorial al llegar al último paso, sobre cualquier pantalla (va en App.js:
 //   con guitarra, el tutorial termina adentro de la primera clase).
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { ModalTarjeta } from '../ui/tarjetas/ModalTarjeta';
 import { Button } from '../ui/Button';
 import { Icono, COLORES_ICONO } from '../icono/Icono';
@@ -14,6 +14,7 @@ import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useTutorial } from '../../hooks/tutorial/useTutorial';
 import { TIPOS_PASO } from '../../utils/tutorial/pasos';
 import { textoFinal } from '../../utils/tutorial/recorrido';
+import { Text } from '../ui/Texto';
 
 export function BienvenidaTutorial({ nombre, onConGuitarra, onSinGuitarra, onSaltear }) {
   return (

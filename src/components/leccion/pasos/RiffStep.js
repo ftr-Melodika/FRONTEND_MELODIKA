@@ -16,7 +16,7 @@
 //   Al pausar el riff se frena donde estaba y, al reanudar, sigue desde ahí (un instante antes, para ver venir las notas).
 // En las dos, si la app pasa a segundo plano o se tapa la pantalla, queda en pausa hasta tocar para seguir.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../../../theme/cortina';
 import { Button } from '../../ui/Button';
 import { Icono } from '../../icono/Icono';
@@ -41,6 +41,7 @@ import { AVISO_ABRIENDO_MICROFONO, mensajesDeEjercicio, microfonoCaido } from '.
 import { BotonPermisoMicrofono } from '../practica/BotonPermisoMicrofono';
 import { usePermisoMicrofonoGlobal } from '../../../context/permisoMicrofonoBase';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
 
 const PROPORCION_ALTO_INMERSIVO = 0.58; // Del alto de la pantalla
 const ALTO_INMERSIVO_MAXIMO = 320;

@@ -1,7 +1,7 @@
 // Archivo: src/screens/social/InvitacionAmigoScreen.js
 // Destino del link melodika://invitar/<token>: muestra quién invita y permite enviar la solicitud.
 import { useContext, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
@@ -16,6 +16,7 @@ import { useAvisos } from '../../hooks/useAvisos';
 import { useAccion } from '../../hooks/ui/useAccion';
 import { useInvitacionRecibida, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 const ERROR_RECARGA = 'No pudimos actualizar la invitación.';
 

@@ -1,10 +1,11 @@
 // Archivo: src/components/leccion/FinLeccion.js
 // Lo que se ve al terminar una lección: cuánto XP sumó y el botón para seguir con la siguiente.
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Icono, COLORES_ICONO } from '../icono/Icono';
 import { Button } from '../ui/Button';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 export function FinLeccion({ titulo, mensaje, icono = 'trofeo', siguiente, onSiguiente, onVolver, textoVolver = 'Volver al curso' }) {
   return (

@@ -2,9 +2,10 @@
 import { createElement, useState } from 'react';
 import { ORIENTACIONES_MODAL } from '../../../../theme/cortina';
 import { COLORES } from '../../../../theme/colores';
-import { View, Platform, TouchableOpacity, Text, StyleSheet, Modal, Pressable } from 'react-native';
+import { View, Platform, TouchableOpacity, StyleSheet, Modal, Pressable } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SelectField } from './SelectField';
+import { Text } from '../../../ui/Texto';
 
 // initialValue (opcional): fecha inicial en formato AAAA-MM-DD, para pantallas de edición
 function parsearISO(iso) {

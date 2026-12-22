@@ -1,7 +1,8 @@
 // Archivo: src/components/ui/Pestanas.js
 // Elegir una opción entre pocas: pestañas que reparten el ancho, o chips que se acomodan en varias filas.
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { COLORES } from '../../theme/colores';
+import { Text } from './Texto';
 
 // - opciones: [{ id, titulo }]. `activa` es el id elegido.
 // - tamano: 'grande' (pantallas), 'medio' (ventanas) o 'chico' (paneles angostos).

@@ -2,7 +2,8 @@
 // La manito que late sobre lo iluminado en los pasos del tutorial que piden tocarlo (en vez de un texto).
 // No responde a los toques: el toque llega al botón que está abajo.
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/Texto';
 
 export const TAM_MANITO = 40;
 const SALTO = 8; // Cuánto sube y baja

@@ -3,7 +3,7 @@
 // estrellas de canciones): la lista se arma en utils/logros.js. Tocar un logro abre su detalle.
 import { Icono, COLORES_ICONO } from '../../components/icono/Icono';
 import { useContext, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { LoadingModal } from '../../components/ui/estados/LoadingModal';
@@ -15,6 +15,7 @@ import { useResumen, useCanciones, useEstrellasCanciones, useActualizarAlEnfocar
 import { armarLogros } from '../../utils/logros';
 import { estadoDesdeMenu } from '../../utils/navegacion';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 const ACENTO_BLOQUEADO = 'rgba(255,255,255,0.25)';
 

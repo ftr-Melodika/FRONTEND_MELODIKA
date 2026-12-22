@@ -2,7 +2,7 @@
 // Formulario de nuevo grupo: nombre, descripción e integrantes elegidos entre tus amigos.
 // En horizontal (la app es landscape) el formulario va a la izquierda y los amigos a la derecha.
 import { useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
 import { InputField } from '../form/campos/InputField';
 import { FormScroll } from '../form/FormScroll';
@@ -15,6 +15,7 @@ import { useServicioGrupos } from '../../hooks/useServicios';
 import { useAccion } from '../../hooks/ui/useAccion';
 import { useAmigos, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 export function CrearGrupo({ miId, onCreado }) {
   const gruposService = useServicioGrupos();

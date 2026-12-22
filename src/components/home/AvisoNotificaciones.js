@@ -1,10 +1,11 @@
 // Archivo: src/components/home/AvisoNotificaciones.js
 // El aviso de Inicio: aparece solo si hay solicitudes de amistad pendientes y, al tocarlo, abre Solicitudes.
 // Mientras carga o si falla no se muestra: la campanita de arriba ya avisa.
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Icono } from '../icono/Icono';
 import { textoNotificaciones } from '../../utils/inicio';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 // `estado`: lo que arma useInicio ({ cargando, error, cantidad })
 export function AvisoNotificaciones({ estado, onAbrir }) {

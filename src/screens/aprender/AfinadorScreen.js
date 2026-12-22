@@ -2,7 +2,7 @@
 // Afinador para las seis cuerdas. Guía de la 6ta a la 1ra: cuando una cuerda queda afinada
 // pasa sola a la siguiente. También se puede elegir una cuerda a mano y cambiar de afinación.
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
@@ -13,6 +13,7 @@ import { useAfinacionGuiada } from '../../hooks/microfono/ejercicios/useAfinacio
 import { AFINACIONES, cuerdasDeAfinacion } from '../../utils/musica/afinador';
 import { usePedirMicrofono } from '../../hooks/microfono/usePedirMicrofono';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 const notasDe = (id) => cuerdasDeAfinacion(id).map((c) => c.nota).join(' ');
 

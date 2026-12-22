@@ -1,12 +1,13 @@
 // Archivo: src/components/home/CourseList.js
 // Primera vista del Home: todos los cursos como tarjetas. Al tocar uno se ven sus ejercicios.
 import { useRef } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Icono, COLORES_ICONO } from '../icono/Icono';
 import { cursoDestacado, tienePendientes, avanceDelCurso } from '../../utils/leccion/cursos';
 import { COLORES } from '../../theme/colores';
 import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
+import { Text } from '../ui/Texto';
 
 // Círculo alrededor del logo del curso en el que estás: se va llenando con tu avance
 function Anillo({ tam, fraccion, children }) {

@@ -2,9 +2,10 @@
 // Las opciones se abren "empujando" el contenido de abajo (no flotan encima),
 // así nunca quedan tapadas por los campos siguientes.
 import { Icono } from '../../../icono/Icono';
-import { View, Text, TouchableOpacity, Animated, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, Animated, StyleSheet } from 'react-native';
 import { SelectField } from './SelectField';
 import { useDropdown } from '../../../../hooks/ui/useDropDown';
+import { Text } from '../../../ui/Texto';
 
 const ALTO_OPCION = 42;
 

@@ -3,7 +3,7 @@
 // y "Ver cursos" (la lista). Abajo, la franja de la clase pendiente, si hay una (`pendiente`).
 // Se estira para llenar la altura de la columna: el curso y la barra quedan arriba y los botones abajo.
 // El tutorial ilumina la tarjeta y cada botón, pero solo si se muestra un curso (sin curso, esos pasos se saltean).
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { TarjetaVidrio } from '../ui/tarjetas/TarjetaVidrio';
 import { Button } from '../ui/Button';
 import { EstadoError } from '../ui/estados/EstadoError';
@@ -13,6 +13,7 @@ import { Icono } from '../icono/Icono';
 import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 const textoAvance = (avance) => `${avance.hechas} de ${avance.total} ${avance.total === 1 ? 'clase' : 'clases'}`;
 

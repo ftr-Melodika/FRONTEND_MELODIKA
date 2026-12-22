@@ -3,7 +3,7 @@
 // agrupadas en "Tu perfil" y "Tu cuenta". "Cerrar sesión" es un botón al pie, con confirmación.
 // Se abre desde el menú lateral (tocando la foto de la cabecera).
 import { useContext } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { Background } from '../../components/ui/Background';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { TarjetaMusico } from '../../components/perfil/TarjetaMusico';
@@ -15,6 +15,7 @@ import { usePerfil } from '../../hooks/useConsultas';
 import { useAvisos } from '../../hooks/useAvisos';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { Text } from '../../components/ui/Texto';
 
 export function MiPerfilScreen({ navigation }) {
   const margenes = useMargenesSeguros();

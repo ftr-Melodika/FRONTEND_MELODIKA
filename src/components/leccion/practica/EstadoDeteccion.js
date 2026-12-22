@@ -1,11 +1,12 @@
 // Archivo: src/components/leccion/practica/EstadoDeteccion.js
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { BotonPermisoMicrofono } from './BotonPermisoMicrofono';
 import { AVISO_MIDIENDO } from '../../../utils/musica/microfono/medicionPrevia';
 import { COLORES } from '../../../theme/colores';
 import { cuerdasARevisar } from '../../../utils/musica/acordes';
 import { consejoDeFallo } from '../../../utils/musica/consejos';
+import { Text } from '../../ui/Texto';
 
 // La detección se actualiza cada 150 ms: cada mensaje debe quedar lo suficiente para poder leerlo
 const MS_MINIMO_MENSAJE = 1500;

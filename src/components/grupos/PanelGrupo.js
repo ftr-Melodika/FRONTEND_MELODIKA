@@ -2,13 +2,14 @@
 // Columna derecha del chat de un grupo: pestañas de miembros y ranking,
 // y el botón de salir del grupo.
 import { useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
 import { BotonConfirmar } from '../ui/BotonConfirmar';
 import { Pestanas } from '../ui/Pestanas';
 import { PanelRanking } from './PanelRanking';
 import { esAdmin, grupoLleno, permisosEnGrupo, MAXIMO_INTEGRANTES_GRUPO } from '../../utils/social/grupos';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 const PESTANAS = [
   { id: 'miembros', titulo: 'Miembros' },

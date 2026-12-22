@@ -4,7 +4,7 @@
 // por el nombre del grupo o de otro integrante.
 import { useContext, useState } from 'react';
 import { useIsFocused } from '@react-navigation/native';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { EstadoError } from '../../components/ui/estados/EstadoError';
@@ -21,6 +21,7 @@ import { useMisGrupos, useActualizarAlEnfocar, mensajeError } from '../../hooks/
 import { vistaPrevia } from '../../utils/social/mensajesChat';
 import { hayMensajeNuevo } from '../../utils/social/gruposVistos';
 import { useGruposVistos } from '../../hooks/social/useGruposVistos';
+import { Text } from '../../components/ui/Texto';
 
 const APARTADOS = [
   { id: 'mios', titulo: 'Mis grupos' },

@@ -1,13 +1,14 @@
 // Archivo: src/screens/ayuda/UsoMicrofonoScreen.js
 // Para qué y en qué partes de la app se usa el micrófono.
 // Si cambia dónde se escucha (ver hooks/useMicrofonoConRuido.js y LeccionScreen), actualizar estos textos.
-import { View, Text, StyleSheet, ScrollView, Linking, Platform } from 'react-native';
+import { View, StyleSheet, ScrollView, Linking, Platform } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Button } from '../../components/ui/Button';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 const USOS = [
   {
