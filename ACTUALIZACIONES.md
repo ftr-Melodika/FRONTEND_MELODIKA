@@ -2,6 +2,11 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Lo que falta hacer o probar está en `PENDIENTES.md`. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-22 · Paso 23 ("En pausa") al costado del menú de pausa en cualquier celular
+- Con 150 todavía no entraba en celulares chicos: al costado del menú de pausa quedan unos 130 puntos en un iPhone SE o en un Android de 640 con la barra de botones al costado. Ahora el cartelito se angosta hasta 110 (`ANCHO_MINIMO_CARTELITO`) y, si queda más angosto que 200, pasa a una **versión compacta**: letra un poco más chica, "Paso N de M" debajo del título, "Siguiente" a todo el ancho y "Saltear tutorial" centrado debajo. La pregunta "¿Salir del tutorial?" también tiene su versión compacta (un botón debajo del otro).
+- Archivos: `src/components/tutorial/{CartelitoTutorial,ConfirmarSalidaTutorial}.js`, `tests/utils/tutorial/posicionCartelito.test.js` (el paso probado en 5 celulares: iPhone 15, iPhone 13, iPhone SE, Android chico con barra al costado y Android con cámara en pantalla).
+- [x] Tests 526/526. Falta verlo en los celulares.
+
 ## 2026-12-22 · Paso 23 ("En pausa") otra vez al costado del menú de pausa
 - En iPhone con isla dinámica, a cada costado del menú de pausa quedan unos 177 puntos (zona segura incluida). El cartelito solo se angostaba hasta 200, así que no entraba y caía encima del menú. Ahora se angosta hasta 150 (`ANCHO_MINIMO_CARTELITO`): queda al costado, sin mover el menú de pausa.
 - Archivos: `src/components/tutorial/CartelitoTutorial.js`, `tests/utils/tutorial/posicionCartelito.test.js` (caso de un iPhone 15 apaisado).

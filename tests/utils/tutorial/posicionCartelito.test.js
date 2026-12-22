@@ -61,15 +61,28 @@ test('posicionCartelito: con anchoMinimo, si no entra con su ancho va más angos
   assert.ok(pos.left + pos.ancho <= pantalla.ancho - MARGEN_BORDE);
 });
 
-test('enZonaSegura: en un iPhone con isla dinámica, el cartelito queda al costado del menú de pausa', () => {
-  // iPhone 15 apaisado: 852 x 393, 59 de cada costado. El menú de pausa (320 + el relleno del hueco) va al centro
-  const telefono = { ancho: 852, alto: 393 };
-  const hueco = { x: 260, y: 40, ancho: 332, alto: 313 };
-  const pos = enZonaSegura(posicionCartelito, { hueco, pantalla: telefono, cartelito, anchoMinimo: 150 }, { izq: 59, der: 59, abajo: 21 });
-  assert.strictEqual(pos.lado, 'derecha');
-  assert.ok(pos.left >= hueco.x + hueco.ancho, 'no pisa el menú de pausa');
-  assert.ok(pos.left + pos.ancho <= telefono.ancho - 59, 'no se mete debajo de la isla');
-});
+// El menú de pausa (320 + el relleno del hueco) va en el centro de la pantalla entera, con o sin zona segura.
+// En cualquier celular el cartelito tiene que quedar al costado, sin pisarlo ni salirse de la zona segura.
+const ANCHO_MINIMO = 110; // ANCHO_MINIMO_CARTELITO (CartelitoTutorial.js no se puede importar en node)
+const CELULARES = [
+  { nombre: 'iPhone 15 (isla dinámica)', ancho: 852, alto: 393, zona: { izq: 59, der: 59, abajo: 21 } },
+  { nombre: 'iPhone 13 (muesca)', ancho: 844, alto: 390, zona: { izq: 47, der: 47, abajo: 21 } },
+  { nombre: 'iPhone SE', ancho: 667, alto: 375, zona: {} },
+  { nombre: 'Android chico con la barra de botones al costado', ancho: 640, alto: 360, zona: { der: 48 } },
+  { nombre: 'Android con cámara en la pantalla', ancho: 915, alto: 412, zona: { izq: 32 } },
+];
+for (const cel of CELULARES) {
+  test('posicionCartelito: el paso del menú de pausa queda al costado en ' + cel.nombre, () => {
+    const ancho = 332;
+    const hueco = { x: (cel.ancho - ancho) / 2, y: 30, ancho, alto: cel.alto - 60 };
+    const pos = enZonaSegura(posicionCartelito, { hueco, pantalla: cel, cartelito, anchoMinimo: ANCHO_MINIMO }, cel.zona);
+    const anchoFinal = pos.ancho ?? cartelito.ancho;
+    assert.ok(pos.lado === 'derecha' || pos.lado === 'izquierda', 'al costado, no encima');
+    assert.ok(pos.left >= hueco.x + hueco.ancho || pos.left + anchoFinal <= hueco.x, 'no pisa el menú de pausa');
+    assert.ok(pos.left >= (cel.zona.izq ?? 0), 'no se mete en la zona del borde izquierdo');
+    assert.ok(pos.left + anchoFinal <= cel.ancho - (cel.zona.der ?? 0), 'no se mete en la zona del borde derecho');
+  });
+}
 
 test('posicionCartelito: con anchoMinimo, si tampoco entra angosto, va centrado', () => {
   const hueco = { x: 150, y: 40, ancho: 600, alto: 320 };
