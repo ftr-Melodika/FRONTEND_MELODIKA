@@ -19,6 +19,7 @@ import { PrimeraCuerdaModal } from '../../components/microfono/PrimeraCuerdaModa
 import { CapaTutorial } from '../../components/tutorial/CapaTutorial';
 import { ObjetivoTutorial } from '../../components/tutorial/ObjetivoTutorial';
 import { BienvenidaTutorial, InvitacionMuestra } from '../../components/tutorial/BienvenidaTutorial';
+import { ConfirmarSalidaTutorial } from '../../components/tutorial/ConfirmarSalidaTutorial';
 import { AuthContext } from '../../context/AuthContext';
 import { useInicio } from '../../hooks/useInicio';
 import { useAvisoPendiente } from '../../hooks/useAvisoPendiente';
@@ -77,15 +78,18 @@ export function InicioScreen({ navigation }) {
   // En Android, el botón "atrás" a mitad del tutorial pregunta si salir de él (solo con Inicio a la vista)
   const enRecorrido = tutorial.fase === FASES.RECORRIENDO;
   const { pedirSalir } = tutorial;
+  const esperandoCuerda = pasoCuerda && !cuerdaLista;
   useFocusEffect(
     useCallback(() => {
       if (!enRecorrido) return undefined;
       const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
-        pedirSalir();
+        // En "Tocá cualquier cuerda", mientras se prepara el micrófono todavía no hay nada a la vista que
+        // muestre la pregunta: el "atrás" espera (después lo atiende la tarjeta)
+        if (!esperandoCuerda) pedirSalir();
         return true;
       });
       return () => suscripcion.remove();
-    }, [enRecorrido, pedirSalir])
+    }, [enRecorrido, esperandoCuerda, pedirSalir])
   );
 
   // Sin guitarra: la clase de muestra, donde siguen los cartelitos
@@ -169,7 +173,13 @@ export function InicioScreen({ navigation }) {
 
       <SideMenu visible={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
       {/* Solo con Inicio a la vista: usa el micrófono y puede haber una invitación encima */}
-      <PrimeraCuerdaModal visible={cuerdaLista} onCerrar={tutorial.avanzar} />
+      {/* "Ahora no" pasa al paso siguiente; el "atrás" de Android pregunta si salir del tutorial */}
+      <PrimeraCuerdaModal
+        visible={cuerdaLista}
+        onCerrar={tutorial.avanzar}
+        onAtras={tutorial.pedirSalir}
+        reemplazo={tutorial.confirmandoSalida ? <ConfirmarSalidaTutorial centrado /> : null}
+      />
 
       {/* Tutorial de bienvenida: la tarjeta inicial y los cartelitos de Inicio (la final va en App.js) */}
       {enfocada && <CapaTutorial escena={ESCENAS.INICIO} />}

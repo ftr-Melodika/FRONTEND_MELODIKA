@@ -76,7 +76,13 @@ export function LeccionScreen({ route, navigation }) {
   useRuidoAmbiente(!finishing && (!!fin || pasoActual === 'teoria' || respondiendoPreguntas || mostrarIntro || (jugandoInmersiva && pausado)));
   const salirDeLaClase = () => (irAtras ? irAtras() : navigation.goBack());
   // Tutorial de bienvenida: los cartelitos de la primera clase y, una sola vez, el consejo de la pausa
-  const escenaTutorial = useTutorialEnLeccion(pasoActual);
+  const escenaTutorial = useTutorialEnLeccion(pasoActual, {
+    irAPractica: () => {
+      const practica = pasos.indexOf('practica');
+      if (practica >= 0) setIndice(practica);
+    },
+    terminada: !!fin,
+  });
   const consejoPausa = useConsejoPausa(perfilId, jugandoInmersiva);
 
   // Con la ventana de la cejilla abierta, la práctica de atrás deja de escuchar

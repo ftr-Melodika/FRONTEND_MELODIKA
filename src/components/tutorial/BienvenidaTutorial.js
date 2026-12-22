@@ -12,6 +12,7 @@ import { Icono, COLORES_ICONO } from '../icono/Icono';
 import { COLORES } from '../../theme/colores';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useTutorial } from '../../hooks/tutorial/useTutorial';
+import { ConfirmarSalidaTutorial } from './ConfirmarSalidaTutorial';
 import { TIPOS_PASO } from '../../utils/tutorial/pasos';
 import { textoFinal } from '../../utils/tutorial/recorrido';
 
@@ -34,7 +35,16 @@ export function BienvenidaTutorial({ nombre, onConGuitarra, onSinGuitarra, onSal
   );
 }
 
+// "Saltear" y el "atrás" de Android preguntan "¿Salir del tutorial?" adentro de la misma tarjeta
 export function InvitacionMuestra({ onVer, onSaltear }) {
+  const { confirmandoSalida } = useTutorial();
+  if (confirmandoSalida) {
+    return (
+      <ModalTarjeta onCerrar={onSaltear} style={styles.tarjeta}>
+        <ConfirmarSalidaTutorial centrado />
+      </ModalTarjeta>
+    );
+  }
   return (
     <ModalTarjeta onCerrar={onSaltear} style={styles.tarjeta}>
       <Icono nombre="play" tamano={44} acento={COLORES_ICONO.violeta} />

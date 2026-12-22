@@ -65,6 +65,14 @@ export function omitirPaso(recorrido) {
   return indice < pasos.length ? { ...recorrido, indice } : null;
 }
 
+// El recorrido saltando directo a la tarjeta final (ej. la clase terminó antes de que se lean los últimos
+// cartelitos), o el mismo si no hay recorrido
+export function irAlFinal(recorrido) {
+  if (!recorrido) return recorrido;
+  const indice = pasosDe(recorrido.variante).findIndex((p) => p.tipo === TIPOS_PASO.FIN);
+  return indice >= 0 ? { ...recorrido, indice } : recorrido;
+}
+
 // Si tocar ese objetivo hace avanzar el paso actual (solo en los pasos que esperan un toque)
 export function tocaAvanzar(paso, objetivoId) {
   return !!paso && paso.tipo === TIPOS_PASO.CARTELITO && paso.esperaToque && paso.objetivo === objetivoId;

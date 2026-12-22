@@ -140,7 +140,10 @@ function Tic() {
 // El objetivo no importa: alcanza con que se oiga una nota que se mantiene
 const nuevoDetector = () => crearDetector({ tipo: 'nota', nombre: 'Mi', posiciones: [], midis: [40] }, { ruido: ruidoMedido() });
 
-export function PrimeraCuerdaModal({ visible, onCerrar }) {
+// `onAtras` (opcional): el "atrás" de Android; si no se pasa, cierra igual que "Ahora no".
+// `reemplazo` (opcional): algo que va en lugar del contenido de la tarjeta (ej. la pregunta "¿Salir del tutorial?"),
+// adentro de la misma ventana: en iPhone una ventana nueva no se vería encima de esta.
+export function PrimeraCuerdaModal({ visible, onCerrar, onAtras, reemplazo }) {
   const [sono, setSono] = useState(false);
   const detector = useRef(null);
   const yaSono = useRef(false);
@@ -162,8 +165,9 @@ export function PrimeraCuerdaModal({ visible, onCerrar }) {
     }
   };
 
-  // El micrófono solo está abierto hasta que suena la primera cuerda
-  const estado = useMicrofonoConRuido(procesarBuffer, visible && !sono);
+  // El micrófono solo está abierto hasta que suena la primera cuerda (y no mientras se muestra otra cosa en la
+  // tarjeta, como la pregunta de salir del tutorial)
+  const estado = useMicrofonoConRuido(procesarBuffer, visible && !sono && !reemplazo);
 
   // Al empezar a escuchar se toma el ruido que se haya medido recién
   useEffect(() => {
@@ -189,16 +193,20 @@ export function PrimeraCuerdaModal({ visible, onCerrar }) {
       visible={visible}
       {...PROPS_CORTINA}
       animationType="fade"
-      onRequestClose={onCerrar}
+      onRequestClose={onAtras ?? onCerrar}
     >
       <View style={styles.fondo}>
         <View style={styles.tarjeta}>
+          {reemplazo ?? (
+          <>
           <Text style={styles.titulo}>{sono ? '¡Muy bien!' : estado === 'midiendo' ? 'Todavía no toques' : 'Tocá cualquier cuerda para comenzar'}</Text>
           <View style={styles.centro}>
             {sono ? <Tic /> : <Text style={styles.guitarra}>🎸</Text>}
           </View>
           <Text style={[styles.ayuda, sinMicrofono && !sono && styles.ayudaError]}>{ayuda}</Text>
           {!sono && <Button title="Ahora no" variant="secondary" onPress={onCerrar} style={styles.boton} />}
+          </>
+          )}
         </View>
         <Confeti activo={sono} />
       </View>

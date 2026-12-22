@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { posicionCartelito, posicionEnEsquina, posicionAlCostado, agrandarHueco, MARGEN_BORDE, SEPARACION } from '../../../src/utils/tutorial/posicionCartelito.js';
+import { posicionCartelito, posicionEnEsquina, posicionAlCostado, enZonaSegura, agrandarHueco, MARGEN_BORDE, SEPARACION } from '../../../src/utils/tutorial/posicionCartelito.js';
 
 const pantalla = { ancho: 900, alto: 400 };
 const cartelito = { ancho: 290, alto: 130 };
@@ -61,6 +61,16 @@ test('posicionCartelito: con anchoMinimo, si no entra con su ancho va más angos
   assert.ok(pos.left + pos.ancho <= pantalla.ancho - MARGEN_BORDE);
 });
 
+test('enZonaSegura: en un iPhone con isla dinámica, el cartelito queda al costado del menú de pausa', () => {
+  // iPhone 15 apaisado: 852 x 393, 59 de cada costado. El menú de pausa (320 + el relleno del hueco) va al centro
+  const telefono = { ancho: 852, alto: 393 };
+  const hueco = { x: 260, y: 40, ancho: 332, alto: 313 };
+  const pos = enZonaSegura(posicionCartelito, { hueco, pantalla: telefono, cartelito, anchoMinimo: 150 }, { izq: 59, der: 59, abajo: 21 });
+  assert.strictEqual(pos.lado, 'derecha');
+  assert.ok(pos.left >= hueco.x + hueco.ancho, 'no pisa el menú de pausa');
+  assert.ok(pos.left + pos.ancho <= telefono.ancho - 59, 'no se mete debajo de la isla');
+});
+
 test('posicionCartelito: con anchoMinimo, si tampoco entra angosto, va centrado', () => {
   const hueco = { x: 150, y: 40, ancho: 600, alto: 320 };
   const pos = posicionCartelito({ hueco, pantalla, cartelito, anchoMinimo: 200 });
@@ -92,6 +102,35 @@ test('posicionAlCostado: sin hueco va en el mismo lugar, sin flecha', () => {
   const pos = posicionAlCostado({ hueco: null, pantalla, cartelito, borde: 280 });
   assert.strictEqual(pos.left, 280 + SEPARACION);
   assert.strictEqual(pos.flecha, null);
+});
+
+test('enZonaSegura: con la isla dinámica a un costado, el cartelito no se mete debajo de ella', () => {
+  const zona = { izq: 59, der: 59, arriba: 0, abajo: 21 };
+  // Algo del encabezado cerca de la izquierda y pegado a la derecha (la racha)
+  const izquierda = enZonaSegura(posicionCartelito, { hueco: { x: 120, y: 10, ancho: 36, alto: 36 }, pantalla, cartelito }, zona);
+  const derecha = enZonaSegura(posicionCartelito, { hueco: { x: 780, y: 10, ancho: 60, alto: 36 }, pantalla, cartelito }, zona);
+  assert.ok(izquierda.left >= 59 + MARGEN_BORDE);
+  assert.ok(derecha.left + cartelito.ancho <= pantalla.ancho - 59 - MARGEN_BORDE);
+  // La flechita sigue apuntando al centro del objetivo
+  assert.strictEqual(izquierda.left + izquierda.flecha, 120 + 18);
+});
+
+test('enZonaSegura: la esquina de los pasos sin oscuro queda arriba de la barrita de abajo', () => {
+  const pos = enZonaSegura(posicionEnEsquina, { pantalla, cartelito }, { izq: 59, der: 59, abajo: 21 });
+  assert.strictEqual(pos.left, pantalla.ancho - 59 - MARGEN_BORDE - cartelito.ancho);
+  assert.strictEqual(pos.top, pantalla.alto - 21 - MARGEN_BORDE - cartelito.alto);
+});
+
+test('enZonaSegura: en el menú lateral, el borde se mide igual y la columna no cambia', () => {
+  const sin = posicionAlCostado({ hueco: { x: 70, y: 100, ancho: 200, alto: 40 }, pantalla, cartelito, borde: 339 });
+  const con = enZonaSegura(posicionAlCostado, { hueco: { x: 70, y: 100, ancho: 200, alto: 40 }, pantalla, cartelito, borde: 339 }, { izq: 59, der: 59 });
+  assert.strictEqual(con.left, sin.left);
+  assert.strictEqual(con.top, sin.top);
+});
+
+test('enZonaSegura: sin zona (Android sin recorte) da lo mismo que la cuenta sola', () => {
+  const hueco = { x: 330, y: 90, ancho: 240, alto: 240 };
+  assert.deepStrictEqual(enZonaSegura(posicionCartelito, { hueco, pantalla, cartelito }, null), posicionCartelito({ hueco, pantalla, cartelito }));
 });
 
 test('agrandarHueco: suma el relleno sin salirse de la pantalla', () => {

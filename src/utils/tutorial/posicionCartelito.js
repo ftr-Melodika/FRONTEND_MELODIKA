@@ -92,6 +92,20 @@ export function posicionAlCostado({ hueco, pantalla, cartelito, borde }) {
   return { left, top, lado: 'derecha', flecha: limitar(centroY - top, MARGEN_FLECHA, cartelito.alto - MARGEN_FLECHA) };
 }
 
+// Corre cualquiera de estas cuentas (`calcular`: posicionCartelito, posicionAlCostado o posicionEnEsquina) adentro
+// de la zona segura de la pantalla, para que el cartelito no quede debajo de la isla dinámica, el recorte de la
+// cámara o la barrita de abajo. `zona`: cuánto ocupa cada borde que no es seguro ({ izq, der, arriba, abajo }).
+export function enZonaSegura(calcular, { pantalla, hueco, borde, ...resto }, zona) {
+  const { izq = 0, der = 0, arriba = 0, abajo = 0 } = zona ?? {};
+  const posicion = calcular({
+    ...resto,
+    pantalla: { ancho: pantalla.ancho - izq - der, alto: pantalla.alto - arriba - abajo },
+    hueco: hueco && { ...hueco, x: hueco.x - izq, y: hueco.y - arriba },
+    borde: borde == null ? borde : borde - izq,
+  });
+  return { ...posicion, left: posicion.left + izq, top: posicion.top + arriba };
+}
+
 // Para los pasos sin oscuro (se mira la pantalla entera): el cartelito va abajo a la derecha, sin flecha
 export function posicionEnEsquina({ pantalla, cartelito }) {
   return {

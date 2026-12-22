@@ -16,6 +16,7 @@ import { CourseMap } from '../../components/home/CourseMap';
 import { CourseList } from '../../components/home/CourseList';
 import { TarjetasSkeleton } from '../../components/ui/estados/Skeleton';
 import { useTutorial } from '../../hooks/tutorial/useTutorial';
+import { useConfirmarSalidaTutorial } from '../../hooks/tutorial/useConfirmarSalidaTutorial';
 import { FASES } from '../../context/TutorialContext';
 import { VARIANTES } from '../../utils/tutorial/recorrido';
 import { estadoDesdeMenu } from '../../utils/navegacion';
@@ -171,6 +172,10 @@ export function CursosScreen({ navigation, route }) {
   // Solicitudes), "atrás" es de esa pantalla.
   const enRecorrido = tutorial.fase === FASES.RECORRIENDO;
   const { pedirSalir } = tutorial;
+  // Salir de Cursos de otra forma (gesto de volver de iPhone, "← Volver") también pregunta, mientras acá haya algo
+  // del tutorial a la vista que muestre la pregunta (un cartelito de Cursos o la invitación a la clase de muestra)
+  const tutorialAca = tutorial.paso?.escena === ESCENAS.CURSOS || tutorial.paso?.tipo === TIPOS_PASO.MUESTRA;
+  useConfirmarSalidaTutorial(enRecorrido && tutorialAca);
   useFocusEffect(
     useCallback(() => {
       if (!cursoElegido && !enRecorrido) return undefined;

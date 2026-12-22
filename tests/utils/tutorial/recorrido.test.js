@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import {
-  VARIANTES, pasosDe, iniciarRecorrido, pasoActual, avanzarRecorrido, omitirPaso, tocaAvanzar, numeroDePaso, textoFinal,
+  VARIANTES, pasosDe, iniciarRecorrido, pasoActual, avanzarRecorrido, omitirPaso, tocaAvanzar, numeroDePaso, textoFinal, irAlFinal,
 } from '../../../src/utils/tutorial/recorrido.js';
 import { PASOS, ESCENAS } from '../../../src/utils/tutorial/pasos.js';
 
@@ -131,4 +131,14 @@ test('recorrido: sin guitarra y en el repaso se termina con la clase de muestra,
   assert.strictEqual(tocaAvanzar(PASOS.muestraEmpezar, 'empezarPractica'), true);
   assert.strictEqual(tocaAvanzar(PASOS.muestraPausa, 'zonaMuestra'), true);
   assert.strictEqual(tocaAvanzar(PASOS.muestraMastil, 'mastilMuestra'), false);
+});
+
+test('irAlFinal: desde un paso de la clase salta directo a la tarjeta final', () => {
+  const pasos = pasosDe(VARIANTES.CON_GUITARRA);
+  const enLaAguja = { variante: VARIANTES.CON_GUITARRA, indice: pasos.findIndex((p) => p.id === 'afinacionCuerdas') };
+  assert.strictEqual(pasoActual(irAlFinal(enLaAguja)).id, 'fin');
+});
+
+test('irAlFinal: sin recorrido no hace nada', () => {
+  assert.strictEqual(irAlFinal(null), null);
 });

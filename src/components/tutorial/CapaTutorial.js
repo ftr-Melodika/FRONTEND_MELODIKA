@@ -20,11 +20,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CartelitoTutorial, ANCHO_CARTELITO, ANCHO_MINIMO_CARTELITO } from './CartelitoTutorial';
 import { ManitoTutorial } from './ManitoTutorial';
 import { useTutorial } from '../../hooks/tutorial/useTutorial';
 import { TIPOS_PASO } from '../../utils/tutorial/pasos';
-import { agrandarHueco, posicionAlCostado, posicionCartelito, posicionEnEsquina } from '../../utils/tutorial/posicionCartelito';
+import { agrandarHueco, enZonaSegura, posicionAlCostado, posicionCartelito, posicionEnEsquina } from '../../utils/tutorial/posicionCartelito';
 import { caminoConHueco, interpolarHueco } from '../../utils/tutorial/hueco';
 import { COLORES } from '../../theme/colores';
 
@@ -63,7 +64,8 @@ function useHuecoAnimado() {
 }
 
 export function CapaTutorial({ escena, ubicar, alCostadoDe }) {
-  const { paso, numero, versionObjetivos, buscarObjetivo, avanzar, omitir, terminar } = useTutorial();
+  const { paso, numero, versionObjetivos, buscarObjetivo, avanzar, omitir, pedirSalir, confirmandoSalida } = useTutorial();
+  const insets = useSafeAreaInsets();
   const activo = paso?.tipo === TIPOS_PASO.CARTELITO && paso.escena === escena;
   const sinOscuro = activo && paso.sinOscuro;
 
@@ -181,19 +183,22 @@ export function CapaTutorial({ escena, ubicar, alCostadoDe }) {
   };
 
   const medidaCartelito = { ancho: ANCHO_CARTELITO, alto: altoCartelito };
+  // El cartelito se ubica adentro de la zona segura: nunca debajo de la isla dinámica, la cámara o la barrita de abajo
+  const zonaSegura = { izq: insets.left, der: insets.right, arriba: insets.top, abajo: insets.bottom };
   let posicion = null;
-  if (pantalla && sinOscuro) posicion = posicionEnEsquina({ pantalla, cartelito: medidaCartelito });
-  else if (pantalla && alCostadoDe != null && hueco !== MIDIENDO) posicion = posicionAlCostado({ hueco, pantalla, cartelito: medidaCartelito, borde: alCostadoDe });
-  else if (pantalla && hueco !== MIDIENDO) posicion = posicionCartelito({ hueco, pantalla, cartelito: medidaCartelito, anchoMinimo: ANCHO_MINIMO_CARTELITO });
+  if (pantalla && sinOscuro) posicion = enZonaSegura(posicionEnEsquina, { pantalla, cartelito: medidaCartelito }, zonaSegura);
+  else if (pantalla && alCostadoDe != null && hueco !== MIDIENDO) posicion = enZonaSegura(posicionAlCostado, { hueco, pantalla, cartelito: medidaCartelito, borde: alCostadoDe }, zonaSegura);
+  else if (pantalla && hueco !== MIDIENDO) posicion = enZonaSegura(posicionCartelito, { hueco, pantalla, cartelito: medidaCartelito, anchoMinimo: ANCHO_MINIMO_CARTELITO }, zonaSegura);
 
   const medido = hueco && hueco !== MIDIENDO;
   // El hueco deja pasar los toques solo cuando ya está en su lugar y el paso pide tocarlo
-  const huecoTocable = medido && paso.esperaToque;
+  // Mientras pregunta "¿Salir del tutorial?", lo de abajo no responde (que no avance sin querer)
+  const huecoTocable = medido && paso.esperaToque && !confirmandoSalida;
 
   return (
     <View ref={capaRef} collapsable={false} style={[StyleSheet.absoluteFill, styles.capa]} pointerEvents="box-none" onLayout={alAcomodarse}>
       {sinOscuro
-        ? !paso.esperaToque && <View {...FRENA_TOQUES} style={StyleSheet.absoluteFill} />
+        ? (!paso.esperaToque || confirmandoSalida) && <View {...FRENA_TOQUES} style={StyleSheet.absoluteFill} />
         : hayHueco && hueco !== null
           ? <ZonaOscura animacion={animacion} pantalla={pantalla} hueco={huecoTocable ? hueco : null} />
           : <View {...FRENA_TOQUES} style={[StyleSheet.absoluteFill, !(hueco === MIDIENDO && veniaSinOscuro.current) && styles.oscuro]} />}
@@ -204,7 +209,8 @@ export function CapaTutorial({ escena, ubicar, alCostadoDe }) {
           numero={numero}
           posicion={posicion}
           onSiguiente={avanzar}
-          onSaltear={terminar}
+          confirmandoSalida={confirmandoSalida}
+          onSaltear={pedirSalir}
           onMedir={({ alto }) => setAltoCartelito((a) => (Math.abs(a - alto) < 1 ? a : alto))}
         />
       )}

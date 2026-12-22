@@ -4,16 +4,19 @@
 // Una flechita apunta a lo iluminado.
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Button } from '../ui/Button';
+import { ConfirmarSalidaTutorial } from './ConfirmarSalidaTutorial';
 import { COLORES } from '../../theme/colores';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 
 export const ANCHO_CARTELITO = 290;
-// Si al lado de lo iluminado no entra con su ancho, se angosta hasta acá antes de ponerse encima (ej. el menú de pausa)
-export const ANCHO_MINIMO_CARTELITO = 200;
+// Si al lado de lo iluminado no entra con su ancho, se angosta hasta acá antes de ponerse encima (ej. el menú de pausa:
+// en un iPhone con isla dinámica quedan unos 177 puntos a cada costado, y con 200 caía encima del menú)
+export const ANCHO_MINIMO_CARTELITO = 150;
 const TAM_FLECHA = 14;
 
 // posicion: { left, top, lado, flecha, ancho? } (ver utils/tutorial/posicionCartelito.js)
-export function CartelitoTutorial({ paso, numero, posicion, onSiguiente, onSaltear, onMedir }) {
+// `confirmandoSalida`: en vez de la explicación, pregunta "¿Salir del tutorial?" (lo pide "Saltear tutorial")
+export function CartelitoTutorial({ paso, numero, posicion, confirmandoSalida, onSiguiente, onSaltear, onMedir }) {
   const esUltimo = !!numero && numero.actual === numero.total; // El último cartelito dice "Terminar"
   return (
     <View
@@ -22,6 +25,16 @@ export function CartelitoTutorial({ paso, numero, posicion, onSiguiente, onSalte
       accessibilityLiveRegion="polite"
     >
       {posicion.lado && <View pointerEvents="none" style={[styles.flecha, estiloFlecha(posicion)]} />}
+      {confirmandoSalida ? <ConfirmarSalidaTutorial /> : (
+        <ExplicacionPaso paso={paso} numero={numero} esUltimo={esUltimo} onSiguiente={onSiguiente} onSaltear={onSaltear} />
+      )}
+    </View>
+  );
+}
+
+function ExplicacionPaso({ paso, numero, esUltimo, onSiguiente, onSaltear }) {
+  return (
+    <>
       <View style={styles.encabezado}>
         <Text style={styles.titulo}>{paso.titulo}</Text>
         {numero && <Text style={styles.numero}>Paso {numero.actual} de {numero.total}</Text>}
@@ -34,7 +47,7 @@ export function CartelitoTutorial({ paso, numero, posicion, onSiguiente, onSalte
         {(!paso.esperaToque || paso.sinOscuro)
           && <Button title={esUltimo ? 'Terminar' : 'Siguiente'} tamano="chico" iconoDerecha={esUltimo ? undefined : 'adelante'} onPress={onSiguiente} style={styles.boton} />}
       </View>
-    </View>
+    </>
   );
 }
 

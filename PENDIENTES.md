@@ -13,6 +13,9 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
   - Tutorial: el marco amarillo y lo iluminado coinciden, con esquinas redondeadas; en Android, sin rayas de luz al pasar de un paso a otro. Paso 23 ("En pausa"): el menú queda centrado y el cartelito al costado, más angosto, sin taparlo.
   - Encabezados: el título centrado en todas las pantallas (Inicio, Cursos, Canciones, Grupos, Mi perfil…); en Cursos sin "Hola"; en Inicio el saludo sin manito.
   - Tutorial en el menú lateral: el cartelito siempre a la derecha del menú, bajando hasta cada opción (pasos 8 a 15).
+  - "¿Salir del tutorial?" en todos lados (iPhone y Android): "Saltear tutorial" en cada paso (también en el menú lateral, pasos 8 a 15), la invitación a la clase de muestra, "atrás" en "Tocá cualquier cuerda", el gesto de volver del iPhone en Cursos, la clase y la clase de muestra. Con [Seguir con el tutorial] sigue donde estaba; con [Salir] termina (y si era un gesto de volver, recién ahí vuelve).
+  - En la primera clase con guitarra, "Siguiente" en "Qué hacer" pasa la clase a la afinación sola.
+  - Con el iPhone apaisado (isla a la izquierda y a la derecha): ningún cartelito queda debajo de la isla.
   - Menú, Volver, campanita, XP y racha del mismo alto (chicos, como antes la campanita); las tarjetitas de Logros, Progreso y Ranking con el texto adentro.
 - **Lecciones tras el refactor de `LeccionScreen`:** terminar una lección, saltear, pausa, "No me sale" en la cejilla y error de guardado con "Reintentar" (todo igual que antes, con guitarra).
 - **"¿Quién va a tocar hoy?"** con el servidor caído (error 5xx): ya no aparece "Cerrar sesión", solo "Reintentar". Sin internet o con sesión vencida el botón sigue.

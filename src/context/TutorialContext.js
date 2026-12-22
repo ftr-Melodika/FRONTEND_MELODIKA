@@ -8,9 +8,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from './AuthContext';
-import { useAvisos } from '../hooks/useAvisos';
 import { marcarConsejoPausa } from '../hooks/tutorial/useConsejoPausa';
-import { VARIANTES, avanzarRecorrido, iniciarRecorrido, numeroDePaso, omitirPaso, pasoActual, tocaAvanzar } from '../utils/tutorial/recorrido';
+import { TIPOS_PASO } from '../utils/tutorial/pasos';
+import { VARIANTES, avanzarRecorrido, iniciarRecorrido, irAlFinal, numeroDePaso, omitirPaso, pasoActual, tocaAvanzar } from '../utils/tutorial/recorrido';
 
 export const TutorialContext = createContext(null);
 
@@ -24,14 +24,16 @@ const SIN_TUTORIAL = { perfilId: null, fase: FASES.LIBRE, recorrido: null };
 
 // Cómo queda el estado después del paso actual: el siguiente, o el tutorial terminado.
 // `terminado` hace que se borre la marca del celular (ver el efecto del proveedor).
+// `confirmandoSalida`: se está preguntando "¿Salir del tutorial?"; al pasar de paso o terminar, se deja de preguntar.
 function siguienteEstado(e, pasar = avanzarRecorrido) {
   const siguiente = pasar(e.recorrido);
-  return siguiente ? { ...e, recorrido: siguiente } : { ...e, fase: FASES.LIBRE, recorrido: null, terminado: true };
+  return siguiente
+    ? { ...e, recorrido: siguiente, confirmandoSalida: false }
+    : { ...e, fase: FASES.LIBRE, recorrido: null, terminado: true, confirmandoSalida: false };
 }
 
 export function TutorialProvider({ children }) {
   const { perfil } = useContext(AuthContext);
-  const { mostrarAlerta } = useAvisos();
   const perfilId = perfil?.id ?? null;
   const [estado, setEstado] = useState(SIN_TUTORIAL);
   // Perfiles a los que se les ofreció en esta sesión: por si no se pudo guardar la marca en el celular
@@ -79,7 +81,7 @@ export function TutorialProvider({ children }) {
   }, []);
 
   const terminar = useCallback(() => {
-    setEstado((e) => ({ ...e, fase: FASES.LIBRE, recorrido: null, terminado: true }));
+    setEstado((e) => ({ ...e, fase: FASES.LIBRE, recorrido: null, terminado: true, confirmandoSalida: false }));
   }, []);
 
   // Terminado o salteado: se borra la marca y no se vuelve a ofrecer
@@ -91,12 +93,12 @@ export function TutorialProvider({ children }) {
 
   const empezar = useCallback((conGuitarra) => {
     const variante = conGuitarra ? VARIANTES.CON_GUITARRA : VARIANTES.SIN_GUITARRA;
-    setEstado((e) => ({ ...e, fase: FASES.RECORRIENDO, recorrido: iniciarRecorrido(variante), terminado: false }));
+    setEstado((e) => ({ ...e, fase: FASES.RECORRIENDO, recorrido: iniciarRecorrido(variante), terminado: false, confirmandoSalida: false }));
   }, []);
 
   // "Ver el tutorial" (Soporte, en el menú): el recorrido sin la pregunta de la guitarra
   const repasar = useCallback(() => {
-    setEstado((e) => ({ ...e, fase: FASES.RECORRIENDO, recorrido: iniciarRecorrido(VARIANTES.REPASO), terminado: false }));
+    setEstado((e) => ({ ...e, fase: FASES.RECORRIENDO, recorrido: iniciarRecorrido(VARIANTES.REPASO), terminado: false, confirmandoSalida: false }));
   }, []);
 
   const avanzar = useCallback(() => {
@@ -113,13 +115,50 @@ export function TutorialProvider({ children }) {
     setEstado((e) => (tocaAvanzar(pasoActual(e.recorrido), objetivoId) ? siguienteEstado(e) : e));
   }, []);
 
-  // Botón "atrás" de Android a mitad del tutorial
-  const pedirSalir = useCallback(() => {
-    mostrarAlerta('¿Salir del tutorial?', 'Podés volver a verlo cuando quieras desde Soporte, en el menú.', [
-      { text: 'Seguir con el tutorial', style: 'cancel' },
-      { text: 'Salir', onPress: terminar },
-    ]);
-  }, [mostrarAlerta, terminar]);
+  // "¿Salir del tutorial?": lo piden "Saltear tutorial", el "atrás" de Android y salir de la pantalla a mitad del
+  // tutorial (gesto de volver de iOS, "← Volver", el menú). No es una alerta aparte: la pregunta la muestra lo que
+  // esté a la vista (el cartelito o la tarjeta del paso, ver ConfirmarSalidaTutorial), porque en iPhone una
+  // ventana nueva no aparece encima del menú lateral ni de otra tarjeta.
+  // `alSalir` (opcional): qué hacer si confirma, además de terminar (ej. seguir con la salida de la pantalla).
+  // Si ya se estaba preguntando, un nuevo pedido (otro "atrás") es como "Seguir con el tutorial". Dos pedidos en el
+  // mismo instante (dos pantallas que salen juntas) cuentan como uno.
+  // En la tarjeta final no hace falta preguntar: termina (y sigue la salida pedida).
+  const alSalirRef = useRef(null);
+  const vigenteRef = useRef(vigente);
+  vigenteRef.current = vigente;
+  const pedirSalir = useCallback((alSalir) => {
+    const e = vigenteRef.current;
+    const despues = typeof alSalir === 'function' ? alSalir : null;
+    if (e.fase !== FASES.RECORRIENDO) return;
+    if (pasoActual(e.recorrido)?.tipo === TIPOS_PASO.FIN) {
+      setEstado(siguienteEstado);
+      despues?.();
+      return;
+    }
+    if (e.confirmandoSalida) {
+      setEstado((s) => ({ ...s, confirmandoSalida: false }));
+      return;
+    }
+    alSalirRef.current = despues;
+    setEstado((s) => ({ ...s, confirmandoSalida: true }));
+  }, []);
+
+  // La clase terminó antes de que se leyeran los últimos cartelitos (ej. se afinaron las 6 cuerdas): directo a
+  // la tarjeta final, que se ve sobre cualquier pantalla
+  const irAlFinalDelTutorial = useCallback(() => {
+    setEstado((e) => (e.fase === FASES.RECORRIENDO ? { ...e, recorrido: irAlFinal(e.recorrido), confirmandoSalida: false } : e));
+  }, []);
+
+  const seguirTutorial = useCallback(() => {
+    setEstado((e) => ({ ...e, confirmandoSalida: false }));
+  }, []);
+
+  const confirmarSalida = useCallback(() => {
+    const alSalir = alSalirRef.current;
+    alSalirRef.current = null;
+    terminar();
+    alSalir?.();
+  }, [terminar]);
 
   const registrarObjetivo = useCallback((id, ref) => {
     objetivos.current.set(id, ref);
@@ -138,6 +177,7 @@ export function TutorialProvider({ children }) {
 
   const valor = useMemo(() => ({
     fase: vigente.fase,
+    confirmandoSalida: vigente.fase === FASES.RECORRIENDO && !!vigente.confirmandoSalida,
     variante: vigente.recorrido?.variante ?? null,
     paso,
     numero: numeroDePaso(vigente.recorrido),
@@ -150,10 +190,13 @@ export function TutorialProvider({ children }) {
     tocar,
     terminar,
     pedirSalir,
+    seguirTutorial,
+    confirmarSalida,
+    irAlFinal: irAlFinalDelTutorial,
     registrarObjetivo,
     avisarMovimiento,
     buscarObjetivo,
-  }), [vigente.fase, vigente.recorrido, paso, versionObjetivos, ofrecerTutorial, empezar, repasar, avanzar, omitir, tocar, terminar, pedirSalir, registrarObjetivo, avisarMovimiento, buscarObjetivo]);
+  }), [vigente.fase, vigente.confirmandoSalida, vigente.recorrido, paso, versionObjetivos, ofrecerTutorial, empezar, repasar, avanzar, omitir, tocar, terminar, pedirSalir, seguirTutorial, confirmarSalida, irAlFinalDelTutorial, registrarObjetivo, avisarMovimiento, buscarObjetivo]);
 
   return <TutorialContext.Provider value={valor}>{children}</TutorialContext.Provider>;
 }
