@@ -5,11 +5,13 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MenuButton } from '../menu/MenuButton';
 import { SideMenu } from '../menu/SideMenu';
+import { BotonVolver } from '../menu/BotonVolver';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { COLORES } from '../../theme/colores';
 import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
 
-export function LeccionSidebar({ leccion, paso, totalPasos, instruccion }) {
+// `onVolver`: la flecha "← Volver" que sale de la clase
+export function LeccionSidebar({ leccion, paso, totalPasos, instruccion, onVolver }) {
   const insets = useSafeAreaInsets();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -17,8 +19,9 @@ export function LeccionSidebar({ leccion, paso, totalPasos, instruccion }) {
     <View style={[styles.sidebar, { marginLeft: Math.max(insets.left, 10) }]}>
       <View style={styles.topRow}>
         <MenuButton onPress={() => setIsMenuOpen(true)} />
-        <Text style={styles.pasosText}>Paso {paso} de {totalPasos}</Text>
+        {onVolver && <BotonVolver onPress={onVolver} />}
       </View>
+      <Text style={styles.pasosText}>Paso {paso} de {totalPasos}</Text>
 
       <Text style={styles.title} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.75}>
         {leccion?.titulo || 'Lección'}
@@ -51,7 +54,7 @@ export function LeccionSidebar({ leccion, paso, totalPasos, instruccion }) {
 const styles = StyleSheet.create({
   sidebar: { width: '30%', backgroundColor: 'rgba(255, 255, 255, 0.05)', borderRadius: 20, padding: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  pasosText: { color: '#fff', fontSize: 13, fontWeight: 'bold' },
+  pasosText: { color: '#fff', fontSize: 13, fontWeight: 'bold', marginBottom: 8 },
   title: { fontSize: 20, color: '#fff', fontFamily: FUENTE_TITULO, fontWeight: 'bold', marginBottom: 6 },
   xpText: { color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: '600', marginBottom: 10 },
   dotsRow: { flexDirection: 'row', gap: 6, marginBottom: 10 },

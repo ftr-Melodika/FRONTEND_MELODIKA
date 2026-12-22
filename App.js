@@ -1,6 +1,8 @@
 import React from 'react';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { FUENTES_A_CARGAR } from './src/theme/fuentes';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient, opcionesPersistencia } from './src/api/queryClient';
 // Importamos el Provider que acabamos de crear
@@ -21,6 +23,11 @@ import { AppNavigator } from './src/navigation/AppNavigator';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function App() {
+  // La fuente de los títulos viene adentro de la app: mientras se carga sigue la pantalla de inicio.
+  // Si fallara, la app arranca igual con la letra del sistema.
+  const [fuentesListas, errorFuentes] = useFonts(FUENTES_A_CARGAR);
+  if (!fuentesListas && !errorFuentes) return null;
+
   return (
     // La caché de datos va afuera: la usan todas las pantallas y se guarda entre aperturas de la app
     <PersistQueryClientProvider client={queryClient} persistOptions={opcionesPersistencia}>

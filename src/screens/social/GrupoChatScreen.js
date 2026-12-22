@@ -8,6 +8,7 @@ import { useAlturaTeclado } from '../../hooks/ui/useAlturaTeclado';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
+import { BotonVolver } from '../../components/menu/BotonVolver';
 import { EstadoError } from '../../components/ui/estados/EstadoError';
 import { LoadingModal } from '../../components/ui/estados/LoadingModal';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
@@ -70,7 +71,7 @@ export function GrupoChatScreen({ route, navigation }) {
     if (!salio) setConfirmandoSalida(false);
   };
 
-  const volver = <Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />;
+  const volver = <BotonVolver onPress={() => navigation.goBack()} />;
 
   return (
     <Background>

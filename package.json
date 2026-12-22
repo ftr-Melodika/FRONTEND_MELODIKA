@@ -25,6 +25,7 @@
     "expo-audio": "~58.0.11",
     "expo-auth-session": "~58.0.20",
     "expo-blur": "~58.0.6",
+    "expo-font": "~58.0.12",
     "expo-image": "~58.0.19",
     "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",

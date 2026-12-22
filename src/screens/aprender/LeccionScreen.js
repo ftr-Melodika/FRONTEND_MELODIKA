@@ -255,6 +255,7 @@ export function LeccionScreen({ route, navigation }) {
           paso={indice + 1}
           totalPasos={pasos.length}
           instruccion={instruccion}
+          onVolver={() => navigation.goBack()}
         />
 
         <View style={styles.mainContent}>

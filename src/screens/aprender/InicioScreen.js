@@ -126,6 +126,7 @@ export function InicioScreen({ navigation }) {
           cuenta={cuenta}
           titulo="Inicio"
           iconoTitulo="casa"
+          conSaludo
           onOpenMenu={() => {
             setIsMenuOpen(true);
             tutorial.tocar('botonMenu');

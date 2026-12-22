@@ -8,6 +8,12 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
   - **Revisar el código buscando diferencias entre iOS y Android:** el `Modal` del menú (`SideMenu`), sombras y elevación de la capa del tutorial (`CapaTutorial`), `measureInWindow` (medición del hueco), barra de estado y zonas seguras.
 
 ## Probar en el celular (lo prueba el usuario)
+- **Ajustes del 2026-12-22 (recompilar antes: `npm run android` y EAS para iOS, por la fuente nueva):**
+  - Títulos con la misma letra en iPhone y Android: la que había antes en Android.
+  - Tutorial: el marco amarillo y lo iluminado coinciden, con esquinas redondeadas; en Android, sin rayas de luz al pasar de un paso a otro. Paso 23 ("En pausa"): el menú queda centrado y el cartelito al costado, más angosto, sin taparlo.
+  - Encabezados: el título centrado en todas las pantallas (Inicio, Cursos, Canciones, Grupos, Mi perfil…); en Cursos sin "Hola"; en Inicio el saludo sin manito.
+  - Tutorial en el menú lateral: el cartelito siempre a la derecha del menú, bajando hasta cada opción (pasos 8 a 15).
+  - Menú, Volver, campanita, XP y racha del mismo alto (chicos, como antes la campanita); las tarjetitas de Logros, Progreso y Ranking con el texto adentro.
 - **Lecciones tras el refactor de `LeccionScreen`:** terminar una lección, saltear, pausa, "No me sale" en la cejilla y error de guardado con "Reintentar" (todo igual que antes, con guitarra).
 - **"¿Quién va a tocar hoy?"** con el servidor caído (error 5xx): ya no aparece "Cerrar sesión", solo "Reintentar". Sin internet o con sesión vencida el botón sigue.
 - **Build de desarrollo** (`eas build --profile development`): ahora es un development client; y `expo-system-ui` instalado (probar el color de fondo en Android).

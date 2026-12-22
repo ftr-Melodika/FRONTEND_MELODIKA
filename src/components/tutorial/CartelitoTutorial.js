@@ -8,14 +8,16 @@ import { COLORES } from '../../theme/colores';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 
 export const ANCHO_CARTELITO = 290;
+// Si al lado de lo iluminado no entra con su ancho, se angosta hasta acá antes de ponerse encima (ej. el menú de pausa)
+export const ANCHO_MINIMO_CARTELITO = 200;
 const TAM_FLECHA = 14;
 
-// posicion: { left, top, lado, flecha } (ver utils/tutorial/posicionCartelito.js)
+// posicion: { left, top, lado, flecha, ancho? } (ver utils/tutorial/posicionCartelito.js)
 export function CartelitoTutorial({ paso, numero, posicion, onSiguiente, onSaltear, onMedir }) {
   const esUltimo = !!numero && numero.actual === numero.total; // El último cartelito dice "Terminar"
   return (
     <View
-      style={[styles.tarjeta, { left: posicion.left, top: posicion.top }]}
+      style={[styles.tarjeta, { left: posicion.left, top: posicion.top, width: posicion.ancho ?? ANCHO_CARTELITO }]}
       onLayout={(e) => onMedir?.({ ancho: e.nativeEvent.layout.width, alto: e.nativeEvent.layout.height })}
       accessibilityLiveRegion="polite"
     >
@@ -51,7 +53,7 @@ function estiloFlecha({ lado, flecha }) {
 
 const styles = StyleSheet.create({
   tarjeta: {
-    position: 'absolute', width: ANCHO_CARTELITO, padding: 14, borderRadius: 16,
+    position: 'absolute', padding: 14, borderRadius: 16,
     backgroundColor: COLORES.tarjeta, borderWidth: 1.5, borderColor: COLORES.lila,
     shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 8, elevation: 12,
   },
@@ -63,7 +65,8 @@ const styles = StyleSheet.create({
   titulo: { flexShrink: 1, color: '#fff', fontSize: 17, fontWeight: 'bold', fontFamily: FUENTE_TITULO },
   numero: { color: 'rgba(255,255,255,0.6)', fontSize: 11, fontWeight: '600' },
   texto: { color: 'rgba(255,255,255,0.9)', fontSize: 14, lineHeight: 20, marginTop: 6 },
-  pie: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 12 },
+  // Angosto, "Siguiente" baja a otra línea en vez de salirse
+  pie: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 12 },
   saltear: { color: 'rgba(255,255,255,0.7)', fontSize: 13, textDecorationLine: 'underline' },
   boton: { width: 'auto', marginVertical: 0, paddingHorizontal: 14 },
 });

@@ -15,7 +15,10 @@ export function GruposRecientes({ estado, onAbrirGrupo, onVerTodos }) {
   return (
     <View>
       <View style={styles.encabezado}>
-        <Text style={styles.titulo}>Tus grupos</Text>
+        <View style={styles.tituloBloque}>
+          <Text style={styles.titulo}>Tus grupos</Text>
+          <Text style={styles.subtitulo}>Los 3 más recientes</Text>
+        </View>
         {estado.hayGrupos && (
           <TouchableOpacity onPress={onVerTodos} hitSlop={10} accessibilityRole="button" accessibilityLabel="Ver todos tus grupos">
             <Text style={styles.verTodos}>Ver todos</Text>
@@ -68,7 +71,9 @@ const styles = StyleSheet.create({
   sinGrupos: { alignItems: 'center', paddingTop: 40 },
   sinGruposTexto: { color: 'rgba(255,255,255,0.85)', fontSize: 17, textAlign: 'center' },
   sinGruposBoton: { width: 220, marginTop: 14 },
+  tituloBloque: { flexShrink: 1 },
   titulo: { color: '#fff', fontSize: 20, fontWeight: 'bold', fontFamily: FUENTE_TITULO },
+  subtitulo: { color: 'rgba(255,255,255,0.65)', fontSize: 13, marginTop: 1 },
   verTodos: { color: '#fff', fontSize: 15, textDecorationLine: 'underline' },
   fila: {
     flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 10,

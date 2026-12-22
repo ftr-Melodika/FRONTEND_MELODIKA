@@ -7,6 +7,7 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
+import { BotonVolver } from '../../components/menu/BotonVolver';
 import { BotonConfirmar } from '../../components/ui/BotonConfirmar';
 import { EstadoError } from '../../components/ui/estados/EstadoError';
 import { LoadingModal } from '../../components/ui/estados/LoadingModal';
@@ -129,7 +130,7 @@ export function PerfilPublicoScreen({ route, navigation }) {
         <ScreenHeader
           title={datos ? `@${datos.username}` : 'Perfil'}
           conVolver={false}
-          right={<Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />}
+          right={<BotonVolver onPress={() => navigation.goBack()} />}
         />
 
         {!!error && <EstadoError mensaje={error} onReintentar={noDisponible ? undefined : () => consulta.refetch()} reintentando={consulta.isFetching} />}

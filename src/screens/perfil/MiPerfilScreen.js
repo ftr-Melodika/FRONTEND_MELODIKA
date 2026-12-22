@@ -24,7 +24,14 @@ export function MiPerfilScreen({ navigation }) {
   const consultaPerfil = usePerfil(perfil?.id);
   const esPublico = consultaPerfil.data?.esPublico ?? perfil?.esPublico;
 
-  const cambiarPerfil = () => navigation.reset({ index: 0, routes: [{ name: 'SelectUser' }] });
+  const cambiarPerfil = () => mostrarAlerta(
+    '¿Cambiar de perfil?',
+    'Vas a volver a la lista de perfiles para elegir otro.',
+    [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Cambiar', onPress: () => navigation.reset({ index: 0, routes: [{ name: 'SelectUser' }] }) },
+    ]
+  );
 
   const pedirCerrarSesion = () => mostrarAlerta(
     '¿Cerrar sesión?',

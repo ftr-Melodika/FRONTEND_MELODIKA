@@ -9,6 +9,7 @@ import { EstadoLista } from '../../components/ui/estados/EstadoLista';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
 import { Button } from '../../components/ui/Button';
+import { BotonVolver } from '../../components/menu/BotonVolver';
 import { BotonConfirmar } from '../../components/ui/BotonConfirmar';
 import { EditarRankingModal } from '../../components/ranking/EditarRankingModal';
 import { AuthContext } from '../../context/AuthContext';
@@ -80,7 +81,7 @@ export function RankingGrupoScreen({ route, navigation }) {
     />
   );
 
-  const volver = <Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />;
+  const volver = <BotonVolver onPress={() => navigation.goBack()} />;
   const acciones = (
     <>
       {esCreador && !confirmandoSalida && (

@@ -11,6 +11,7 @@ import { SideMenuHeader } from './SideMenuHeader';
 import { MenuItem } from './MenuItem';
 import { AccordotionItem } from './AccordotionItem';
 import { useTutorial } from '../../hooks/tutorial/useTutorial';
+import { useAvisos } from '../../hooks/useAvisos';
 import { CapaTutorial } from '../tutorial/CapaTutorial';
 import { desplazamientoParaVer } from '../../utils/tutorial/desplazarLista';
 import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
@@ -25,6 +26,7 @@ const RELLENO_LISTA = 5; // Espacio arriba de la primera opción
 // Durante el tutorial de bienvenida, los cartelitos del menú se dibujan acá adentro (si no, el Modal los taparía).
 export function SideMenu({ visible, onClose }) {
   const { logout, perfil } = useContext(AuthContext);
+  const { mostrarAlerta } = useAvisos();
   const navigation = useNavigation();
   const route = useRoute();
   const insets = useSafeAreaInsets();
@@ -154,9 +156,13 @@ export function SideMenu({ visible, onClose }) {
     await logout();
   };
 
+  // Pregunta antes de salir del perfil (se cierra el menú primero: la alerta va por encima de la pantalla)
   const handleCambiarPerfil = () => {
     onClose();
-    navigation.reset({ index: 0, routes: [{ name: 'SelectUser' }] });
+    mostrarAlerta('¿Cambiar de perfil?', 'Vas a volver a la lista de perfiles para elegir otro.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Cambiar', onPress: () => navigation.reset({ index: 0, routes: [{ name: 'SelectUser' }] }) },
+    ]);
   };
 
   return (
@@ -276,7 +282,7 @@ export function SideMenu({ visible, onClose }) {
           </ScrollView>
         </Animated.View>
 
-        <CapaTutorial escena={ESCENAS.MENU} ubicar={ubicarObjetivo} />
+        <CapaTutorial escena={ESCENAS.MENU} ubicar={ubicarObjetivo} alCostadoDe={anchoTotal} />
       </View>
     </Modal>
   );

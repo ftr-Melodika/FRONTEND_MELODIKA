@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Background } from '../../components/ui/Background';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { ALTO_BOTON_ENCABEZADO } from '../../components/ui/EncabezadoCentrado';
 import { Icono } from '../../components/icono/Icono';
 import { EstadoError } from '../../components/ui/estados/EstadoError';
 import { PracticaConDeteccion } from '../../components/leccion/practica/PracticaConDeteccion';
@@ -252,7 +253,7 @@ const styles = StyleSheet.create({
   columna: { flex: 1 },
   divisor: { width: 4, borderRadius: 2, marginVertical: 4 },
   columnaContenido: { gap: 10 },
-  volver: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.3)' },
+  volver: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: ALTO_BOTON_ENCABEZADO, paddingHorizontal: 12, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.3)' },
   volverTexto: { color: '#fff', fontWeight: 'bold', fontSize: 14 },
   artista: { color: 'rgba(255,255,255,0.9)', fontSize: 19, fontWeight: '600' },
   datos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

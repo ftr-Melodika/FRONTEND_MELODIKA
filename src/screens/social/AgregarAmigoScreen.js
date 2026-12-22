@@ -5,6 +5,7 @@ import { View, Text, ScrollView, Share, StyleSheet } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
+import { BotonVolver } from '../../components/menu/BotonVolver';
 import { EstadoError } from '../../components/ui/estados/EstadoError';
 import { InputField } from '../../components/form/campos/InputField';
 import { FormScroll } from '../../components/form/FormScroll';
@@ -82,7 +83,7 @@ export function AgregarAmigoScreen({ navigation }) {
         <ScreenHeader
           title="Agregar amigo"
           conVolver={false}
-          right={<Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />}
+          right={<BotonVolver onPress={() => navigation.goBack()} />}
         />
 
         <View style={styles.fila}>

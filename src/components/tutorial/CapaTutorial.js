@@ -11,46 +11,58 @@
 // cartelito va al centro; los pasos con `omitirSiFalta` se saltean. En los pasos `sinOscuro` no se tapa nada y el cartelito va a una esquina.
 // `ubicar(objetivoId)` (opcional) da dónde queda el objetivo respecto de la capa, sin medir: el menú lateral lo
 // calcula para que el hueco vaya directo a su lugar mientras el menú entra o la lista se desplaza.
+// `alCostadoDe` (opcional): el cartelito va siempre en el mismo lugar, a la derecha de esa x (el menú lateral pasa
+// su borde, así el cartelito no salta de un lado a otro entre opción y opción).
 //
 // Las vistas que frenan toques (FRENA_TOQUES) se quedan con el toque: si no, en Android una vista transparente
 // se puede "aplanar" (desaparece y el toque pasa a lo de abajo). La capa va con elevación alta porque en Android
 // lo que tiene sombra (el cajón del menú, las tarjetas) recibe los toques antes que lo que no la tiene.
 import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { CartelitoTutorial, ANCHO_CARTELITO } from './CartelitoTutorial';
+import Svg, { Path } from 'react-native-svg';
+import { CartelitoTutorial, ANCHO_CARTELITO, ANCHO_MINIMO_CARTELITO } from './CartelitoTutorial';
 import { ManitoTutorial } from './ManitoTutorial';
 import { useTutorial } from '../../hooks/tutorial/useTutorial';
 import { TIPOS_PASO } from '../../utils/tutorial/pasos';
-import { agrandarHueco, posicionCartelito, posicionEnEsquina } from '../../utils/tutorial/posicionCartelito';
+import { agrandarHueco, posicionAlCostado, posicionCartelito, posicionEnEsquina } from '../../utils/tutorial/posicionCartelito';
+import { caminoConHueco, interpolarHueco } from '../../utils/tutorial/hueco';
 import { COLORES } from '../../theme/colores';
 
 const MIDIENDO = 'midiendo';
 // Se mide varias veces: las listas se acomodan (y a veces se desplazan) un rato después de aparecer
-const MOMENTOS_MEDICION_MS = [0, 150, 300, 500, 800, 1200];
+const MOMENTOS_MEDICION_MS = [0, 100, 250, 500, 900];
 const PLAZO_OBJETIVO_MS = 1500; // Sin objetivo después de esto, el cartelito va al centro
 const ALTO_ESTIMADO_CARTELITO = 140; // Hasta que se mide el de verdad
 const DURACION_CORTINA_MS = 300; // Lo que tarda en irse lo oscuro cuando el tutorial pasa a otra capa
-const DURACION_DESLIZAR_MS = 250; // Lo que tarda el hueco en ir de un objetivo al siguiente
+const DURACION_DESLIZAR_MS = 200; // Lo que tarda el hueco en ir de un objetivo al siguiente
 const COLOR_OSCURO = 'rgba(8, 6, 28, 0.72)';
-const RADIO_HUECO = 12;
-const BORDE_OSCURO = 3000; // Más que cualquier pantalla: el borde de la zona oscura la cubre entera
+const RADIO_HUECO = 12; // El mismo en el marco amarillo y en el recorte de lo oscuro, así coinciden
 
-// Los 4 números del hueco, animados (posición y tamaño no se pueden animar en el hilo nativo)
+// El hueco animado: `tramo` dice de dónde a dónde va y `progreso` (de 0 a 1) cuánto avanzó. Lo oscuro escucha
+// `progreso` y se redibuja (posición y tamaño no se pueden animar en el hilo nativo).
 function useHuecoAnimado() {
-  const valores = useRef({ x: new Animated.Value(0), y: new Animated.Value(0), ancho: new Animated.Value(0), alto: new Animated.Value(0) }).current;
+  const progreso = useRef(new Animated.Value(1)).current;
+  const tramo = useRef({ desde: null, hacia: null });
+  const ultimoAvance = useRef(1);
+  useEffect(() => {
+    const id = progreso.addListener(({ value }) => { ultimoAvance.current = value; });
+    return () => progreso.removeListener(id);
+  }, [progreso]);
+
   const mover = (hueco, deslizar) => {
-    if (!deslizar) {
-      Object.keys(valores).forEach((k) => valores[k].setValue(hueco[k]));
-      return;
-    }
-    Animated.parallel(Object.keys(valores).map((k) =>
-      Animated.timing(valores[k], { toValue: hueco[k], duration: DURACION_DESLIZAR_MS, useNativeDriver: false }),
-    )).start();
+    progreso.stopAnimation();
+    const t = tramo.current;
+    // Si estaba a mitad de un deslizamiento, sigue desde donde quedó
+    const actual = t.hacia ? interpolarHueco(t.desde, t.hacia, ultimoAvance.current) : null;
+    tramo.current = { desde: deslizar && actual ? actual : hueco, hacia: hueco };
+    progreso.setValue(0);
+    if (deslizar) Animated.timing(progreso, { toValue: 1, duration: DURACION_DESLIZAR_MS, useNativeDriver: false }).start();
+    else progreso.setValue(1);
   };
-  return { valores, mover };
+  return { animacion: { progreso, tramo }, mover };
 }
 
-export function CapaTutorial({ escena, ubicar }) {
+export function CapaTutorial({ escena, ubicar, alCostadoDe }) {
   const { paso, numero, versionObjetivos, buscarObjetivo, avanzar, omitir, terminar } = useTutorial();
   const activo = paso?.tipo === TIPOS_PASO.CARTELITO && paso.escena === escena;
   const sinOscuro = activo && paso.sinOscuro;
@@ -69,7 +81,7 @@ export function CapaTutorial({ escena, ubicar }) {
     if (!valor) ultimoMovido.current = null;
     setHayHueco(valor);
   };
-  const { valores, mover } = useHuecoAnimado();
+  const { animacion, mover } = useHuecoAnimado();
   const pasoId = activo ? paso.id : null;
   // Si el objetivo de este paso ya se midió (para el plazo, que se mira un rato después)
   const medidaRef = useRef({ hecha: false });
@@ -171,7 +183,8 @@ export function CapaTutorial({ escena, ubicar }) {
   const medidaCartelito = { ancho: ANCHO_CARTELITO, alto: altoCartelito };
   let posicion = null;
   if (pantalla && sinOscuro) posicion = posicionEnEsquina({ pantalla, cartelito: medidaCartelito });
-  else if (pantalla && hueco !== MIDIENDO) posicion = posicionCartelito({ hueco, pantalla, cartelito: medidaCartelito });
+  else if (pantalla && alCostadoDe != null && hueco !== MIDIENDO) posicion = posicionAlCostado({ hueco, pantalla, cartelito: medidaCartelito, borde: alCostadoDe });
+  else if (pantalla && hueco !== MIDIENDO) posicion = posicionCartelito({ hueco, pantalla, cartelito: medidaCartelito, anchoMinimo: ANCHO_MINIMO_CARTELITO });
 
   const medido = hueco && hueco !== MIDIENDO;
   // El hueco deja pasar los toques solo cuando ya está en su lugar y el paso pide tocarlo
@@ -182,7 +195,7 @@ export function CapaTutorial({ escena, ubicar }) {
       {sinOscuro
         ? !paso.esperaToque && <View {...FRENA_TOQUES} style={StyleSheet.absoluteFill} />
         : hayHueco && hueco !== null
-          ? <ZonaOscura valores={valores} hueco={huecoTocable ? hueco : null} />
+          ? <ZonaOscura animacion={animacion} pantalla={pantalla} hueco={huecoTocable ? hueco : null} />
           : <View {...FRENA_TOQUES} style={[StyleSheet.absoluteFill, !(hueco === MIDIENDO && veniaSinOscuro.current) && styles.oscuro]} />}
       {huecoTocable && pantalla && <ManitoTutorial key={pasoId} hueco={hueco} pantalla={pantalla} />}
       {posicion && (
@@ -224,24 +237,27 @@ function useCortinaDeSalida(activo, sigueElTutorial) {
   return visible ? opacidad : null;
 }
 
-// Lo oscuro alrededor del hueco, con el marco amarillo. Es una sola vista con un borde enorme (el borde es lo
-// oscuro y el centro, el hueco): al moverse queda todo en una pieza, sin rendijas que se aclaren. Su radio es
-// el del borde más el del marco: así las esquinas de adentro quedan redondeadas igual que el marco.
+// Lo oscuro alrededor del hueco, con el marco amarillo. Lo oscuro es un solo dibujo (SVG) de la pantalla con el
+// hueco recortado con esquinas redondeadas: antes eran cuatro rectángulos, y en Android se veían rayas de luz
+// entre ellos mientras se movían (y una vista gigante con borde redondeado no se dibuja bien en iOS).
+// El marco es una vista con el mismo tamaño y redondeo que el recorte, así coinciden justo.
 // Lo oscuro no frena los toques: eso lo hacen vistas transparentes quietas. Con `hueco` (el paso pide tocar lo
 // iluminado), tapan solo alrededor de él; sin `hueco`, tapan toda la pantalla.
-function ZonaOscura({ valores, hueco }) {
-  const { x, y, ancho, alto } = valores;
-  const enElHueco = { left: x, top: y, width: ancho, height: alto };
-  const oscuro = {
-    left: Animated.add(x, -BORDE_OSCURO),
-    top: Animated.add(y, -BORDE_OSCURO),
-    width: Animated.add(ancho, 2 * BORDE_OSCURO),
-    height: Animated.add(alto, 2 * BORDE_OSCURO),
-  };
+function ZonaOscura({ animacion, pantalla, hueco }) {
+  const { progreso, tramo } = animacion;
+  const [actual, setActual] = useState(() => tramo.current.hacia);
+  useEffect(() => {
+    const id = progreso.addListener(({ value }) => setActual(interpolarHueco(tramo.current.desde, tramo.current.hacia, value)));
+    return () => progreso.removeListener(id);
+  }, [progreso, tramo]);
+  if (!pantalla || !actual) return <View {...FRENA_TOQUES} style={[StyleSheet.absoluteFill, styles.oscuro]} />;
+
   return (
     <>
-      <Animated.View pointerEvents="none" style={[styles.absoluto, styles.bordeOscuro, oscuro]} />
-      <Animated.View pointerEvents="none" style={[styles.absoluto, styles.marco, enElHueco]} />
+      <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width={pantalla.ancho} height={pantalla.alto}>
+        <Path d={caminoConHueco(pantalla, actual, RADIO_HUECO)} fill={COLOR_OSCURO} fillRule="evenodd" />
+      </Svg>
+      <View pointerEvents="none" style={[styles.absoluto, styles.marco, { left: actual.x, top: actual.y, width: actual.ancho, height: actual.alto }]} />
       {hueco ? (
         <>
           <View {...FRENA_TOQUES} style={[styles.absoluto, { left: 0, right: 0, top: 0, height: hueco.y }]} />
@@ -264,6 +280,5 @@ const styles = StyleSheet.create({
   capa: { zIndex: 100, elevation: 100 }, // Por encima del menú de pausa de las clases y de todo lo que tiene sombra
   absoluto: { position: 'absolute' },
   oscuro: { backgroundColor: COLOR_OSCURO },
-  bordeOscuro: { borderWidth: BORDE_OSCURO, borderColor: COLOR_OSCURO, borderRadius: BORDE_OSCURO + RADIO_HUECO },
   marco: { borderRadius: RADIO_HUECO, borderWidth: 2, borderColor: COLORES.amarillo },
 });

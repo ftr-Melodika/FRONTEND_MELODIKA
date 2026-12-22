@@ -47,13 +47,25 @@ function entra(lado, hueco, pantalla, cartelito) {
 
 // hueco: { x, y, ancho, alto } o null (sin objetivo: el cartelito va al centro, sin flecha)
 // pantalla y cartelito: { ancho, alto }
-// Devuelve { left, top, lado, flecha }: `lado` es dónde queda el cartelito respecto del hueco y
-// `flecha`, a qué distancia del borde del cartelito va la flechita que apunta al hueco.
-export function posicionCartelito({ hueco, pantalla, cartelito }) {
+// anchoMinimo (opcional): si con su ancho no entra en ningún lado, antes de ir al centro (encima de lo
+// iluminado) prueba más angosto, hasta ese ancho, al costado con más lugar (ej. el menú de pausa, que es ancho)
+// Devuelve { left, top, lado, flecha } y, si se angostó, `ancho`: `lado` es dónde queda el cartelito respecto
+// del hueco y `flecha`, a qué distancia del borde del cartelito va la flechita que apunta al hueco.
+export function posicionCartelito({ hueco, pantalla, cartelito, anchoMinimo }) {
   if (!hueco) return centrado(pantalla, cartelito);
   const lado = LADOS.find((l) => entra(l, hueco, pantalla, cartelito));
-  if (!lado) return centrado(pantalla, cartelito);
+  if (lado) return alLado(lado, hueco, pantalla, cartelito);
 
+  const espacioAlCostado = Math.max(hueco.x, pantalla.ancho - (hueco.x + hueco.ancho)) - SEPARACION - MARGEN_BORDE;
+  if (anchoMinimo && espacioAlCostado >= anchoMinimo) {
+    const angosto = { ...cartelito, ancho: Math.min(cartelito.ancho, espacioAlCostado) };
+    const ladoAngosto = ['derecha', 'izquierda'].find((l) => entra(l, hueco, pantalla, angosto));
+    return { ...alLado(ladoAngosto, hueco, pantalla, angosto), ancho: angosto.ancho };
+  }
+  return centrado(pantalla, cartelito);
+}
+
+function alLado(lado, hueco, pantalla, cartelito) {
   const centroX = hueco.x + hueco.ancho / 2;
   const centroY = hueco.y + hueco.alto / 2;
 
@@ -66,6 +78,18 @@ export function posicionCartelito({ hueco, pantalla, cartelito }) {
   const top = limitar(centroY - cartelito.alto / 2, MARGEN_BORDE, pantalla.alto - cartelito.alto - MARGEN_BORDE);
   const left = lado === 'derecha' ? hueco.x + hueco.ancho + SEPARACION : hueco.x - SEPARACION - cartelito.ancho;
   return { left, top, lado, flecha: limitar(centroY - top, MARGEN_FLECHA, cartelito.alto - MARGEN_FLECHA) };
+}
+
+// Siempre en la misma columna, a la derecha de `borde` (ej. el borde del menú lateral, para que el cartelito no
+// salte de un costado a otro entre opción y opción), y a la altura de lo iluminado: baja o sube con cada opción,
+// sin salirse de la pantalla, y la flechita apunta al hueco. Sin hueco, centrado de alto y sin flecha.
+export function posicionAlCostado({ hueco, pantalla, cartelito, borde }) {
+  const left = limitar(borde + SEPARACION, MARGEN_BORDE, pantalla.ancho - cartelito.ancho - MARGEN_BORDE);
+  const maximoTop = pantalla.alto - cartelito.alto - MARGEN_BORDE;
+  if (!hueco) return { left, top: limitar((pantalla.alto - cartelito.alto) / 2, MARGEN_BORDE, maximoTop), lado: null, flecha: null };
+  const centroY = hueco.y + hueco.alto / 2;
+  const top = limitar(centroY - cartelito.alto / 2, MARGEN_BORDE, maximoTop);
+  return { left, top, lado: 'derecha', flecha: limitar(centroY - top, MARGEN_FLECHA, cartelito.alto - MARGEN_FLECHA) };
 }
 
 // Para los pasos sin oscuro (se mira la pantalla entera): el cartelito va abajo a la derecha, sin flecha
