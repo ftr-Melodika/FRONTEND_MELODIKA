@@ -95,7 +95,6 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
 - Borrar lo que quedó de las pruebas del 17/12: dos cuentas sin confirmar (terminadas en `+b1217` y `+c1217`) y el "Grupo Prueba 1217", si el backend no borra los grupos sin miembros.
 
 ## Pedidos del usuario para hacer después
-- Unir las ramas a `main`.
 
 ## Código para ordenar
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useContext } from 'react';
-import { View, StyleSheet, Animated, Pressable, ScrollView, Modal, Linking } from 'react-native';
+import { View, StyleSheet, Animated, Platform, Pressable, ScrollView, Modal, Linking } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { estadoDesdeMenu } from '../../utils/navegacion';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -20,6 +20,7 @@ import { ESCENAS } from '../../utils/tutorial/pasos';
 const DRAWER_WIDTH = 300;
 const URL_SITIO_WEB = 'https://melodika.app';
 const RELLENO_LISTA = 5; // Espacio arriba de la primera opción
+const PLAZO_CIERRE_MS = 600; // Por si iPhone no avisa que el menú terminó de cerrarse
 
 // El menú se dibuja dentro de un Modal: así queda por encima de cualquier pantalla
 // y tocar en cualquier lugar fuera del panel lo cierra.
@@ -35,6 +36,18 @@ export function SideMenu({ visible, onClose }) {
   const slideAnim = useRef(new Animated.Value(-anchoTotal)).current;
   const fondoAnim = useRef(new Animated.Value(0)).current;
   const [isRendering, setIsRendering] = useState(false);
+
+  // Lo que hay que hacer recién con el menú cerrado del todo (abrir otra ventana). iPhone no puede abrir una
+  // ventana mientras otra se cierra: la nueva no aparece y la pantalla queda sin responder a los toques
+  const alTerminarDeCerrar = useRef(null);
+  const plazoCierre = useRef(null);
+  const menuCerrado = () => {
+    clearTimeout(plazoCierre.current);
+    const accion = alTerminarDeCerrar.current;
+    alTerminarDeCerrar.current = null;
+    accion?.();
+  };
+  useEffect(() => () => clearTimeout(plazoCierre.current), []);
 
   const { paso, repasar, pedirSalir, avisarMovimiento, versionObjetivos } = useTutorial();
   const enTutorial = paso?.escena === ESCENAS.MENU;
@@ -90,6 +103,8 @@ export function SideMenu({ visible, onClose }) {
 
   useEffect(() => {
     if (visible) {
+      clearTimeout(plazoCierre.current);
+      alTerminarDeCerrar.current = null;
       setSeccionAbierta(seccionDe(pantallaActual)); // al abrir, el menú se reinicia
       destinoLista.current = 0; // La lista se vuelve a armar desde arriba
       setIsRendering(true);
@@ -105,7 +120,11 @@ export function SideMenu({ visible, onClose }) {
         Animated.timing(fondoAnim, { toValue: 0, duration: 220, useNativeDriver: true }),
       ]).start(({ finished }) => {
         // Si se volvió a abrir mientras se cerraba, la animación quedó cortada: no se desmonta
-        if (finished) setIsRendering(false);
+        if (!finished) return;
+        setIsRendering(false);
+        // En iPhone la ventana tarda un instante más en irse: avisa con `onDismiss`
+        if (Platform.OS === 'ios') plazoCierre.current = setTimeout(menuCerrado, PLAZO_CIERRE_MS);
+        else menuCerrado();
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -156,13 +175,13 @@ export function SideMenu({ visible, onClose }) {
     await logout();
   };
 
-  // Pregunta antes de salir del perfil (se cierra el menú primero: la alerta va por encima de la pantalla)
+  // Pregunta antes de salir del perfil (la pregunta aparece con el menú ya cerrado)
   const handleCambiarPerfil = () => {
-    onClose();
-    mostrarAlerta('¿Cambiar de perfil?', 'Vas a volver a la lista de perfiles para elegir otro.', [
+    alTerminarDeCerrar.current = () => mostrarAlerta('¿Cambiar de perfil?', 'Vas a volver a la lista de perfiles para elegir otro.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Cambiar', onPress: () => navigation.reset({ index: 0, routes: [{ name: 'SelectUser' }] }) },
     ]);
+    onClose();
   };
 
   return (
@@ -171,6 +190,7 @@ export function SideMenu({ visible, onClose }) {
       {...PROPS_CORTINA}
       animationType="none"
       onRequestClose={alPedirCerrar}
+      onDismiss={menuCerrado}
       statusBarTranslucent
       navigationBarTranslucent
     >

@@ -2,6 +2,15 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Lo que falta hacer o probar está en `PENDIENTES.md`. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-23 · Ramas unidas a `main`
+- `inicio-y-perfil` (que ya incluía `tutorial` y `montserrat`) se unió a `main`: Inicio y Mi perfil nuevos, tutorial de bienvenida, letras y arreglos.
+- En `main`, `src/config/api.js` sigue con el backend que ya tenía activo (el de Gasti); la IP de la compu de Federico queda comentada. En `inicio-y-perfil` sigue activa la de Federico.
+
+## 2026-12-23 · Arreglo: "Cambiar perfil" desde el menú trababa la app en iPhone
+- La pregunta "¿Cambiar de perfil?" se abría mientras el menú todavía se estaba cerrando. iPhone no puede abrir una ventana mientras otra se cierra: la pantalla dejaba de responder a los toques. Ahora la pregunta espera a que el menú termine de cerrarse (`onDismiss` en iPhone, con un plazo de respaldo; en Android, el final de la animación).
+- Archivos: `src/components/menu/SideMenu.js`, `PENDIENTES.md`.
+- [x] Tests 533/533, `npx expo export --platform android` y la versión de iPhone compilan sin errores. Confirmado por el usuario en el iPhone.
+
 ## 2026-12-23 · Letra secundaria: Lato en los textos, Montserrat en los títulos
 - El usuario pidió una tipografía secundaria y eligió Lato probando varias en el celular (antes se probó y descartó Nunito). Los títulos siguen en Montserrat y todo lo demás (párrafos, botones, listas, campos) pasa a Lato, que es más angosta.
 - `Texto.js` pone Lato según el `fontWeight`, y Montserrat si el estilo lleva `FUENTE_TITULO`. Un texto adentro de otro sigue con la letra del de afuera.
