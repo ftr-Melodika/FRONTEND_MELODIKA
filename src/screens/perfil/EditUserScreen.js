@@ -1,6 +1,6 @@
 // Archivo: src/screens/perfil/EditUserScreen.js
 import { useState, useContext, useEffect, useRef } from 'react';
-import { Text, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Button } from '../../components/ui/Button';
 import { PantallaTarjeta } from '../../components/ui/tarjetas/PantallaTarjeta';
 import { EncabezadoPerfil } from '../../components/perfil/EncabezadoPerfil';
@@ -15,6 +15,7 @@ import { usePerfil, mensajeError } from '../../hooks/useConsultas';
 import { EstadoError } from '../../components/ui/estados/EstadoError';
 import { useAvisos } from '../../hooks/useAvisos';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 
 export function EditUserScreen({ route, navigation }) {

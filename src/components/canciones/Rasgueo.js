@@ -1,9 +1,10 @@
 // Archivo: src/components/canciones/Rasgueo.js
 // Un compás del rasgueo: la cuenta arriba y la flecha de cada golpe abajo.
 // Con `parteActual` se resalta la parte que está sonando (lo marca el metrónomo).
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { nombreDeGolpe } from '../../utils/canciones';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 export function Rasgueo({ rasgueo, parteActual = null }) {
   // En semicorcheas (16 partes) no entran a tamaño normal: se achican

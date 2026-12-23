@@ -1,8 +1,9 @@
 // Archivo: src/components/icono/Icono.js
 // Ícono propio de Melodika. Uso: <Icono nombre="llama" tamano={18} acento={COLORES_ICONO.llama} />
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 import { ICONOS, COLORES_ICONO } from './trazos';
+import { Text } from '../ui/Texto';
 
 // Cuánto se corre la mancha de color respecto del contorno (en la grilla de 24)
 const DESPLAZAMIENTO = 1.1;

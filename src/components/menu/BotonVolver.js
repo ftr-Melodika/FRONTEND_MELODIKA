@@ -1,8 +1,9 @@
 // Archivo: src/components/menu/BotonVolver.js
 // Botón "← Volver" que va a la derecha del encabezado en las pantallas que se abren desde otra.
 import { Icono } from '../icono/Icono';
-import { Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { TouchableOpacity, StyleSheet } from 'react-native';
 import { ALTO_BOTON_ENCABEZADO } from '../ui/EncabezadoCentrado';
+import { Text } from '../ui/Texto';
 
 export function BotonVolver({ onPress, style }) {
   return (

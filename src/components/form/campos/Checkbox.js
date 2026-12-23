@@ -1,6 +1,7 @@
 import { Icono } from '../../icono/Icono';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet, Pressable } from 'react-native';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
 
 export function Checkbox({ label, checked, onChange, style }) {
   return (

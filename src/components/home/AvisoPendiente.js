@@ -1,10 +1,11 @@
 // Archivo: src/components/home/AvisoPendiente.js
 // Franja amarilla dentro de "Seguir aprendiendo" (Inicio) que recuerda una clase pendiente (ver useAvisoPendiente):
 // "¿Probamos «…» de nuevo?" / "¿Seguimos con «…»?", con "Vamos" y "Más tarde". Solo aparece si hay una.
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
 import { Icono, COLORES_ICONO } from '../icono/Icono';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 // enCurso: 'vamos' | 'masTarde' | null, el botón que está esperando al servidor
 export function AvisoPendiente({ pregunta, cursoTitulo, onVamos, onMasTarde, enCurso, error }) {

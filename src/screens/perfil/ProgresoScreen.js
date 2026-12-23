@@ -1,6 +1,6 @@
 import { Icono, TextoConIcono, COLORES_ICONO } from '../../components/icono/Icono';
 import { useContext } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
@@ -13,6 +13,7 @@ import { useResumen, useActualizarAlEnfocar, mensajeError, datosDesactualizados,
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { estadoDesdeMenu } from '../../utils/navegacion';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 export function ProgresoScreen({ navigation }) {
   const insets = useSafeAreaInsets();

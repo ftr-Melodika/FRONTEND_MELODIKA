@@ -2,7 +2,7 @@
 // "¿Olvidaste tu contraseña?": se pide el email y el backend manda un mail con el link.
 // La contraseña nueva se elige en la página web de ese link, no en la app.
 import { useState } from 'react';
-import { Text, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Background } from '../../components/ui/Background';
 import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';
@@ -12,6 +12,7 @@ import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAuth } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
 import { esEmailValido } from '../../utils/cuenta/email';
+import { Text } from '../../components/ui/Texto';
 
 const MENSAJE_ENVIADO = 'Si hay una cuenta con ese email, te mandamos un link para elegir una contraseña nueva.';
 

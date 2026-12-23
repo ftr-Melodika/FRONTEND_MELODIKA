@@ -2,12 +2,13 @@
 // La pantalla de antes de arrancar una práctica en la vista inmersiva: qué clase es, cuánto XP da y
 // la instrucción. Es lo único que se lee con calma; después el mástil ocupa toda la pantalla.
 // `sinXp`: la clase de muestra del tutorial, que no da XP.
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Button } from '../../ui/Button';
 import { Icono, COLORES_ICONO, TextoConIcono } from '../../icono/Icono';
 import { FUENTE_TITULO } from '../../../theme/fuentes';
 import { COLORES } from '../../../theme/colores';
 import { ObjetivoTutorial } from '../../tutorial/ObjetivoTutorial';
+import { Text } from '../../ui/Texto';
 
 export function IntroPractica({ titulo, xp, instruccion, onEmpezar, onVolver, sinXp = false }) {
   return (

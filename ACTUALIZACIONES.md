@@ -2,6 +2,12 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Lo que falta hacer o probar está en `PENDIENTES.md`. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-23 · Montserrat queda como letra de la app (unión de `montserrat` con `inicio-y-perfil`)
+- El usuario la probó en el celular y la eligió. Se unió la rama `montserrat` con `inicio-y-perfil`, que ya tenía los últimos arreglos del tutorial. La Noto Serif sale de la app.
+- La pregunta "¿Salir del tutorial?" se había creado después de abrir la rama y seguía con la letra del celular: ahora también usa Montserrat.
+- Archivos: `src/components/tutorial/ConfirmarSalidaTutorial.js`, `CLAUDE.md` §5, `PENDIENTES.md` y los de la entrada de Montserrat de más abajo.
+- [x] Tests 533/533 y `npx expo export --platform android` sin errores. Falta revisar en los celulares los textos ajustados y elegir si va una letra secundaria.
+
 ## 2026-12-22 · Paso 23 ("En pausa") al costado del menú de pausa en cualquier celular
 - Con 150 todavía no entraba en celulares chicos: al costado del menú de pausa quedan unos 130 puntos en un iPhone SE o en un Android de 640 con la barra de botones al costado. Ahora el cartelito se angosta hasta 110 (`ANCHO_MINIMO_CARTELITO`) y, si queda más angosto que 200, pasa a una **versión compacta**: letra un poco más chica, "Paso N de M" debajo del título, "Siguiente" a todo el ancho y "Saltear tutorial" centrado debajo. La pregunta "¿Salir del tutorial?" también tiene su versión compacta (un botón debajo del otro).
 - Archivos: `src/components/tutorial/{CartelitoTutorial,ConfirmarSalidaTutorial}.js`, `tests/utils/tutorial/posicionCartelito.test.js` (el paso probado en 5 celulares: iPhone 15, iPhone 13, iPhone SE, Android chico con barra al costado y Android con cámara en pantalla).
@@ -22,6 +28,14 @@ Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva 
 - **Isla dinámica**: los cartelitos se ubican adentro de la zona segura de la pantalla (`enZonaSegura` en `posicionCartelito.js`, con `useSafeAreaInsets` en `CapaTutorial`), así no quedan debajo de la isla, la cámara o la barrita de abajo.
 - Archivos: `src/context/TutorialContext.js`, `src/components/tutorial/{ConfirmarSalidaTutorial,CartelitoTutorial,CapaTutorial,BienvenidaTutorial}.js`, `src/components/microfono/PrimeraCuerdaModal.js`, `src/hooks/tutorial/{useConfirmarSalidaTutorial,useTutorialEnLeccion}.js`, `src/screens/aprender/{InicioScreen,CursosScreen,LeccionScreen}.js`, `src/utils/tutorial/posicionCartelito.js`, `tests/utils/tutorial/posicionCartelito.test.js`, `CLAUDE.md` §4 y §5.
 - [x] Tests 519/519 y `npx expo export --platform android` sin errores. Falta probarlo en los dos celulares (lo prueba el usuario).
+
+## 2026-12-22 13:20 · Montserrat en toda la app (rama `montserrat`)
+- **Qué cambió**: todos los textos de la app usan Montserrat, que viene adentro de la app, y los títulos van en Montserrat negrita. Reemplaza a la Noto Serif de los títulos y a la letra del sistema del resto.
+- **Por qué**: cada celular mostraba su propia letra (en un Motorola con el tema "Rookery" todo salía en otra letra, en otros Android Roboto, en iPhone San Francisco y Georgia). Con una sola familia adentro de la app se ve igual en todos.
+- **Cómo funciona**: nuevo `src/components/ui/Texto.js` con `Text` y `TextInput`, que envuelven a los de React Native y eligen el archivo de Montserrat según el `fontWeight` del estilo (`utils/fuentePorPeso.js`: hasta 400 Regular, 500 Medium, 600 SemiBold, 700/bold Bold, 800-900 ExtraBold), dejando `fontWeight: 'normal'` para que el celular no le sume una negrita falsa. Un estilo con otra `fontFamily` se respeta; un Text adentro de otro sin grosor propio hereda la letra del de afuera; `FUENTE_TITULO` sin `fontWeight` queda en negrita. `FUENTE_TITULO` pasa a ser Montserrat Bold (sus usos no cambian). El número animado de la racha usa `Animated.createAnimatedComponent(Text)` en vez de `Animated.Text`.
+- **Paquete nuevo**: `@expo-google-fonts/montserrat` (con `npx expo install`); se importan solo 5 grosores por subruta (~1,7 MB). Se borró `assets/fonts/` (Noto Serif y su licencia). Hay que recompilar la app (`npm run android`; iOS con EAS).
+- Archivos: nuevos `src/components/ui/Texto.js`, `src/utils/fuentePorPeso.js` y `tests/utils/fuentePorPeso.test.js`; `src/theme/fuentes.js`, `App.js` (comentario), `package.json`, `package-lock.json`, `src/components/perfil/AnimacionRacha.js`; los imports de `Text`/`TextInput` en todas las pantallas y componentes (120 archivos, con un script); borrados `assets/fonts/{NotoSerif-Bold.ttf,OFL.txt}`; `CLAUDE.md` §5 y §9.
+- [x] Tests 522/522 y `npx expo export --platform android` sin errores (se empaquetan solo los 5 .ttf de Montserrat). Falta probarlo en los celulares (lo prueba el usuario).
 
 ## 2026-12-22 · Fuente de Android en los dos celulares, botones del encabezado chicos y cartelito fijo en el menú
 - **Fuente de títulos**: la Noto Serif de Google Fonts (versión 2.015) resultó ser otro diseño que la letra 'serif' de Android (Noto Serif 1.07). Ahora la app trae el archivo de Android (`assets/fonts/NotoSerif-Bold.ttf`, bajado de AOSP `android13-release`, licencia OFL en `assets/fonts/OFL.txt`) y lo usa en iPhone y Android (`FUENTE_TITULO` = `'NotoSerifAndroid-Bold'`, `src/theme/fuentes.js`). Se desinstaló `@expo-google-fonts/noto-serif` (queda `expo-font`).

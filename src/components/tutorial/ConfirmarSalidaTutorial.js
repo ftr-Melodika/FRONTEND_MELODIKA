@@ -3,8 +3,9 @@
 // de lo que esté a la vista (el cartelito, la invitación a la clase de muestra, "Tocá cualquier cuerda"), porque
 // en iPhone una ventana nueva no aparece encima del menú lateral ni de otra tarjeta. La pide `pedirSalir` del
 // tutorial (ver TutorialContext).
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Button } from '../ui/Button';
+import { Text } from '../ui/Texto';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useTutorial } from '../../hooks/tutorial/useTutorial';
 

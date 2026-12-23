@@ -2,12 +2,13 @@
 // Lista de amigos (A-Z) con buscador en vivo y selección múltiple.
 // El buscador solo filtra lo que se ve: las selecciones viven en el padre y no se pierden.
 import { useMemo, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { InputField } from '../form/campos/InputField';
 import { AvatarUsuario } from '../ui/AvatarUsuario';
 import { Checkbox } from '../form/campos/Checkbox';
 import { filtrarAmigos, ordenarAmigos } from '../../utils/social/amigos';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 export function SelectorAmigos({ amigos, seleccionados, onAlternar }) {
   const [texto, setTexto] = useState('');

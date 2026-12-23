@@ -1,6 +1,7 @@
 // Archivo: src/components/canciones/OpcionesCancion.js
 // Una opción entre dos o más, como botones (por ejemplo "Con capo" / "Sin capo").
-import { Text, TouchableOpacity, View, StyleSheet } from 'react-native';
+import { TouchableOpacity, View, StyleSheet } from 'react-native';
+import { Text } from '../ui/Texto';
 
 export function OpcionesCancion({ opciones, valor, onCambiar }) {
   return (

@@ -1,9 +1,10 @@
 // Archivo: src/components/leccion/practica/CartelRiff.js
 // Los carteles que aparecen sobre el mástil del riff en la vista inmersiva (sin botones fijos):
 // un cartel con el resultado (y sus botones, si hacen falta) y un aviso corto que no se toca.
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { FUENTE_TITULO } from '../../../theme/fuentes';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
 
 // tono: 'normal' (violeta), 'bien' (verde) o 'error' (rojo)
 export function CartelRiff({ titulo, texto, tono = 'normal', children }) {

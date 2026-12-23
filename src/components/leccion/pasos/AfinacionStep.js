@@ -1,7 +1,7 @@
 // Archivo: src/components/leccion/pasos/AfinacionStep.js
 // Paso de una lección de afinación: guía cuerda por cuerda con el afinador y, cuando están todas
 // afinadas, habilita terminar. Si no hay micrófono, o pasan 3 minutos, se puede saltear sin XP.
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { PasoLayout } from './PasoLayout';
 import { BotonAtras, BotonesPaso, BotonPrincipal, BotonSaltear, TEXTO_TERMINAR } from './BotonesPaso';
 import { AvisoMicrofono } from '../practica/EstadoDeteccion';
@@ -12,6 +12,7 @@ import { useTrasDemora } from '../../../hooks/ui/useTrasDemora';
 import { useAutoTerminar } from '../../../hooks/ui/useAutoTerminar';
 import { COLORES } from '../../../theme/colores';
 import { ObjetivoTutorial } from '../../tutorial/ObjetivoTutorial';
+import { Text } from '../../ui/Texto';
 
 const SEGUNDOS_PARA_SALTEAR = 180; // Todas las clases que siguen necesitan la guitarra afinada
 const AVISO_SALTEAR = 'Las próximas clases necesitan la guitarra afinada. Si saltás, afinala antes desde el Afinador.';

@@ -1,11 +1,12 @@
 // Archivo: src/components/grupos/MensajeChat.js
 // Un renglón del chat de un grupo: la burbuja de un mensaje o la tarjeta de invitación al ranking.
 import { memo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
 import { SIN_RANKING, SOLICITUD_ENVIADA, USUARIO_ELIMINADO, MENSAJE_ELIMINADO, horaDe } from '../../utils/social/mensajesChat';
 import { sePuedeModerar } from '../../utils/social/moderacion';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 // Con memo: al llegar mensajes nuevos no se redibujan los que ya estaban.
 // `ranking` solo hace falta en las invitaciones.

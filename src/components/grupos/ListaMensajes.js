@@ -1,9 +1,10 @@
 // Archivo: src/components/grupos/ListaMensajes.js
 // Los mensajes del chat, con el botón para ver los anteriores.
 import { useCallback, useMemo } from 'react';
-import { FlatList, Text, StyleSheet } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
 import { MensajeChat } from './MensajeChat';
+import { Text } from '../ui/Texto';
 
 export function ListaMensajes({
   mensajes, cargando, hayMasAnteriores, cargandoAnteriores, onCargarAnteriores,

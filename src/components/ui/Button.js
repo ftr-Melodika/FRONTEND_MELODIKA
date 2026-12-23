@@ -1,6 +1,7 @@
 import { Icono } from '../icono/Icono';
-import { View, TouchableOpacity, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { COLORES } from '../../theme/colores';
+import { Text } from './Texto';
 
 // Variantes: primary (violeta lleno), secondary (borde blanco), danger (borde rojo), link, back
 // tamano="chico": para botones dentro de paneles y listas

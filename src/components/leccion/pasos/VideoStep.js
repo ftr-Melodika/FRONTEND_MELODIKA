@@ -3,12 +3,13 @@
 // se ve como en un espejo, para que la mano del profesor coincida con la del alumno.
 // Si el video no se puede ver acá (o en web, donde no hay WebView), se abre en YouTube.
 import { useState } from 'react';
-import { View, Text, TouchableOpacity, Image, Linking, Platform, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, Image, Linking, Platform, StyleSheet, useWindowDimensions } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { TextoConIcono } from '../../icono/Icono';
 import { Button } from '../../ui/Button';
 import { PasoContenido, PasoLayout } from './PasoLayout';
 import { useZurdo } from '../../../hooks/useZurdo';
+import { Text } from '../../ui/Texto';
 
 // YouTube no deja reproducir un video incrustado en una página sin origen (da "error 153"):
 // el reproductor va dentro de una página propia con esta dirección de base

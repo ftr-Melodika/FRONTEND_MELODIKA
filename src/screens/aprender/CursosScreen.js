@@ -2,7 +2,7 @@
 // Primero se ven los cursos; al elegir uno, sus ejercicios. Al volver de una lección se queda en el curso.
 // El tutorial de bienvenida pasa por acá un momento: la lista de cursos y el mapa de clases (arranca en Inicio).
 import { useState, useContext, useCallback, useEffect, useMemo, useRef } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, BackHandler } from 'react-native';
+import { View, StyleSheet, ActivityIndicator, BackHandler } from 'react-native';
 import { useIsFocused, useFocusEffect } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,6 +30,7 @@ import { useAvisos } from '../../hooks/useAvisos';
 import { EstadoError } from '../../components/ui/estados/EstadoError';
 import { EstadoVacio } from '../../components/ui/estados/EstadoLista';
 import { cursoAprobado, cursoDestacado, tienePendientes } from '../../utils/leccion/cursos';
+import { Text } from '../../components/ui/Texto';
 
 const INTERVALO_NOTIFICACIONES_MS = 30000;
 const MAPA_VACIO = { cursos: [], curso: null, lecciones: [] };

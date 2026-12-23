@@ -3,11 +3,12 @@
 // al medio, el título, el artista y la dificultad; a la derecha y a todo el alto, el corazón (favorita) arriba
 // y las estrellas abajo.
 import { memo } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { PortadaCancion } from './PortadaCancion';
 import { Estrellas } from './Estrellas';
 import { acordesDeCancion, nivelDeCancion } from '../../utils/canciones';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 const PADDING = 6;
 const TAMANO_ESTRELLAS = 18;

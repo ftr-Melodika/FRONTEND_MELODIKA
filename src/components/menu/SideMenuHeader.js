@@ -1,9 +1,10 @@
 // Archivo: src/components/menu/SideMenuHeader.js
 // La cabecera del menú lateral: foto, nombre, XP y racha. Tocarla abre Mi perfil (dice "Ver mi perfil").
 import { Icono, TextoConIcono, COLORES_ICONO } from '../icono/Icono';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { AvatarUsuario } from '../ui/AvatarUsuario';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { Text } from '../ui/Texto';
 
 // `onPress` abre Mi perfil
 export function SideMenuHeader({ perfil, onPress }) {

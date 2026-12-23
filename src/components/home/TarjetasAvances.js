@@ -1,9 +1,10 @@
 // Archivo: src/components/home/TarjetasAvances.js
 // Tres tarjetitas en Inicio: Logros, Progreso y Ranking, cada una con un dato y que abre su pantalla.
 // Mientras el dato no llegó (o si falló), muestran solo su nombre y "Ver más": nunca un número inventado.
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Icono, COLORES_ICONO } from '../icono/Icono';
 import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
+import { Text } from '../ui/Texto';
 
 const SIN_DATO = 'Ver más';
 

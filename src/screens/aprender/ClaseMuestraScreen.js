@@ -5,7 +5,7 @@
 // aparte y no un modo de LeccionScreen, donde el micrófono se abre en varios lugares.
 // Se entra solo desde el tutorial; al terminarlo o saltearlo, se vuelve a Inicio.
 import { useContext, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from '../../components/ui/Background';
@@ -23,6 +23,7 @@ import { CLASE_MUESTRA } from '../../data/claseMuestra';
 import { ESCENAS, TIPOS_PASO } from '../../utils/tutorial/pasos';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 const { titulo, instruccion, notas } = CLASE_MUESTRA;
 const PASOS_ANTES_DE_VER = ['muestraEmpezar', 'muestraMastil'];

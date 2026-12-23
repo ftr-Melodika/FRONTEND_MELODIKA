@@ -1,10 +1,11 @@
 // Archivo: src/components/home/CourseMap.js
 import { Icono } from '../icono/Icono';
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { COLORES } from '../../theme/colores';
 import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
+import { Text } from '../ui/Texto';
 
 const ANCHO_NODO = 200;
 const TAMANO_CIRCULO = 80;

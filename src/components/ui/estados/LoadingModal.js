@@ -2,10 +2,11 @@
 // Pantalla de carga a pantalla completa: tapa todo el contenido (que se dibuja recién cuando termina)
 // y muestra un "ecualizador" animado en el centro. Al terminar se desvanece suavemente.
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, Animated, Easing, StyleSheet } from 'react-native';
+import { View, Animated, Easing, StyleSheet } from 'react-native';
 import { Background } from '../Background';
 import { FUENTE_TITULO } from '../../../theme/fuentes';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../Texto';
 
 const CANT_BARRAS = 5;
 const ALTO_BARRA = 44;

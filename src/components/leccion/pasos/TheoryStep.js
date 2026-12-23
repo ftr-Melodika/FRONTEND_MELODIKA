@@ -1,8 +1,9 @@
 // Archivo: src/components/leccion/pasos/TheoryStep.js
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { PasoLayout } from './PasoLayout';
 import { BotonAtras, BotonesPaso, BotonPrincipal, TEXTO_TERMINAR } from './BotonesPaso';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
 
 // Si es el último paso de la lección, en vez de "Siguiente" mostramos "Terminar Lección"
 export const TheoryStep = ({ textoPrincipal, textoDestacado, onBack, onNext, esUltimo, finishing }) => {

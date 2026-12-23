@@ -3,13 +3,14 @@
 // "← Volver" a la derecha (si hay a dónde volver). El propio header maneja el menú lateral, así cada pantalla
 // no tiene que hacerlo.
 import { useState } from 'react';
-import { Text, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { BotonVolver } from '../menu/BotonVolver';
 import { MenuButton } from '../menu/MenuButton';
 import { SideMenu } from '../menu/SideMenu';
 import { EncabezadoCentrado } from './EncabezadoCentrado';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { Text } from './Texto';
 
 // `imagen` (opcional) va antes del título, en el centro, por ejemplo la foto de un grupo.
 // `right` (opcional): botones que van a la derecha, antes de "Volver".

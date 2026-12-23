@@ -2,11 +2,12 @@
 // El globito del tutorial: título, explicación, "Paso 2 de 6" y "Siguiente" (salvo en los pasos que piden
 // tocar lo iluminado: ahí lo señala una manito, ver ManitoTutorial). Siempre se puede "Saltear tutorial".
 // Una flechita apunta a lo iluminado.
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Button } from '../ui/Button';
 import { ConfirmarSalidaTutorial } from './ConfirmarSalidaTutorial';
 import { COLORES } from '../../theme/colores';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { Text } from '../ui/Texto';
 
 export const ANCHO_CARTELITO = 290;
 // Si al lado de lo iluminado no entra con su ancho, se angosta hasta acá antes de ponerse encima. Pensado para el menú de

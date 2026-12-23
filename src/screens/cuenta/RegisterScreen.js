@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, Linking } from 'react-native';
+import { View, StyleSheet, Linking } from 'react-native';
 import { COLORES } from '../../theme/colores';
 import { URL_TERMINOS } from '../../config/api';
 import { Background } from '../../components/ui/Background';
@@ -15,6 +15,7 @@ import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAuth } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
 import { esEmailValido } from '../../utils/cuenta/email';
+import { Text } from '../../components/ui/Texto';
 
 export function RegisterScreen({ navigation }) {
   const authService = useServicioAuth();

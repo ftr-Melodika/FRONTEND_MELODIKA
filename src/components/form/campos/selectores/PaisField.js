@@ -3,7 +3,7 @@
 // que se escribe. Se abre en una ventana encima del formulario: con el teclado abierto (y la app en
 // horizontal) una lista desplegada dentro del formulario quedaría tapada.
 import { useMemo, useState } from 'react';
-import { FlatList, Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, Modal, Platform, Pressable, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../../../../theme/cortina';
 import { useAlturaTeclado } from '../../../../hooks/ui/useAlturaTeclado';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { CampoTexto } from '../../CampoTexto';
 import { BarraTeclado } from '../../BarraTeclado';
 import { ALTO_BARRA_TECLADO } from '../../../../utils/campoActivo';
 import { filtrarPaises } from '../../../../utils/cuenta/paises';
+import { Text } from '../../../ui/Texto';
 
 const ALTO_OPCION = 44;
 

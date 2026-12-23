@@ -3,7 +3,7 @@
 import { Icono } from '../../components/icono/Icono';
 import { useState, useEffect, useContext } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { Background } from '../../components/ui/Background';
 import { AuthContext } from '../../context/AuthContext';
 import { ProfileAvatar } from '../../components/perfil/ProfileAvatar';
@@ -18,6 +18,7 @@ import { datosDesactualizados, TEXTO_DATOS_DESACTUALIZADOS } from '../../hooks/u
 import { usePerfiles, CLAVE_PERFILES } from '../../hooks/cuenta/usePerfiles';
 import { tomarInvitacionPendiente } from '../../hooks/social/useInvitacionLink';
 import { estadoTrasElegirPerfil } from '../../utils/social/invitaciones';
+import { Text } from '../../components/ui/Texto';
 
 // Mismo límite que valida el backend (perfilService.MAX_PERFILES)
 const MAX_PERFILES = 4;
