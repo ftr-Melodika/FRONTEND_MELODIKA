@@ -6,6 +6,7 @@ import { View, Platform, TouchableOpacity, StyleSheet, Modal, Pressable } from '
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SelectField } from './SelectField';
 import { Text } from '../../../ui/Texto';
+import { FUENTE_TITULO } from '../../../../theme/fuentes';
 
 // initialValue (opcional): fecha inicial en formato AAAA-MM-DD, para pantallas de edición
 function parsearISO(iso) {
@@ -149,7 +150,7 @@ const ESTILO_FECHA_WEB = {
 const styles = StyleSheet.create({
   iosFondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 16 },
   iosTarjeta: { width: '100%', maxWidth: 420, backgroundColor: '#fff', borderRadius: 16, paddingTop: 12, paddingBottom: 6, paddingHorizontal: 12 },
-  iosTitulo: { fontSize: 16, fontWeight: 'bold', color: COLORES.tarjeta, textAlign: 'center' },
+  iosTitulo: { fontSize: 16, fontWeight: 'bold', fontFamily: FUENTE_TITULO, color: COLORES.tarjeta, textAlign: 'center' },
   iosPicker: { alignSelf: 'stretch', height: 180 },
   iosActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
   iosButton: { minHeight: 44, paddingHorizontal: 14, justifyContent: 'center' },

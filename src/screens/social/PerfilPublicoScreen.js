@@ -232,6 +232,6 @@ const styles = StyleSheet.create({
   barraFondo: { height: 8, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.35)', overflow: 'hidden' },
   barraRelleno: { height: '100%', backgroundColor: COLORES.lila },
   privado: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
-  privadoTitulo: { color: '#fff', fontSize: 18, fontWeight: 'bold', marginTop: 8 },
+  privadoTitulo: { color: '#fff', fontSize: 18, fontWeight: 'bold', fontFamily: FUENTE_TITULO, marginTop: 8 },
   privadoTexto: { color: 'rgba(255,255,255,0.75)', fontSize: 14, textAlign: 'center', marginTop: 4 },
 });

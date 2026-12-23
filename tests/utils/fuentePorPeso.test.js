@@ -2,53 +2,55 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import {
   fuentePorPeso,
-  esFamiliaMontserrat,
-  FAMILIAS_MONTSERRAT,
-  MONTSERRAT_REGULAR,
-  MONTSERRAT_MEDIUM,
+  fuenteTituloPorPeso,
+  esFamiliaTitulo,
   MONTSERRAT_SEMIBOLD,
   MONTSERRAT_BOLD,
-  MONTSERRAT_EXTRABOLD,
+  LATO_REGULAR,
+  LATO_BOLD,
+  LATO_BLACK,
 } from '../../src/utils/fuentePorPeso.js';
 
-test('fuentePorPeso: sin grosor o normal usa la regular', () => {
-  assert.strictEqual(fuentePorPeso(undefined), MONTSERRAT_REGULAR);
-  assert.strictEqual(fuentePorPeso(null), MONTSERRAT_REGULAR);
-  assert.strictEqual(fuentePorPeso('normal'), MONTSERRAT_REGULAR);
-});
-
-test('fuentePorPeso: de 100 a 400 usa la regular (no se cargan las más finas)', () => {
-  for (const peso of ['100', '200', '300', '400', 100, 400]) {
-    assert.strictEqual(fuentePorPeso(peso), MONTSERRAT_REGULAR, `peso ${peso}`);
+test('fuentePorPeso: sin grosor, normal o que no se entiende usa la regular', () => {
+  for (const peso of [undefined, null, 'normal', 'gordita']) {
+    assert.strictEqual(fuentePorPeso(peso), LATO_REGULAR, `peso ${peso}`);
   }
 });
 
-test('fuentePorPeso: 500 es medium y 600 es semibold, en texto o en número', () => {
-  assert.strictEqual(fuentePorPeso('500'), MONTSERRAT_MEDIUM);
-  assert.strictEqual(fuentePorPeso(500), MONTSERRAT_MEDIUM);
-  assert.strictEqual(fuentePorPeso('600'), MONTSERRAT_SEMIBOLD);
-  assert.strictEqual(fuentePorPeso(600), MONTSERRAT_SEMIBOLD);
+test('fuentePorPeso: de 100 a 500 usa la regular (Lato no tiene medium)', () => {
+  for (const peso of ['100', '300', '400', '500', 400, 500]) {
+    assert.strictEqual(fuentePorPeso(peso), LATO_REGULAR, `peso ${peso}`);
+  }
 });
 
-test('fuentePorPeso: 700 y bold usan la negrita', () => {
-  assert.strictEqual(fuentePorPeso('700'), MONTSERRAT_BOLD);
-  assert.strictEqual(fuentePorPeso(700), MONTSERRAT_BOLD);
-  assert.strictEqual(fuentePorPeso('bold'), MONTSERRAT_BOLD);
+test('fuentePorPeso: 600, 700 y bold usan la negrita (Lato no tiene semibold)', () => {
+  for (const peso of ['600', 600, '700', 700, 'bold']) {
+    assert.strictEqual(fuentePorPeso(peso), LATO_BOLD, `peso ${peso}`);
+  }
 });
 
-test('fuentePorPeso: 800 y 900 usan la extra negrita (no se carga la Black)', () => {
-  assert.strictEqual(fuentePorPeso('800'), MONTSERRAT_EXTRABOLD);
-  assert.strictEqual(fuentePorPeso('900'), MONTSERRAT_EXTRABOLD);
-  assert.strictEqual(fuentePorPeso(900), MONTSERRAT_EXTRABOLD);
+test('fuentePorPeso: 800 y 900 usan la más gruesa', () => {
+  for (const peso of ['800', '900', 900]) {
+    assert.strictEqual(fuentePorPeso(peso), LATO_BLACK, `peso ${peso}`);
+  }
 });
 
-test('fuentePorPeso: un grosor que no se entiende se toma como normal', () => {
-  assert.strictEqual(fuentePorPeso('gordita'), MONTSERRAT_REGULAR);
+test('fuenteTituloPorPeso: sin grosor o de 700 para arriba usa la negrita', () => {
+  for (const peso of [undefined, null, 'bold', '700', 700, '800', '900']) {
+    assert.strictEqual(fuenteTituloPorPeso(peso), MONTSERRAT_BOLD, `peso ${peso}`);
+  }
 });
 
-test('esFamiliaMontserrat: reconoce las 5 familias y nada más', () => {
-  assert.strictEqual(FAMILIAS_MONTSERRAT.length, 5);
-  for (const familia of FAMILIAS_MONTSERRAT) assert.ok(esFamiliaMontserrat(familia));
-  assert.strictEqual(esFamiliaMontserrat('monospace'), false);
-  assert.strictEqual(esFamiliaMontserrat(undefined), false);
+test('fuenteTituloPorPeso: con un grosor menor usa la semibold', () => {
+  for (const peso of ['normal', '400', '600', 600]) {
+    assert.strictEqual(fuenteTituloPorPeso(peso), MONTSERRAT_SEMIBOLD, `peso ${peso}`);
+  }
+});
+
+test('esFamiliaTitulo: reconoce las de Montserrat y nada más', () => {
+  assert.ok(esFamiliaTitulo(MONTSERRAT_SEMIBOLD));
+  assert.ok(esFamiliaTitulo(MONTSERRAT_BOLD));
+  for (const familia of [LATO_REGULAR, LATO_BOLD, 'monospace', undefined]) {
+    assert.strictEqual(esFamiliaTitulo(familia), false);
+  }
 });

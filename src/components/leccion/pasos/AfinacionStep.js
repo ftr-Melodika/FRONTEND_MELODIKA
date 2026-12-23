@@ -13,6 +13,7 @@ import { useAutoTerminar } from '../../../hooks/ui/useAutoTerminar';
 import { COLORES } from '../../../theme/colores';
 import { ObjetivoTutorial } from '../../tutorial/ObjetivoTutorial';
 import { Text } from '../../ui/Texto';
+import { FUENTE_TITULO } from '../../../theme/fuentes';
 
 const SEGUNDOS_PARA_SALTEAR = 180; // Todas las clases que siguen necesitan la guitarra afinada
 const AVISO_SALTEAR = 'Las próximas clases necesitan la guitarra afinada. Si saltás, afinala antes desde el Afinador.';
@@ -87,7 +88,7 @@ const styles = StyleSheet.create({
   chipTexto: { color: '#fff', fontSize: 13, fontWeight: 'bold' },
   lectura: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center' },
   guia: { color: '#fff', fontSize: 14, fontWeight: 'bold', marginBottom: 2, textAlign: 'center' },
-  listo: { fontSize: 32, fontWeight: 'bold', textAlign: 'center' },
+  listo: { fontSize: 32, fontWeight: 'bold', fontFamily: FUENTE_TITULO, textAlign: 'center' },
   texto: { color: '#fff', fontSize: 15, textAlign: 'center', marginTop: 4 },
   aviso: { color: COLORES.amarillo, fontSize: 12, textAlign: 'center' },
 });

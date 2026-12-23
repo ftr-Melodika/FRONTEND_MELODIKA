@@ -19,6 +19,7 @@ import { BotonPermisoMicrofono } from '../practica/BotonPermisoMicrofono';
 import { usePermisoMicrofonoGlobal } from '../../../context/permisoMicrofonoBase';
 import { COLORES } from '../../../theme/colores';
 import { Text } from '../../ui/Texto';
+import { FUENTE_TITULO } from '../../../theme/fuentes';
 
 const SEGUNDOS_PARA_SALTEAR = 20;
 const MS_DESTELLO = 250;
@@ -290,7 +291,7 @@ const styles = StyleSheet.create({
   escuchado: { color: 'rgba(255,255,255,0.8)', fontSize: 12, fontWeight: 'bold', minWidth: 90, textAlign: 'right' },
   escuchadoActivo: { color: '#4be07a' },
   resultado: { alignItems: 'center', gap: 2, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 16 },
-  resultadoTitulo: { fontSize: 16, fontWeight: 'bold' },
+  resultadoTitulo: { fontSize: 16, fontWeight: 'bold', fontFamily: FUENTE_TITULO },
   ok: { color: '#4be07a' },
   casi: { color: COLORES.amarillo },
   resultadoTexto: { color: '#fff', fontSize: 13, textAlign: 'center' },

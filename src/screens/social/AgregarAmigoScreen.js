@@ -18,6 +18,7 @@ import { useAccion } from '../../hooks/ui/useAccion';
 import { useMiInvitacion, guardarMiInvitacion, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { COLORES } from '../../theme/colores';
 import { Text } from '../../components/ui/Texto';
+import { FUENTE_TITULO } from '../../theme/fuentes';
 
 const ERROR_COMPARTIR = 'No pudimos abrir el menú para compartir. Copiá el link y mandalo vos.';
 
@@ -127,7 +128,7 @@ const styles = StyleSheet.create({
   fila: { flex: 1, flexDirection: 'row', gap: 20 },
   columna: { flex: 1, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   contenido: { padding: 16 },
-  titulo: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+  titulo: { color: '#fff', fontSize: 16, fontWeight: 'bold', fontFamily: FUENTE_TITULO },
   ayuda: { color: 'rgba(255,255,255,0.65)', fontSize: 12, marginTop: 2, marginBottom: 10 },
   linkCaja: { backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 10, padding: 12, marginBottom: 6 },
   link: { color: '#fff', fontSize: 13 },

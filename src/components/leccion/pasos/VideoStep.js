@@ -10,6 +10,7 @@ import { Button } from '../../ui/Button';
 import { PasoContenido, PasoLayout } from './PasoLayout';
 import { useZurdo } from '../../../hooks/useZurdo';
 import { Text } from '../../ui/Texto';
+import { FUENTE_TITULO } from '../../../theme/fuentes';
 
 // YouTube no deja reproducir un video incrustado en una página sin origen (da "error 153"):
 // el reproductor va dentro de una página propia con esta dirección de base
@@ -99,7 +100,7 @@ export const VideoStep = ({ videoId, title, onNext }) => {
 };
 
 const styles = StyleSheet.create({
-  title: { fontSize: 18, fontWeight: 'bold', marginBottom: 10, color: '#fff' },
+  title: { fontSize: 18, fontWeight: 'bold', fontFamily: FUENTE_TITULO, marginBottom: 10, color: '#fff' },
   card: { borderRadius: 12, overflow: 'hidden', position: 'relative', backgroundColor: '#000', width: '100%', maxWidth: 500 },
   web: { flex: 1, backgroundColor: '#000' },
   thumbnail: { width: '100%', opacity: 0.8 },

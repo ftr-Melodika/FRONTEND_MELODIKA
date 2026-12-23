@@ -2,11 +2,19 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Lo que falta hacer o probar está en `PENDIENTES.md`. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-23 · Letra secundaria: Lato en los textos, Montserrat en los títulos
+- El usuario pidió una tipografía secundaria y eligió Lato probando varias en el celular (antes se probó y descartó Nunito). Los títulos siguen en Montserrat y todo lo demás (párrafos, botones, listas, campos) pasa a Lato, que es más angosta.
+- `Texto.js` pone Lato según el `fontWeight`, y Montserrat si el estilo lleva `FUENTE_TITULO`. Un texto adentro de otro sigue con la letra del de afuera.
+- 11 títulos que eran solo texto en negrita ahora llevan `FUENTE_TITULO` (ej. "Seguir aprendiendo", "¡Guitarra afinada!", "Elegí integrantes").
+- Paquete nuevo: `@expo-google-fonts/lato` (3 grosores: Lato no tiene 500, 600 ni 800, se usa el más parecido). De Montserrat quedan solo los 2 que se usan.
+- Archivos: `src/theme/fuentes.js`, `src/utils/fuentePorPeso.js` y su test, `src/components/ui/Texto.js`, `package.json`, `package-lock.json`, comentarios en `App.js` y `AnimacionRacha.js`, `CrearGrupo.js`, `RiffStep.js`, `RitmoStep.js`, `VideoStep.js`, `AfinacionStep.js`, `AfinadorScreen.js`, `CancionScreen.js`, `AgregarAmigoScreen.js`, `PerfilPublicoScreen.js`, `TarjetaSeguirAprendiendo.js`, `DatePickerField.js`, `CLAUDE.md` §5 y §9, `PENDIENTES.md`.
+- [x] Tests 533/533 y `npx expo export --platform android` sin errores. Falta verlo en los celulares.
+
 ## 2026-12-23 · Montserrat queda como letra de la app (unión de `montserrat` con `inicio-y-perfil`)
 - El usuario la probó en el celular y la eligió. Se unió la rama `montserrat` con `inicio-y-perfil`, que ya tenía los últimos arreglos del tutorial. La Noto Serif sale de la app.
 - La pregunta "¿Salir del tutorial?" se había creado después de abrir la rama y seguía con la letra del celular: ahora también usa Montserrat.
 - Archivos: `src/components/tutorial/ConfirmarSalidaTutorial.js`, `CLAUDE.md` §5, `PENDIENTES.md` y los de la entrada de Montserrat de más abajo.
-- [x] Tests 533/533 y `npx expo export --platform android` sin errores. Falta revisar en los celulares los textos ajustados y elegir si va una letra secundaria.
+- [x] Tests 533/533 y `npx expo export --platform android` sin errores. Falta revisar en los celulares los textos ajustados.
 
 ## 2026-12-22 · Paso 23 ("En pausa") al costado del menú de pausa en cualquier celular
 - Con 150 todavía no entraba en celulares chicos: al costado del menú de pausa quedan unos 130 puntos en un iPhone SE o en un Android de 640 con la barra de botones al costado. Ahora el cartelito se angosta hasta 110 (`ANCHO_MINIMO_CARTELITO`) y, si queda más angosto que 200, pasa a una **versión compacta**: letra un poco más chica, "Paso N de M" debajo del título, "Siguiente" a todo el ancho y "Saltear tutorial" centrado debajo. La pregunta "¿Salir del tutorial?" también tiene su versión compacta (un botón debajo del otro).

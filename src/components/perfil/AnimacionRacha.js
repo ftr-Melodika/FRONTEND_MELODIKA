@@ -15,7 +15,7 @@ import { Text } from '../ui/Texto';
 const flameOff = require('../../../assets/flame_off_grande.png');
 const flameOn = require('../../../assets/flame_on_grande.png');
 
-// El número animado usa el Text de la app (con Montserrat), no Animated.Text
+// El número animado usa el Text de la app (con la letra de la app), no Animated.Text
 const TextoAnimado = Animated.createAnimatedComponent(Text);
 
 const PROPORCION_LLAMA = 768 / 512; // alto / ancho de las imágenes

@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
   rasgueoCompases: { color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: 'bold' },
   acciones: { gap: 12 },
   eleccion: { flex: 1, justifyContent: 'center', padding: 18, borderRadius: 16, backgroundColor: 'rgba(30,26,92,0.88)', borderWidth: 1.5, borderColor: COLORES.lila, gap: 6 },
-  eleccionTitulo: { color: '#fff', fontSize: 22, fontWeight: 'bold' },
+  eleccionTitulo: { color: '#fff', fontSize: 22, fontWeight: 'bold', fontFamily: FUENTE_TITULO },
   eleccionTexto: { color: 'rgba(255,255,255,0.9)', fontSize: 16, lineHeight: 22 },
   capo: { padding: 14, borderRadius: 14, backgroundColor: 'rgba(255,211,92,0.12)', borderWidth: 1, borderColor: 'rgba(255,211,92,0.4)', gap: 6 },
 });

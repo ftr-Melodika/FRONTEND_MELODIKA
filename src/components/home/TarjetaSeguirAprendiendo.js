@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   tarjeta: { flex: 1, width: '100%', maxWidth: undefined, alignSelf: 'stretch', paddingVertical: 14, paddingHorizontal: 18, borderRadius: 20 },
   cuerpo: { flex: 1, justifyContent: 'space-between' },
   encabezado: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 6 },
-  titulo: { color: 'rgba(255,255,255,0.75)', fontSize: 15, fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: 0.5 },
+  titulo: { color: 'rgba(255,255,255,0.75)', fontSize: 15, fontWeight: 'bold', fontFamily: FUENTE_TITULO, textTransform: 'uppercase', letterSpacing: 0.5 },
   curso: { color: '#fff', fontSize: 28, fontWeight: 'bold', fontFamily: FUENTE_TITULO, textAlign: 'center' },
   avance: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
   barra: { flex: 1, height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' },

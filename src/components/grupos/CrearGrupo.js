@@ -16,6 +16,7 @@ import { useAccion } from '../../hooks/ui/useAccion';
 import { useAmigos, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { COLORES } from '../../theme/colores';
 import { Text } from '../ui/Texto';
+import { FUENTE_TITULO } from '../../theme/fuentes';
 
 export function CrearGrupo({ miId, onCreado }) {
   const gruposService = useServicioGrupos();
@@ -98,7 +99,7 @@ const styles = StyleSheet.create({
   columnaForm: { flex: 1 },
   formContenido: { paddingBottom: 20 },
   columnaAmigos: { flex: 1.2 },
-  titulo: { color: '#fff', fontSize: 16, fontWeight: 'bold', marginBottom: 8 },
+  titulo: { color: '#fff', fontSize: 16, fontWeight: 'bold', fontFamily: FUENTE_TITULO, marginBottom: 8 },
   cargando: { color: 'rgba(255,255,255,0.8)', fontSize: 14, textAlign: 'center', marginTop: 16 },
   descripcion: { minHeight: 90, backgroundColor: 'rgba(255, 255, 255, 0.15)', borderColor: 'rgba(255, 255, 255, 0.3)', borderWidth: 1, borderRadius: 10, padding: 12, color: '#fff', fontSize: 15 },
   contadorTexto: { color: 'rgba(255,255,255,0.6)', fontSize: 11, textAlign: 'right', marginTop: 4 },

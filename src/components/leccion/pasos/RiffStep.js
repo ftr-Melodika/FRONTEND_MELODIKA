@@ -42,6 +42,7 @@ import { BotonPermisoMicrofono } from '../practica/BotonPermisoMicrofono';
 import { usePermisoMicrofonoGlobal } from '../../../context/permisoMicrofonoBase';
 import { COLORES } from '../../../theme/colores';
 import { Text } from '../../ui/Texto';
+import { FUENTE_TITULO } from '../../../theme/fuentes';
 
 const PROPORCION_ALTO_INMERSIVO = 0.58; // Del alto de la pantalla
 const ALTO_INMERSIVO_MAXIMO = 320;
@@ -378,6 +379,6 @@ const styles = StyleSheet.create({
   estadoRetroceso: { color: COLORES.amarillo, fontWeight: 'bold' },
   fondoPractica: { flex: 1, backgroundColor: colorCortina('rgba(0,0,0,0.65)'), justifyContent: 'center', alignItems: 'center', padding: 16 },
   tarjetaPractica: { width: '100%', maxWidth: 760, height: '100%', maxHeight: 420, padding: 14, borderRadius: 18, backgroundColor: COLORES.tarjeta, gap: 6 },
-  tituloPractica: { color: '#fff', fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
+  tituloPractica: { color: '#fff', fontSize: 18, fontWeight: 'bold', fontFamily: FUENTE_TITULO, textAlign: 'center' },
   ayudaPractica: { color: 'rgba(255,255,255,0.85)', fontSize: 13, textAlign: 'center' },
 });

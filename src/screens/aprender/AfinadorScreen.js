@@ -14,6 +14,7 @@ import { AFINACIONES, cuerdasDeAfinacion } from '../../utils/musica/afinador';
 import { usePedirMicrofono } from '../../hooks/microfono/usePedirMicrofono';
 import { COLORES } from '../../theme/colores';
 import { Text } from '../../components/ui/Texto';
+import { FUENTE_TITULO } from '../../theme/fuentes';
 
 const notasDe = (id) => cuerdasDeAfinacion(id).map((c) => c.nota).join(' ');
 
@@ -148,7 +149,7 @@ const styles = StyleSheet.create({
   itemNotas: { color: 'rgba(255,255,255,0.75)', fontSize: 12, marginTop: 2 },
   guia: { color: '#fff', fontSize: 14, fontWeight: 'bold', marginBottom: 4, textAlign: 'center' },
   final: { alignItems: 'center', gap: 6 },
-  listo: { fontSize: 52, lineHeight: 60, fontWeight: 'bold' },
+  listo: { fontSize: 52, lineHeight: 60, fontWeight: 'bold', fontFamily: FUENTE_TITULO },
   mensajeFinal: { color: '#fff', fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
   botonDeNuevo: { marginTop: 10, paddingVertical: 12, paddingHorizontal: 24, borderRadius: 24, backgroundColor: COLORES.violeta },
 });
