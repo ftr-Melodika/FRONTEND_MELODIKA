@@ -1,8 +1,9 @@
 // Archivo: src/components/perfil/EncabezadoPerfil.js
 // "Volver" y título de las pantallas de crear y editar perfil.
-import { Text, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { Text } from '../ui/Texto';
 
 export function EncabezadoPerfil({ titulo, onVolver }) {
   return (

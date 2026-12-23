@@ -1,5 +1,6 @@
 import { Icono } from '../icono/Icono';
-import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from '../ui/Texto';
 
 
 // El padre controla qué acordeón está abierto (`open` y `onToggle`).

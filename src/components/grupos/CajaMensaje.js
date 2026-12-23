@@ -2,10 +2,11 @@
 // Donde se escribe el mensaje. El texto vive acá: así cada tecla no redibuja la lista de mensajes.
 // Con CampoTexto: en iPhone la franja del teclado (BarraTeclado) muestra lo escrito y el botón "Listo".
 import { useRef, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { CampoTexto } from '../form/CampoTexto';
 import { Button } from '../ui/Button';
 import { textoTrasEnviar } from '../../utils/social/mensajesChat';
+import { Text } from '../ui/Texto';
 
 const MAXIMO_CARACTERES = 1000;
 

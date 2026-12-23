@@ -2,17 +2,19 @@
 // Afinador para las seis cuerdas. Guía de la 6ta a la 1ra: cuando una cuerda queda afinada
 // pasa sola a la siguiente. También se puede elegir una cuerda a mano y cambiar de afinación.
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Icono } from '../../components/icono/Icono';
 import { AvisoMicrofono } from '../../components/leccion/practica/EstadoDeteccion';
 import { LecturaAfinador, COLOR_AFINADA } from '../../components/afinador/LecturaAfinador';
-import { useAfinacionGuiada } from '../../hooks/microfono/useAfinacionGuiada';
+import { useAfinacionGuiada } from '../../hooks/microfono/ejercicios/useAfinacionGuiada';
 import { AFINACIONES, cuerdasDeAfinacion } from '../../utils/musica/afinador';
 import { usePedirMicrofono } from '../../hooks/microfono/usePedirMicrofono';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
+import { FUENTE_TITULO } from '../../theme/fuentes';
 
 const notasDe = (id) => cuerdasDeAfinacion(id).map((c) => c.nota).join(' ');
 
@@ -147,7 +149,7 @@ const styles = StyleSheet.create({
   itemNotas: { color: 'rgba(255,255,255,0.75)', fontSize: 12, marginTop: 2 },
   guia: { color: '#fff', fontSize: 14, fontWeight: 'bold', marginBottom: 4, textAlign: 'center' },
   final: { alignItems: 'center', gap: 6 },
-  listo: { fontSize: 52, lineHeight: 60, fontWeight: 'bold' },
+  listo: { fontSize: 52, lineHeight: 60, fontWeight: 'bold', fontFamily: FUENTE_TITULO },
   mensajeFinal: { color: '#fff', fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
   botonDeNuevo: { marginTop: 10, paddingVertical: 12, paddingHorizontal: 24, borderRadius: 24, backgroundColor: COLORES.violeta },
 });

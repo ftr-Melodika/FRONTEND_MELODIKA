@@ -3,20 +3,22 @@
 import { Icono } from '../../components/icono/Icono';
 import { useState, useEffect, useContext } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { Background } from '../../components/ui/Background';
 import { AuthContext } from '../../context/AuthContext';
 import { ProfileAvatar } from '../../components/perfil/ProfileAvatar';
 import { Button } from '../../components/ui/Button';
-import { EstadoError } from '../../components/ui/EstadoError';
+import { EstadoError } from '../../components/ui/estados/EstadoError';
+import { TIPOS_ERROR, clasificarError } from '../../utils/errorUtils';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
-import { LoadingModal } from '../../components/ui/LoadingModal';
+import { LoadingModal } from '../../components/ui/estados/LoadingModal';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useAvisos } from '../../hooks/useAvisos';
 import { datosDesactualizados, TEXTO_DATOS_DESACTUALIZADOS } from '../../hooks/useConsultas';
 import { usePerfiles, CLAVE_PERFILES } from '../../hooks/cuenta/usePerfiles';
 import { tomarInvitacionPendiente } from '../../hooks/social/useInvitacionLink';
 import { estadoTrasElegirPerfil } from '../../utils/social/invitaciones';
+import { Text } from '../../components/ui/Texto';
 
 // Mismo límite que valida el backend (perfilService.MAX_PERFILES)
 const MAX_PERFILES = 4;
@@ -31,6 +33,8 @@ export function SelectUserScreen({ navigation, route }) {
   const perfiles = Array.isArray(consulta.data) ? consulta.data : [];
   // Sin nada que mostrar y con error: no es lo mismo que no tener perfiles
   const fallo = consulta.isError && consulta.data === undefined;
+  // Si falló el servidor (no la conexión ni la sesión), cerrar sesión no ayuda: solo se puede reintentar
+  const falloDelServidor = fallo && clasificarError(consulta.error) === TIPOS_ERROR.SERVIDOR;
   const [entrando, setEntrando] = useState(false);
   const loading = consulta.isPending || entrando;
 
@@ -141,12 +145,14 @@ export function SelectUserScreen({ navigation, route }) {
                 style={styles.actionButton}
               />
             )}
-            <Button
-              title="Cerrar sesión"
-              variant="danger"
-              onPress={() => logout()}
-              style={styles.actionButton}
-            />
+            {!falloDelServidor && (
+              <Button
+                title="Cerrar sesión"
+                variant="danger"
+                onPress={() => logout()}
+                style={styles.actionButton}
+              />
+            )}
           </View>
         )}
       </ScrollView>

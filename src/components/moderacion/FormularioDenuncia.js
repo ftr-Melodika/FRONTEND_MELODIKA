@@ -1,10 +1,11 @@
 // Archivo: src/components/moderacion/FormularioDenuncia.js
 // Motivo, detalle opcional y envío de una denuncia (de un mensaje o de una persona).
 import { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
 import { InputField } from '../form/campos/InputField';
 import { DIAS_COPIA_DENUNCIA, MAXIMO_DETALLE_DENUNCIA, MOTIVOS_DENUNCIA } from '../../utils/social/moderacion';
+import { Text } from '../ui/Texto';
 
 export function FormularioDenuncia({ enviando, ocupado, onEnviar }) {
   const [motivo, setMotivo] = useState(null);

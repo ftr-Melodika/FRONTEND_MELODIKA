@@ -2,10 +2,11 @@
 // El cartel de arriba que aparece en cualquier pantalla mientras el celular no tiene internet.
 // Cuando vuelve la conexión desaparece y las pantallas abiertas se recargan solas (ver api/queryClient.js).
 import { useContext } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { useConexion } from '../../hooks/useConexion';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 export const TEXTO_SIN_CONEXION = 'Sin conexión a internet. Lo que veas puede estar desactualizado.';
 

@@ -4,13 +4,14 @@
 //   acordes de la canción; 3) tocarla.
 // - Tocarla: los acordes avanzan por el mástil y se rasguea cada uno cuando llega a la línea.
 import { useContext, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Background } from '../../components/ui/Background';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { ALTO_BOTON_ENCABEZADO } from '../../components/ui/EncabezadoCentrado';
 import { Icono } from '../../components/icono/Icono';
-import { EstadoError } from '../../components/ui/EstadoError';
+import { EstadoError } from '../../components/ui/estados/EstadoError';
 import { PracticaConDeteccion } from '../../components/leccion/practica/PracticaConDeteccion';
 import { RiffStep } from '../../components/leccion/pasos/RiffStep';
 import { Rasgueo } from '../../components/canciones/Rasgueo';
@@ -30,6 +31,7 @@ import { usePedirMicrofono } from '../../hooks/microfono/usePedirMicrofono';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { useServicioCanciones } from '../../hooks/useServicios';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 // Los pasos de "Aprenderla"
 const PASOS_APRENDER = ['acordes', 'cambios', 'tocar'];
@@ -87,7 +89,7 @@ export function CancionScreen({ route, navigation }) {
     return (
       <Background>
         <View style={[styles.container, margenes]}>
-          <ScreenHeader title="Canción" right={volver} />
+          <ScreenHeader title="Canción" right={volver} conVolver={false} />
           {consulta.isLoading
             ? <ActivityIndicator color="#fff" size="large" />
             : <EstadoError mensaje={consulta.error?.message || 'No encontramos esta canción.'} onReintentar={() => consulta.refetch()} reintentando={consulta.isFetching} />}
@@ -130,7 +132,7 @@ export function CancionScreen({ route, navigation }) {
     return (
       <Background>
         <View style={[styles.container, margenes, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-          <ScreenHeader title={titulo} />
+          <ScreenHeader title={titulo} conVolver={false} />
           {pasoActual === 'acordes' && (
             <PracticaConDeteccion
               key="acordes"
@@ -179,7 +181,7 @@ export function CancionScreen({ route, navigation }) {
   return (
     <Background>
       <View style={[styles.container, margenes]}>
-        <ScreenHeader title={cancion.titulo} right={volver} />
+        <ScreenHeader title={cancion.titulo} right={volver} conVolver={false} />
 
         {/* Sin scroll: dos columnas con lo justo. Si en una pantalla muy baja no entra, la columna se puede deslizar. */}
         <View style={styles.fila}>
@@ -252,7 +254,7 @@ const styles = StyleSheet.create({
   columna: { flex: 1 },
   divisor: { width: 4, borderRadius: 2, marginVertical: 4 },
   columnaContenido: { gap: 10 },
-  volver: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.3)' },
+  volver: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: ALTO_BOTON_ENCABEZADO, paddingHorizontal: 12, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.3)' },
   volverTexto: { color: '#fff', fontWeight: 'bold', fontSize: 14 },
   artista: { color: 'rgba(255,255,255,0.9)', fontSize: 19, fontWeight: '600' },
   datos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -265,7 +267,7 @@ const styles = StyleSheet.create({
   rasgueoCompases: { color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: 'bold' },
   acciones: { gap: 12 },
   eleccion: { flex: 1, justifyContent: 'center', padding: 18, borderRadius: 16, backgroundColor: 'rgba(30,26,92,0.88)', borderWidth: 1.5, borderColor: COLORES.lila, gap: 6 },
-  eleccionTitulo: { color: '#fff', fontSize: 22, fontWeight: 'bold' },
+  eleccionTitulo: { color: '#fff', fontSize: 22, fontWeight: 'bold', fontFamily: FUENTE_TITULO },
   eleccionTexto: { color: 'rgba(255,255,255,0.9)', fontSize: 16, lineHeight: 22 },
   capo: { padding: 14, borderRadius: 14, backgroundColor: 'rgba(255,211,92,0.12)', borderWidth: 1, borderColor: 'rgba(255,211,92,0.4)', gap: 6 },
 });

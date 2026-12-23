@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Button } from '../../ui/Button';
-import { EstadoError } from '../../ui/EstadoError';
+import { EstadoError } from '../../ui/estados/EstadoError';
 import { PracticaConDeteccion } from '../practica/PracticaConDeteccion';
 import { RiffStep } from './RiffStep';
 import { useCancion, mensajeError } from '../../../hooks/useConsultas';

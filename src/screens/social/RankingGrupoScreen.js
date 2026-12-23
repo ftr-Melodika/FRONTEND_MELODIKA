@@ -2,13 +2,14 @@
 // Ranking de XP entre los miembros de un grupo que aceptaron la invitación.
 import { Icono, TextoConIcono, COLORES_ICONO } from '../../components/icono/Icono';
 import { useContext, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
-import { EstadoLista } from '../../components/ui/EstadoLista';
+import { EstadoLista } from '../../components/ui/estados/EstadoLista';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
 import { Button } from '../../components/ui/Button';
+import { BotonVolver } from '../../components/menu/BotonVolver';
 import { BotonConfirmar } from '../../components/ui/BotonConfirmar';
 import { EditarRankingModal } from '../../components/ranking/EditarRankingModal';
 import { AuthContext } from '../../context/AuthContext';
@@ -17,6 +18,7 @@ import { useServicioRankings } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
 import { useAccion } from '../../hooks/ui/useAccion';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 // Con menos ancho que esto, los botones no dejan lugar para el título: van en una fila debajo
 const ANCHO_MINIMO_UNA_FILA = 820;
@@ -80,7 +82,7 @@ export function RankingGrupoScreen({ route, navigation }) {
     />
   );
 
-  const volver = <Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />;
+  const volver = <BotonVolver onPress={() => navigation.goBack()} />;
   const acciones = (
     <>
       {esCreador && !confirmandoSalida && (
@@ -121,7 +123,7 @@ export function RankingGrupoScreen({ route, navigation }) {
   return (
     <Background>
       <View style={[styles.container, margenes]}>
-        <ScreenHeader title={titulo ? `Ranking · ${titulo}` : 'Ranking del grupo'} right={enDosFilas ? volver : <View style={styles.acciones}>{acciones}{volver}</View>} />
+        <ScreenHeader title={titulo ? `Ranking · ${titulo}` : 'Ranking del grupo'} conVolver={false} right={enDosFilas ? volver : <View style={styles.acciones}>{acciones}{volver}</View>} />
         {enDosFilas && (esCreador || !!botonSalir) && <View style={styles.accionesAbajo}>{acciones}</View>}
 
         {!!errorSalida && <Text style={styles.errorSalida}>{errorSalida}</Text>}

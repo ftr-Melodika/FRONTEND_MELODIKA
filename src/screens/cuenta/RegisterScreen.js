@@ -1,20 +1,21 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, Linking } from 'react-native';
+import { View, StyleSheet, Linking } from 'react-native';
 import { COLORES } from '../../theme/colores';
 import { URL_TERMINOS } from '../../config/api';
 import { Background } from '../../components/ui/Background';
 import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';
 import { Checkbox } from '../../components/form/campos/Checkbox'; // 👈 Checkbox importado
-import { DatePickerField } from '../../components/form/campos/DatePickerField';
+import { DatePickerField } from '../../components/form/campos/selectores/DatePickerField';
 import { cumpleEdadMinima, MENSAJE_MENOR_DE_EDAD } from '../../utils/formularioPerfil';
 import { REQUISITOS_PASSWORD, passwordValida } from '../../utils/cuenta/password';
 import { FormScroll } from '../../components/form/FormScroll';
-import { TarjetaVidrio } from '../../components/ui/TarjetaVidrio';
+import { TarjetaVidrio } from '../../components/ui/tarjetas/TarjetaVidrio';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAuth } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
 import { esEmailValido } from '../../utils/cuenta/email';
+import { Text } from '../../components/ui/Texto';
 
 export function RegisterScreen({ navigation }) {
   const authService = useServicioAuth();

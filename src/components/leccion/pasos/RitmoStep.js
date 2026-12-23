@@ -6,11 +6,11 @@
 // y al terminar los compases se puede repetir o seguir.
 // Si la app pasa a segundo plano o se tapa la pantalla, queda en pausa; al seguir vuelve a empezar la cuenta.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, Easing, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { PasoContenido, PasoLayout } from './PasoLayout';
 import { BotonAtras, BotonesPaso, BotonPrincipal, BotonSaltear, BotonSecundario, TEXTO_TERMINAR } from './BotonesPaso';
 import { Rasgueo } from '../../canciones/Rasgueo';
-import { useRitmo } from '../../../hooks/microfono/useRitmo';
+import { useRitmo } from '../../../hooks/microfono/ejercicios/useRitmo';
 import { useTrasDemora } from '../../../hooks/ui/useTrasDemora';
 import { useAutoTerminar } from '../../../hooks/ui/useAutoTerminar';
 import { cuentaDelCompas, tramosDeLuces, OPACIDAD_LUZ_APAGADA } from '../../../utils/musica/ritmo/ritmo';
@@ -18,6 +18,8 @@ import { AVISO_ABRIENDO_MICROFONO, mensajesDeEjercicio, microfonoCaido } from '.
 import { BotonPermisoMicrofono } from '../practica/BotonPermisoMicrofono';
 import { usePermisoMicrofonoGlobal } from '../../../context/permisoMicrofonoBase';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
+import { FUENTE_TITULO } from '../../../theme/fuentes';
 
 const SEGUNDOS_PARA_SALTEAR = 20;
 const MS_DESTELLO = 250;
@@ -289,7 +291,7 @@ const styles = StyleSheet.create({
   escuchado: { color: 'rgba(255,255,255,0.8)', fontSize: 12, fontWeight: 'bold', minWidth: 90, textAlign: 'right' },
   escuchadoActivo: { color: '#4be07a' },
   resultado: { alignItems: 'center', gap: 2, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 16 },
-  resultadoTitulo: { fontSize: 16, fontWeight: 'bold' },
+  resultadoTitulo: { fontSize: 16, fontWeight: 'bold', fontFamily: FUENTE_TITULO },
   ok: { color: '#4be07a' },
   casi: { color: COLORES.amarillo },
   resultadoTexto: { color: '#fff', fontSize: 13, textAlign: 'center' },

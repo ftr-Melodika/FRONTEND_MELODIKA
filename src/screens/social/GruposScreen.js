@@ -3,21 +3,25 @@
 // A un grupo solo se entra cuando alguien de adentro te agrega. En Mis grupos se puede buscar
 // por el nombre del grupo o de otro integrante.
 import { useContext, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
+import { View, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
-import { EstadoError } from '../../components/ui/EstadoError';
+import { EstadoError } from '../../components/ui/estados/EstadoError';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { InputField } from '../../components/form/campos/InputField';
 import { useTextoDemorado } from '../../hooks/ui/useTextoDemorado';
 import { CrearGrupo } from '../../components/grupos/CrearGrupo';
 import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
 import { AuthContext } from '../../context/AuthContext';
-import { ListaSkeleton } from '../../components/ui/Skeleton';
-import { EstadoVacio } from '../../components/ui/EstadoLista';
+import { ListaSkeleton } from '../../components/ui/estados/Skeleton';
+import { EstadoVacio } from '../../components/ui/estados/EstadoLista';
 import { Pestanas } from '../../components/ui/Pestanas';
 import { useMisGrupos, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { vistaPrevia } from '../../utils/social/mensajesChat';
+import { hayMensajeNuevo } from '../../utils/social/gruposVistos';
+import { useGruposVistos } from '../../hooks/social/useGruposVistos';
+import { Text } from '../../components/ui/Texto';
 
 const APARTADOS = [
   { id: 'mios', titulo: 'Mis grupos' },
@@ -26,6 +30,7 @@ const APARTADOS = [
 
 const fotoDeGrupo = (grupo) => <AvatarUsuario nombre={grupo.nombre} foto={grupo.fotoUrl} />;
 
+const INTERVALO_GRUPOS_MS = 15000; // Los mensajes nuevos aparecen solos
 const MAXIMO_BUSQUEDA = 100; // El backend no acepta textos más largos
 
 const textoMiembros = (n) => `${n ?? 0} ${n === 1 ? 'miembro' : 'miembros'}`;
@@ -34,7 +39,9 @@ function MisGrupos({ miId, onAbrir, onCrear }) {
   // Con caché: si ya se vieron, aparecen al instante y se actualizan en segundo plano
   const [texto, setTexto] = useState('');
   const buscado = useTextoDemorado(texto.trim());
-  const consulta = useMisGrupos(miId, buscado);
+  const enfocada = useIsFocused();
+  const consulta = useMisGrupos(miId, buscado, { intervalo: enfocada ? INTERVALO_GRUPOS_MS : false });
+  const vistos = useGruposVistos(miId, buscado ? undefined : consulta.data);
   useActualizarAlEnfocar(consulta);
   const grupos = consulta.data ?? [];
   const cargando = !!miId && consulta.isPending; // Sin perfil la consulta no arranca
@@ -65,18 +72,23 @@ function MisGrupos({ miId, onAbrir, onCrear }) {
         contentContainerStyle={styles.lista}
         initialNumToRender={10}
         windowSize={5}
-        renderItem={({ item }) => (
-          <TouchableOpacity style={styles.fila} onPress={() => onAbrir(item)} activeOpacity={0.7} accessibilityRole="button">
+        extraData={vistos}
+        renderItem={({ item }) => {
+          const hayNuevo = hayMensajeNuevo(item, vistos);
+          return (
+          <TouchableOpacity style={styles.fila} onPress={() => onAbrir(item)} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={hayNuevo ? `${item.nombre}, mensaje nuevo` : undefined}>
             {fotoDeGrupo(item)}
             <View style={styles.textos}>
               <Text style={styles.nombre} numberOfLines={1}>{item.nombre}</Text>
-              <Text style={styles.detalle} numberOfLines={1}>
+              <Text style={[styles.detalle, hayNuevo && styles.detalleNuevo]} numberOfLines={1}>
                 {vistaPrevia(item.ultimoMensaje)}
               </Text>
             </View>
+            {hayNuevo && <View style={styles.punto} />}
             <Text style={styles.miembros}>{textoMiembros(item.totalMiembros)}</Text>
           </TouchableOpacity>
-        )}
+          );
+        }}
       />
     );
   }
@@ -130,5 +142,7 @@ const styles = StyleSheet.create({
   textos: { flex: 1, minWidth: 0 },
   nombre: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   detalle: { color: 'rgba(255,255,255,0.7)', fontSize: 13, marginTop: 2 },
+  detalleNuevo: { color: '#fff', fontWeight: 'bold' },
+  punto: { width: 14, height: 14, borderRadius: 7, backgroundColor: '#ff4d67', borderWidth: 1.5, borderColor: '#fff' },
   miembros: { color: 'rgba(255,255,255,0.6)', fontSize: 12 },
 });

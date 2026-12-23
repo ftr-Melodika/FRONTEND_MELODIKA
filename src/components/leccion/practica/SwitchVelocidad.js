@@ -3,8 +3,9 @@
 // a la derecha. Un toque cambia de una a la otra. `opciones` son las dos velocidades, de lenta a original
 // (ver opcionesConEscalon en utils/riff.js).
 import { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
 
 const ANCHO = 132;
 const ALTO = 34;

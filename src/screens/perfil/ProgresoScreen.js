@@ -1,17 +1,19 @@
 import { Icono, TextoConIcono, COLORES_ICONO } from '../../components/icono/Icono';
 import { useContext } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
-import { LoadingModal } from '../../components/ui/LoadingModal';
+import { LoadingModal } from '../../components/ui/estados/LoadingModal';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { Button } from '../../components/ui/Button';
-import { EstadoError } from '../../components/ui/EstadoError';
+import { EstadoError } from '../../components/ui/estados/EstadoError';
 import { AuthContext } from '../../context/AuthContext';
 import { useResumen, useActualizarAlEnfocar, mensajeError, datosDesactualizados, TEXTO_DATOS_DESACTUALIZADOS } from '../../hooks/useConsultas';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { estadoDesdeMenu } from '../../utils/navegacion';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 export function ProgresoScreen({ navigation }) {
   const insets = useSafeAreaInsets();
@@ -33,8 +35,9 @@ export function ProgresoScreen({ navigation }) {
   };
   const cursoActual = resumen?.cursoActual;
 
-  // Va al Inicio ya dentro de los ejercicios del curso actual (sin curso, a la lista)
-  const continuarCurso = () => navigation.popTo('Home', cursoActual?.id ? { cursoId: cursoActual.id } : undefined);
+  // Va a Cursos ya dentro de los ejercicios del curso actual (sin curso, a la lista). "Atrás" vuelve a Inicio
+  const continuarCurso = () =>
+    navigation.reset(estadoDesdeMenu(navigation.getState().routes, 'Cursos', cursoActual?.id ? { cursoId: cursoActual.id } : undefined));
 
   return (
     <Background>

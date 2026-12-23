@@ -3,13 +3,14 @@
 // A la derecha, dos pestañas: los miembros y el ranking del grupo.
 // Solo se llega a los grupos propios: si te sacan con el chat abierto, se avisa y se vuelve a la lista.
 import { useCallback, useContext, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useAlturaTeclado } from '../../hooks/ui/useAlturaTeclado';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
-import { EstadoError } from '../../components/ui/EstadoError';
-import { LoadingModal } from '../../components/ui/LoadingModal';
+import { BotonVolver } from '../../components/menu/BotonVolver';
+import { EstadoError } from '../../components/ui/estados/EstadoError';
+import { LoadingModal } from '../../components/ui/estados/LoadingModal';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
 import { permisosEnGrupo } from '../../utils/social/grupos';
@@ -25,6 +26,7 @@ import { useChatGrupo } from '../../hooks/social/useChatGrupo';
 import { useAccion } from '../../hooks/ui/useAccion';
 import { useRankingDelChat, useAccionesRanking } from '../../hooks/social/useRankingDelChat';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 export function GrupoChatScreen({ route, navigation }) {
   const gruposService = useServicioGrupos();
@@ -70,7 +72,7 @@ export function GrupoChatScreen({ route, navigation }) {
     if (!salio) setConfirmandoSalida(false);
   };
 
-  const volver = <Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />;
+  const volver = <BotonVolver onPress={() => navigation.goBack()} />;
 
   return (
     <Background>
@@ -80,6 +82,7 @@ export function GrupoChatScreen({ route, navigation }) {
           <ScreenHeader
             title={nombreGrupo || 'Grupo'}
             right={volver}
+            conVolver={false}
             imagen={grupo ? <AvatarUsuario nombre={grupo.nombre} foto={grupo.fotoUrl} tamano={40} /> : null}
           />
 

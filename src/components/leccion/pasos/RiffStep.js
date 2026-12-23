@@ -16,7 +16,7 @@
 //   Al pausar el riff se frena donde estaba y, al reanudar, sigue desde ahí (un instante antes, para ver venir las notas).
 // En las dos, si la app pasa a segundo plano o se tapa la pantalla, queda en pausa hasta tocar para seguir.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../../../theme/cortina';
 import { Button } from '../../ui/Button';
 import { Icono } from '../../icono/Icono';
@@ -27,7 +27,7 @@ import { RiffMastil } from '../mastil/RiffMastil';
 import { SwitchVelocidad } from '../practica/SwitchVelocidad';
 import { AvisoRiff, CartelRiff } from '../practica/CartelRiff';
 import { SinAcordes } from '../practica/SinAcordes';
-import { useRiff } from '../../../hooks/microfono/useRiff';
+import { useRiff } from '../../../hooks/microfono/ejercicios/useRiff';
 import { useTrasDemora } from '../../../hooks/ui/useTrasDemora';
 import { useInformarSalteo } from '../../../hooks/ui/useInformarSalteo';
 import { useAutoTerminar } from '../../../hooks/ui/useAutoTerminar';
@@ -41,6 +41,8 @@ import { AVISO_ABRIENDO_MICROFONO, mensajesDeEjercicio, microfonoCaido } from '.
 import { BotonPermisoMicrofono } from '../practica/BotonPermisoMicrofono';
 import { usePermisoMicrofonoGlobal } from '../../../context/permisoMicrofonoBase';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
+import { FUENTE_TITULO } from '../../../theme/fuentes';
 
 const PROPORCION_ALTO_INMERSIVO = 0.58; // Del alto de la pantalla
 const ALTO_INMERSIVO_MAXIMO = 320;
@@ -376,7 +378,7 @@ const styles = StyleSheet.create({
   estadoError: { color: '#ff9aa5' },
   estadoRetroceso: { color: COLORES.amarillo, fontWeight: 'bold' },
   fondoPractica: { flex: 1, backgroundColor: colorCortina('rgba(0,0,0,0.65)'), justifyContent: 'center', alignItems: 'center', padding: 16 },
-  tarjetaPractica: { width: '100%', maxWidth: 760, height: '100%', maxHeight: 420, padding: 14, borderRadius: 18, backgroundColor: '#2b2660', gap: 6 },
-  tituloPractica: { color: '#fff', fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
+  tarjetaPractica: { width: '100%', maxWidth: 760, height: '100%', maxHeight: 420, padding: 14, borderRadius: 18, backgroundColor: COLORES.tarjeta, gap: 6 },
+  tituloPractica: { color: '#fff', fontSize: 18, fontWeight: 'bold', fontFamily: FUENTE_TITULO, textAlign: 'center' },
   ayudaPractica: { color: 'rgba(255,255,255,0.85)', fontSize: 13, textAlign: 'center' },
 });

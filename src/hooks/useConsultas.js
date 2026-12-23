@@ -133,13 +133,15 @@ export const useBloqueados = (perfilId) =>
 export const quitarDeBloqueados = (perfilId, personaId) =>
   queryClient.setQueryData(['bloqueados', perfilId], (actuales) => actuales?.filter((p) => p.id !== personaId));
 
-export const useMisGrupos = (perfilId, texto = '') =>
+// `intervalo` (ms): la lista se vuelve a pedir sola mientras la pantalla está a la vista (para ver mensajes nuevos)
+export const useMisGrupos = (perfilId, texto = '', { intervalo = false } = {}) =>
   useQuery({
     queryKey: ['misGrupos', perfilId, texto],
     queryFn: () => gruposService.misGrupos(perfilId, texto),
     enabled: !!perfilId,
     // Mientras se busca otro texto queda la lista anterior (solo si es del mismo perfil)
     placeholderData: (anterior, consulta) => (consulta?.queryKey[1] === perfilId ? anterior : undefined),
+    refetchInterval: intervalo || false,
   });
 
 export const useMisRankings = (perfilId) =>

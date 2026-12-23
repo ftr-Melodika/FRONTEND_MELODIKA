@@ -1,11 +1,13 @@
 // Archivo: src/components/canciones/DiagramaAcorde.js
 // Cómo se arma un acorde de la canción, en una ventana encima de la pantalla.
-import { Modal, Pressable, Text, StyleSheet } from 'react-native';
+import { Modal, Pressable, StyleSheet } from 'react-native';
 import { GuitarNeck } from '../leccion/mastil/GuitarNeck';
 import { Button } from '../ui/Button';
 import { formaDeAcorde } from '../../utils/canciones';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { COLORES } from '../../theme/colores';
 import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
+import { Text } from '../ui/Texto';
 
 export function DiagramaAcorde({ cancion, nombre, onCerrar }) {
   return (
@@ -34,7 +36,7 @@ export function DiagramaAcorde({ cancion, nombre, onCerrar }) {
 
 const styles = StyleSheet.create({
   fondo: { flex: 1, backgroundColor: colorCortina('rgba(0,0,0,0.6)'), justifyContent: 'center', alignItems: 'center', padding: 20 },
-  tarjeta: { width: '100%', maxWidth: 640, padding: 16, borderRadius: 18, backgroundColor: '#2b2660', gap: 10 },
+  tarjeta: { width: '100%', maxWidth: 640, padding: 16, borderRadius: 18, backgroundColor: COLORES.tarjeta, gap: 10 },
   titulo: { color: '#fff', fontSize: 20, fontWeight: 'bold', fontFamily: FUENTE_TITULO, textAlign: 'center' },
   ayuda: { color: 'rgba(255,255,255,0.8)', fontSize: 13, textAlign: 'center' },
 });

@@ -1,11 +1,12 @@
 // Los miembros del grupo para quien lo administra: nombrar o quitar admins y sacar gente.
 // Sacar pide un segundo toque para confirmar.
 import { useState } from 'react';
-import { ScrollView, View, Text, StyleSheet } from 'react-native';
+import { ScrollView, View, StyleSheet } from 'react-native';
 import { Button } from '../../ui/Button';
 import { BotonConfirmar } from '../../ui/BotonConfirmar';
 import { esAdmin, sePuedeGestionar } from '../../../utils/social/grupos';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
 
 export function MiembrosAdmin({ miembros, miId, enCurso, onNombrar, onQuitar, onSacar, onAgregar }) {
   const [porSacar, setPorSacar] = useState(null);

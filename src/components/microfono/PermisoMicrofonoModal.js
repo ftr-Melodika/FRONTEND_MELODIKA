@@ -1,11 +1,12 @@
 // Archivo: src/components/microfono/PermisoMicrofonoModal.js
 // Antes del cartel del sistema: para qué quiere Melodika el micrófono.
-import { Modal, View, Text, StyleSheet } from 'react-native';
+import { Modal, View, StyleSheet } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { Button } from '../ui/Button';
 import { MedicionRuidoInicial } from './MedicionRuidoInicial';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 // irAAjustes: el celular ya no deja preguntar, así que el botón lleva a los Ajustes
 // midiendo: recién dado el permiso, en vez de la explicación se mide el ruido del lugar

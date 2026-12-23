@@ -1,21 +1,23 @@
 // Archivo: src/components/microfono/PrimeraCuerdaModal.js
-// Bienvenida al crear un perfil: "Tocá cualquier cuerda para comenzar". Cuando el micrófono oye
+// Primer paso del tutorial de bienvenida si la persona tiene la guitarra a mano (ver TutorialContext):
+// "Tocá cualquier cuerda para comenzar". Cuando el micrófono oye
 // una nota que se mantiene (una cuerda que suena, no un ruido suelto), aparece un tic, se tira
 // confeti desde los costados y se cierra sola. Se puede saltear con "Ahora no".
 // Si no hay una medición del ruido vigente, antes pide un momento de silencio y mide.
 // El audio se procesa en el celular: no se guarda ni se envía a ningún lado.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { COLORES } from '../../theme/colores';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Button } from '../ui/Button';
-import { useMicrofonoConRuido } from '../../hooks/microfono/useMicrofonoConRuido';
+import { useMicrofonoConRuido } from '../../hooks/microfono/captura/useMicrofonoConRuido';
 import { crearDetector } from '../../utils/musica/deteccionSonido';
 import { ruidoMedido } from '../../utils/musica/microfono/ruidoAmbiente';
 import { AVISO_MIDIENDO } from '../../utils/musica/microfono/medicionPrevia';
 import { MENSAJE_NO_DISPONIBLE, MENSAJE_NO_SE_PUDO_ABRIR } from '../../utils/musica/microfono/microfono';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { Text } from '../ui/Texto';
 
 const MS_VISIBLE_DESPUES = 2500; // Desde el tic hasta que se cierra sola
 const COLORES_CONFETI = [COLORES.amarillo, '#2fbf5b', COLORES.violeta, '#ff6f91', '#5cd6ff', COLORES.lila];
@@ -139,7 +141,10 @@ function Tic() {
 // El objetivo no importa: alcanza con que se oiga una nota que se mantiene
 const nuevoDetector = () => crearDetector({ tipo: 'nota', nombre: 'Mi', posiciones: [], midis: [40] }, { ruido: ruidoMedido() });
 
-export function PrimeraCuerdaModal({ visible, onCerrar }) {
+// `onAtras` (opcional): el "atrás" de Android; si no se pasa, cierra igual que "Ahora no".
+// `reemplazo` (opcional): algo que va en lugar del contenido de la tarjeta (ej. la pregunta "¿Salir del tutorial?"),
+// adentro de la misma ventana: en iPhone una ventana nueva no se vería encima de esta.
+export function PrimeraCuerdaModal({ visible, onCerrar, onAtras, reemplazo }) {
   const [sono, setSono] = useState(false);
   const detector = useRef(null);
   const yaSono = useRef(false);
@@ -161,8 +166,9 @@ export function PrimeraCuerdaModal({ visible, onCerrar }) {
     }
   };
 
-  // El micrófono solo está abierto hasta que suena la primera cuerda
-  const estado = useMicrofonoConRuido(procesarBuffer, visible && !sono);
+  // El micrófono solo está abierto hasta que suena la primera cuerda (y no mientras se muestra otra cosa en la
+  // tarjeta, como la pregunta de salir del tutorial)
+  const estado = useMicrofonoConRuido(procesarBuffer, visible && !sono && !reemplazo);
 
   // Al empezar a escuchar se toma el ruido que se haya medido recién
   useEffect(() => {
@@ -188,16 +194,20 @@ export function PrimeraCuerdaModal({ visible, onCerrar }) {
       visible={visible}
       {...PROPS_CORTINA}
       animationType="fade"
-      onRequestClose={onCerrar}
+      onRequestClose={onAtras ?? onCerrar}
     >
       <View style={styles.fondo}>
         <View style={styles.tarjeta}>
+          {reemplazo ?? (
+          <>
           <Text style={styles.titulo}>{sono ? '¡Muy bien!' : estado === 'midiendo' ? 'Todavía no toques' : 'Tocá cualquier cuerda para comenzar'}</Text>
           <View style={styles.centro}>
             {sono ? <Tic /> : <Text style={styles.guitarra}>🎸</Text>}
           </View>
           <Text style={[styles.ayuda, sinMicrofono && !sono && styles.ayudaError]}>{ayuda}</Text>
           {!sono && <Button title="Ahora no" variant="secondary" onPress={onCerrar} style={styles.boton} />}
+          </>
+          )}
         </View>
         <Confeti activo={sono} />
       </View>
@@ -207,7 +217,7 @@ export function PrimeraCuerdaModal({ visible, onCerrar }) {
 
 const styles = StyleSheet.create({
   fondo: { flex: 1, backgroundColor: colorCortina('rgba(0,0,0,0.65)'), justifyContent: 'center', alignItems: 'center', padding: 20 },
-  tarjeta: { width: '100%', maxWidth: 460, padding: 20, borderRadius: 20, backgroundColor: '#2b2660', alignItems: 'center', gap: 10 },
+  tarjeta: { width: '100%', maxWidth: 460, padding: 20, borderRadius: 20, backgroundColor: COLORES.tarjeta, alignItems: 'center', gap: 10 },
   titulo: { color: '#fff', fontSize: 20, fontWeight: 'bold', fontFamily: FUENTE_TITULO, textAlign: 'center' },
   centro: { height: 100, justifyContent: 'center', alignItems: 'center' },
   guitarra: { fontSize: 64 },

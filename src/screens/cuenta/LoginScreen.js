@@ -1,16 +1,17 @@
 import { useState, useContext } from 'react'; 
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Background } from '../../components/ui/Background';
 import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';
 import { AuthContext } from '../../context/AuthContext'; 
 import { FormScroll } from '../../components/form/FormScroll';
-import { TarjetaVidrio } from '../../components/ui/TarjetaVidrio';
+import { TarjetaVidrio } from '../../components/ui/tarjetas/TarjetaVidrio';
 import { AvisoConfirmarEmail } from '../../components/form/AvisoConfirmarEmail';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAuth, useServicioGoogleAuth } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
 import { esEmailValido } from '../../utils/cuenta/email';
+import { Text } from '../../components/ui/Texto';
 
 export function LoginScreen({ navigation }) {
   const authService = useServicioAuth();

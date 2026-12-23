@@ -7,12 +7,16 @@
 // Las imágenes de la llama viven en la carpeta assets/ de la RAÍZ del proyecto
 // (no en src/assets), por eso subimos tres niveles: src/components/perfil -> src/components -> src -> raíz.
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, BackHandler, Easing, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, Easing, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { FUENTE_TITULO } from '../../theme/fuentes';
+import { Text } from '../ui/Texto';
 
 const flameOff = require('../../../assets/flame_off_grande.png');
 const flameOn = require('../../../assets/flame_on_grande.png');
+
+// El número animado usa el Text de la app (con la letra de la app), no Animated.Text
+const TextoAnimado = Animated.createAnimatedComponent(Text);
 
 const PROPORCION_LLAMA = 768 / 512; // alto / ancho de las imágenes
 const TIEMPO_VISIBLE_MS = 2600; // Desde que se prende hasta que se cierra sola
@@ -232,7 +236,7 @@ export function AnimacionRacha({ visible, rachaAnterior, rachaActual, onAnimatio
 
           {/* El número va sobre el centro claro de la llama */}
           <View style={[styles.numeroCaja, { top: altoLlama * 0.6, height: altoLlama * 0.3 }]} pointerEvents="none">
-            <Animated.Text
+            <TextoAnimado
               style={[
                 styles.numero,
                 { fontSize: anchoLlama * 0.3 },
@@ -249,7 +253,7 @@ export function AnimacionRacha({ visible, rachaAnterior, rachaActual, onAnimatio
               adjustsFontSizeToFit
             >
               {numeroVisible}
-            </Animated.Text>
+            </TextoAnimado>
           </View>
         </Animated.View>
 

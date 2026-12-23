@@ -1,14 +1,15 @@
 // Archivo: src/components/perfil/FormularioPerfil.js
 // Los campos del perfil, al crearlo y al editarlo (estado: useFormularioPerfil).
 // Los botones y lo propio de cada pantalla van después, en la pantalla.
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { InputField } from '../form/campos/InputField';
 import { AvatarPicker } from '../form/campos/AvatarPicker';
-import { DatePickerField } from '../form/campos/DatePickerField';
-import { PaisField } from '../form/campos/PaisField';
-import { DropdownField } from '../form/campos/DropdownField';
+import { DatePickerField } from '../form/campos/selectores/DatePickerField';
+import { PaisField } from '../form/campos/selectores/PaisField';
+import { DropdownField } from '../form/campos/selectores/DropdownField';
 import { ModoZurdoField } from '../form/campos/ModoZurdoField';
 import { OPCIONES_GENERO } from '../../data/generos';
+import { Text } from '../ui/Texto';
 
 // editando: el nombre de usuario no se puede cambiar
 // La opción para quitar el género ("Sin especificar", valor '') ya viene en OPCIONES_GENERO:

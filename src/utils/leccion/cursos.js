@@ -9,6 +9,14 @@ export const MOTIVO_NO_ME_SALIO = 'noMeSalio';
 // siguiente) aunque no `completado` (le quedan pendientes). Un backend viejo no manda `aprobado`.
 export const cursoAprobado = (curso) => (typeof curso?.aprobado === 'boolean' ? curso.aprobado : !!curso?.completado);
 
+// Cuántas clases hizo de cuántas, o null si la lista de cursos no trae el avance (entonces no se muestra la barra)
+export function avanceDelCurso(curso) {
+  const total = Number(curso?.totalLecciones);
+  const hechas = Number(curso?.leccionesCompletadas);
+  if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(hechas)) return null;
+  return { total, hechas, porcentaje: Math.round((Math.min(hechas, total) / total) * 100) };
+}
+
 // ¿Está aprobado pero con clases pendientes?
 export const tienePendientes = (curso) => cursoAprobado(curso) && Number(curso?.pendientes) > 0;
 

@@ -1,11 +1,12 @@
 // Foto, nombre y descripción del grupo.
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Button } from '../../ui/Button';
 import { InputField } from '../../form/campos/InputField';
 import { FormScroll } from '../../form/FormScroll';
 import { CampoTexto } from '../../form/CampoTexto';
 import { AvatarPicker } from '../../form/campos/AvatarPicker';
 import { cambiosDelGrupo, MAXIMO_DESCRIPCION_GRUPO, MAXIMO_NOMBRE_GRUPO, MINIMO_NOMBRE_GRUPO } from '../../../utils/social/grupos';
+import { Text } from '../../ui/Texto';
 
 // `borrador`: solo los campos tocados; los demás muestran lo que tiene el grupo
 export function DatosGrupo({ grupo, borrador, onBorrador, guardando, ocupado, onGuardar }) {

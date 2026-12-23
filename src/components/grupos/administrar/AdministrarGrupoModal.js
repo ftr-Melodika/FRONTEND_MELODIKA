@@ -3,8 +3,8 @@
 // permisos del grupo le dejan hacer.
 // Se monta solo mientras está abierta, así el formulario arranca con los datos actuales.
 import { useState } from 'react';
-import { Text, StyleSheet } from 'react-native';
-import { ModalPanel } from '../../ui/ModalTarjeta';
+import { StyleSheet } from 'react-native';
+import { ModalPanel } from '../../ui/tarjetas/ModalTarjeta';
 import { Pestanas } from '../../ui/Pestanas';
 import { DatosGrupo } from './DatosGrupo';
 import { MiembrosAdmin } from './MiembrosAdmin';
@@ -14,6 +14,7 @@ import { permisosEnGrupo } from '../../../utils/social/grupos';
 import { useServicioGrupos } from '../../../hooks/useServicios';
 import { useAccion } from '../../../hooks/ui/useAccion';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
 
 // `onCambio` recibe el detalle del grupo que devuelve el backend después de cada cambio.
 // Con `abrirAgregando` arranca directo en el selector de amigos.

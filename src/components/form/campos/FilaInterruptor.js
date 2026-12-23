@@ -1,9 +1,10 @@
 // Archivo: src/components/form/campos/FilaInterruptor.js
 // Un texto con su interruptor. Con `detalle` es una tarjeta (formularios de perfil); `enLista` es
 // la fila con línea abajo (ajustes del grupo).
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 import { TextoConIcono } from '../../icono/Icono';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
 
 // icono: opcional, delante del título. etiqueta: lo que lee el lector de pantalla (por defecto, el título)
 export function FilaInterruptor({ titulo, icono, detalle, enLista = false, etiqueta = titulo, value, onValueChange, disabled }) {

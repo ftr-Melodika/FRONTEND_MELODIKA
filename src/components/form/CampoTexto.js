@@ -2,9 +2,9 @@
 // TextInput de formulario: avisa a FormScroll cuando recibe el foco y publica lo que se escribe
 // para la BarraTeclado.
 import { useEffect, useId, useState } from 'react';
-import { TextInput } from 'react-native';
 import { avisarFoco } from './FormScroll';
 import { publicarCampo, soltarCampo } from '../../utils/campoActivo';
+import { TextInput } from '../ui/Texto';
 
 export function CampoTexto({ value, placeholder, secureTextEntry, onFocus, onBlur, ...rest }) {
   const id = useId();

@@ -4,14 +4,14 @@
 // mástil; se cierra solo cuando la guitarra se calla (o al rato, para no quedar trabado).
 // En una práctica de cambios (A, B, A, B, A) hay que hacer pasadas perfectas: ver utils/leccion/cambios.js.
 import { useEffect, useMemo, useState } from 'react';
-import { Modal, View, Text, StyleSheet } from 'react-native';
+import { Modal, View, StyleSheet } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../../../theme/cortina';
 import { PasoContenido, PasoLayout } from '../pasos/PasoLayout';
 import { BotonAtras, BotonesPaso, BotonPrincipal, BotonSaltear, TEXTO_TERMINAR } from '../pasos/BotonesPaso';
 import { GuitarNeck, dedoSugerido } from '../mastil/GuitarNeck';
 import { EstadoDeteccion } from './EstadoDeteccion';
 import { microfonoCaido } from '../../../utils/musica/microfono/microfono';
-import { useDeteccionPractica } from '../../../hooks/microfono/useDeteccionPractica';
+import { useDeteccionPractica } from '../../../hooks/microfono/ejercicios/useDeteccionPractica';
 import { useTrasDemora } from '../../../hooks/ui/useTrasDemora';
 import { useInformarSalteo } from '../../../hooks/ui/useInformarSalteo';
 import { useAutoTerminar } from '../../../hooks/ui/useAutoTerminar';
@@ -26,6 +26,7 @@ import {
   esPracticaDeCambios, crearSeguimientoCambios, registrarAcierto, registrarFallo, textoDelSeguimiento, EVENTO,
 } from '../../../utils/leccion/cambios';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
 
 const SEGUNDOS_PARA_SALTEAR = 20;
 // En los cambios primero tienen que salir: "Saltear" aparece mucho más tarde

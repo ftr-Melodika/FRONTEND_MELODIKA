@@ -3,9 +3,10 @@
 // el campo que se está escribiendo queda a la vista (con la app de borde a borde el teclado no
 // empuja la pantalla, y en horizontal ocupa casi la mitad).
 import { useCallback, useEffect, useRef } from 'react';
-import { Dimensions, Platform, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { Dimensions, Platform, ScrollView, StyleSheet } from 'react-native';
 import { useAlturaTeclado } from '../../hooks/ui/useAlturaTeclado';
 import { ALTO_BARRA_TECLADO } from '../../utils/campoActivo';
+import { TextInput } from '../ui/Texto';
 
 const MARGEN = 24; // Aire entre el campo y el teclado
 const ESPERA_MS = 150; // Para medir cuando el espacio del teclado ya se sumó

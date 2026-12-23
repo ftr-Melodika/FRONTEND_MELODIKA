@@ -2,8 +2,9 @@
 // En una práctica de cambios de acordes (ver utils/leccion/cambios.js): cuántas pasadas limpias van
 // y, un rato, el aviso de lo último que pasó (pasada limpia, cambio lento o acorde que no sonó bien).
 // En la vista inmersiva va compacto, en una sola línea.
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
 
 export function AvisoCambios({ pasadasLimpias, pasadasNecesarias, aviso, reinicio, compacto = false }) {
   return (

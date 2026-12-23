@@ -2,9 +2,10 @@
 // Cartelito chico arriba a la izquierda de la vista inmersiva: aparece cuando la práctica ya se puede
 // saltear (a los 20 s; en los cambios, a los 2 min o tras 5 pasadas falladas). No tapa el mástil y se
 // puede cerrar. Saltear también está en el menú de pausa.
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Button } from '../../ui/Button';
 import { COLORES } from '../../../theme/colores';
+import { Text } from '../../ui/Texto';
 
 export function AvisoSaltear({ onSaltear, onCerrar, saltando, left }) {
   return (

@@ -1,12 +1,12 @@
 // Archivo: src/screens/social/InvitacionAmigoScreen.js
 // Destino del link melodika://invitar/<token>: muestra quién invita y permite enviar la solicitud.
 import { useContext, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
-import { EstadoError } from '../../components/ui/EstadoError';
-import { LoadingModal } from '../../components/ui/LoadingModal';
+import { EstadoError } from '../../components/ui/estados/EstadoError';
+import { LoadingModal } from '../../components/ui/estados/LoadingModal';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
 import { AuthContext } from '../../context/AuthContext';
@@ -16,6 +16,7 @@ import { useAvisos } from '../../hooks/useAvisos';
 import { useAccion } from '../../hooks/ui/useAccion';
 import { useInvitacionRecibida, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 const ERROR_RECARGA = 'No pudimos actualizar la invitación.';
 
@@ -80,6 +81,7 @@ export function InvitacionAmigoScreen({ route, navigation }) {
       <View style={[styles.container, margenes]}>
         <ScreenHeader
           title="Invitación de amistad"
+          conVolver={false}
           right={<Button title="Cerrar" icono="volver" variant="back" onPress={salir} />}
         />
 

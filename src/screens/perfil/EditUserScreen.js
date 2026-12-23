@@ -1,8 +1,8 @@
 // Archivo: src/screens/perfil/EditUserScreen.js
 import { useState, useContext, useEffect, useRef } from 'react';
-import { Text, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Button } from '../../components/ui/Button';
-import { PantallaTarjeta } from '../../components/ui/PantallaTarjeta';
+import { PantallaTarjeta } from '../../components/ui/tarjetas/PantallaTarjeta';
 import { EncabezadoPerfil } from '../../components/perfil/EncabezadoPerfil';
 import { FormularioPerfil } from '../../components/perfil/FormularioPerfil';
 import { FilaInterruptor } from '../../components/form/campos/FilaInterruptor';
@@ -12,9 +12,10 @@ import { useFormularioPerfil } from '../../hooks/cuenta/useFormularioPerfil';
 import { cambiosDePerfil, valoresInicialesPerfil, cumpleEdadMinima, MENSAJE_MENOR_DE_EDAD } from '../../utils/formularioPerfil';
 import { useServicioPerfiles } from '../../hooks/useServicios';
 import { usePerfil, mensajeError } from '../../hooks/useConsultas';
-import { EstadoError } from '../../components/ui/EstadoError';
+import { EstadoError } from '../../components/ui/estados/EstadoError';
 import { useAvisos } from '../../hooks/useAvisos';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 
 export function EditUserScreen({ route, navigation }) {
@@ -24,7 +25,7 @@ export function EditUserScreen({ route, navigation }) {
   const { perfilAEditar } = route.params;
   const { perfil: perfilActivo, actualizarPerfil, quitarPerfil } = useContext(AuthContext);
   const esPerfilActivo = perfilActivo?.id === perfilAEditar?.id;
-  // Si venimos desde el menú (Configuración) volvemos al Home; si no, a la selección de perfiles
+  // Si venimos desde Mi perfil volvemos ahí; si no, a la selección de perfiles
   const vieneDeSelectUser = navigation.getState()?.routes?.some((r) => r.name === 'SelectUser');
 
   const { valores, cambiar } = useFormularioPerfil(perfilAEditar);
@@ -168,8 +169,8 @@ export function EditUserScreen({ route, navigation }) {
       {vieneDeSelectUser ? (
         <EncabezadoPerfil titulo="Editar perfil" onVolver={() => navigation.goBack()} />
       ) : (
-        // Desde el menú (Configuración) el volver es el propio menú
-        <ScreenHeader title="Configuración del perfil" />
+        // Desde Mi perfil el volver es el propio menú
+        <ScreenHeader title="Editar perfil" />
       )}
       <FormularioPerfil valores={valores} onCambiar={cambiarCampo} editando />
 

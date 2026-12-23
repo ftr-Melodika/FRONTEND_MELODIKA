@@ -1,11 +1,12 @@
 // Archivo: src/screens/social/AgregarAmigoScreen.js
 // Dos formas de sumar amigos: enviar una solicitud por username exacto o compartir mi link de invitación.
 import { useCallback, useContext, useRef, useState } from 'react';
-import { View, Text, ScrollView, Share, StyleSheet } from 'react-native';
+import { View, ScrollView, Share, StyleSheet } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
-import { EstadoError } from '../../components/ui/EstadoError';
+import { BotonVolver } from '../../components/menu/BotonVolver';
+import { EstadoError } from '../../components/ui/estados/EstadoError';
 import { InputField } from '../../components/form/campos/InputField';
 import { FormScroll } from '../../components/form/FormScroll';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
@@ -16,6 +17,8 @@ import { useAvisos } from '../../hooks/useAvisos';
 import { useAccion } from '../../hooks/ui/useAccion';
 import { useMiInvitacion, guardarMiInvitacion, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
+import { FUENTE_TITULO } from '../../theme/fuentes';
 
 const ERROR_COMPARTIR = 'No pudimos abrir el menú para compartir. Copiá el link y mandalo vos.';
 
@@ -81,7 +84,8 @@ export function AgregarAmigoScreen({ navigation }) {
       <View style={[styles.container, margenes]}>
         <ScreenHeader
           title="Agregar amigo"
-          right={<Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />}
+          conVolver={false}
+          right={<BotonVolver onPress={() => navigation.goBack()} />}
         />
 
         <View style={styles.fila}>
@@ -124,7 +128,7 @@ const styles = StyleSheet.create({
   fila: { flex: 1, flexDirection: 'row', gap: 20 },
   columna: { flex: 1, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   contenido: { padding: 16 },
-  titulo: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+  titulo: { color: '#fff', fontSize: 16, fontWeight: 'bold', fontFamily: FUENTE_TITULO },
   ayuda: { color: 'rgba(255,255,255,0.65)', fontSize: 12, marginTop: 2, marginBottom: 10 },
   linkCaja: { backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 10, padding: 12, marginBottom: 6 },
   link: { color: '#fff', fontSize: 13 },

@@ -1,9 +1,11 @@
 // Archivo: src/components/home/CourseMap.js
 import { Icono } from '../icono/Icono';
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { COLORES } from '../../theme/colores';
+import { ObjetivoTutorial } from '../tutorial/ObjetivoTutorial';
+import { Text } from '../ui/Texto';
 
 const ANCHO_NODO = 200;
 const TAMANO_CIRCULO = 80;
@@ -55,7 +57,8 @@ export function CourseMap({ lecciones, onLeccionPress }) {
           const esActual = index === indiceActual;
           const siguienteCompletada = lecciones[index + 1] && leccion.estado === 'completada';
           return (
-            <View key={leccion.id} style={[styles.nodeContainer, { width: anchoNodo }]}>
+            // La clase actual es la que ilumina el tutorial
+            <ObjetivoTutorial key={leccion.id} id={esActual ? 'claseActual' : null} style={[styles.nodeContainer, { width: anchoNodo }]}>
               {/* Línea hacia el siguiente nodo (violeta si ya avanzaste por ahí) */}
               {index < lecciones.length - 1 && (
                 <View style={[styles.horizontalConnector, { left: anchoNodo / 2, width: anchoNodo }, siguienteCompletada && styles.connectorHecho]} />
@@ -90,7 +93,7 @@ export function CourseMap({ lecciones, onLeccionPress }) {
                   {leccion.omitida ? `Pendiente • ${leccion.xp} XP` : `${leccion.tipo} • ${leccion.xp} XP`}
                 </Text>
               </TouchableOpacity>
-            </View>
+            </ObjetivoTutorial>
           );
         })}
       </ScrollView>

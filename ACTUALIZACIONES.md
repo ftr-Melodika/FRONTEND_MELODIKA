@@ -1,6 +1,210 @@
 # Actualizaciones del frontend
 
-Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
+Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Lo que falta hacer o probar está en `PENDIENTES.md`. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
+
+## 2026-12-23 · Ramas unidas a `main`
+- `inicio-y-perfil` (que ya incluía `tutorial` y `montserrat`) se unió a `main`: Inicio y Mi perfil nuevos, tutorial de bienvenida, letras y arreglos.
+- En `main`, `src/config/api.js` sigue con el backend que ya tenía activo (el de Gasti); la IP de la compu de Federico queda comentada. En `inicio-y-perfil` sigue activa la de Federico.
+
+## 2026-12-23 · Arreglo: "Cambiar perfil" desde el menú trababa la app en iPhone
+- La pregunta "¿Cambiar de perfil?" se abría mientras el menú todavía se estaba cerrando. iPhone no puede abrir una ventana mientras otra se cierra: la pantalla dejaba de responder a los toques. Ahora la pregunta espera a que el menú termine de cerrarse (`onDismiss` en iPhone, con un plazo de respaldo; en Android, el final de la animación).
+- Archivos: `src/components/menu/SideMenu.js`, `PENDIENTES.md`.
+- [x] Tests 533/533, `npx expo export --platform android` y la versión de iPhone compilan sin errores. Confirmado por el usuario en el iPhone.
+
+## 2026-12-23 · Letra secundaria: Lato en los textos, Montserrat en los títulos
+- El usuario pidió una tipografía secundaria y eligió Lato probando varias en el celular (antes se probó y descartó Nunito). Los títulos siguen en Montserrat y todo lo demás (párrafos, botones, listas, campos) pasa a Lato, que es más angosta.
+- `Texto.js` pone Lato según el `fontWeight`, y Montserrat si el estilo lleva `FUENTE_TITULO`. Un texto adentro de otro sigue con la letra del de afuera.
+- 11 títulos que eran solo texto en negrita ahora llevan `FUENTE_TITULO` (ej. "Seguir aprendiendo", "¡Guitarra afinada!", "Elegí integrantes").
+- Paquete nuevo: `@expo-google-fonts/lato` (3 grosores: Lato no tiene 500, 600 ni 800, se usa el más parecido). De Montserrat quedan solo los 2 que se usan.
+- Archivos: `src/theme/fuentes.js`, `src/utils/fuentePorPeso.js` y su test, `src/components/ui/Texto.js`, `package.json`, `package-lock.json`, comentarios en `App.js` y `AnimacionRacha.js`, `CrearGrupo.js`, `RiffStep.js`, `RitmoStep.js`, `VideoStep.js`, `AfinacionStep.js`, `AfinadorScreen.js`, `CancionScreen.js`, `AgregarAmigoScreen.js`, `PerfilPublicoScreen.js`, `TarjetaSeguirAprendiendo.js`, `DatePickerField.js`, `CLAUDE.md` §5 y §9, `PENDIENTES.md`.
+- [x] Tests 533/533 y `npx expo export --platform android` sin errores. Falta verlo en los celulares.
+
+## 2026-12-23 · Montserrat queda como letra de la app (unión de `montserrat` con `inicio-y-perfil`)
+- El usuario la probó en el celular y la eligió. Se unió la rama `montserrat` con `inicio-y-perfil`, que ya tenía los últimos arreglos del tutorial. La Noto Serif sale de la app.
+- La pregunta "¿Salir del tutorial?" se había creado después de abrir la rama y seguía con la letra del celular: ahora también usa Montserrat.
+- Archivos: `src/components/tutorial/ConfirmarSalidaTutorial.js`, `CLAUDE.md` §5, `PENDIENTES.md` y los de la entrada de Montserrat de más abajo.
+- [x] Tests 533/533 y `npx expo export --platform android` sin errores. Falta revisar en los celulares los textos ajustados.
+
+## 2026-12-22 · Paso 23 ("En pausa") al costado del menú de pausa en cualquier celular
+- Con 150 todavía no entraba en celulares chicos: al costado del menú de pausa quedan unos 130 puntos en un iPhone SE o en un Android de 640 con la barra de botones al costado. Ahora el cartelito se angosta hasta 110 (`ANCHO_MINIMO_CARTELITO`) y, si queda más angosto que 200, pasa a una **versión compacta**: letra un poco más chica, "Paso N de M" debajo del título, "Siguiente" a todo el ancho y "Saltear tutorial" centrado debajo. La pregunta "¿Salir del tutorial?" también tiene su versión compacta (un botón debajo del otro).
+- Archivos: `src/components/tutorial/{CartelitoTutorial,ConfirmarSalidaTutorial}.js`, `tests/utils/tutorial/posicionCartelito.test.js` (el paso probado en 5 celulares: iPhone 15, iPhone 13, iPhone SE, Android chico con barra al costado y Android con cámara en pantalla).
+- [x] Tests 526/526. Falta verlo en los celulares.
+
+## 2026-12-22 · Paso 23 ("En pausa") otra vez al costado del menú de pausa
+- En iPhone con isla dinámica, a cada costado del menú de pausa quedan unos 177 puntos (zona segura incluida). El cartelito solo se angostaba hasta 200, así que no entraba y caía encima del menú. Ahora se angosta hasta 150 (`ANCHO_MINIMO_CARTELITO`): queda al costado, sin mover el menú de pausa.
+- Archivos: `src/components/tutorial/CartelitoTutorial.js`, `tests/utils/tutorial/posicionCartelito.test.js` (caso de un iPhone 15 apaisado).
+- [x] Tests 522/522. Falta verlo en el iPhone.
+
+## 2026-12-22 · Tutorial: siempre pregunta antes de salir, cartelito del menú a la altura de la opción y zona segura
+- **"¿Salir del tutorial?" siempre**: un agente revisor (solo lectura) recorrió todas las formas de salir. No preguntaban: "Saltear tutorial" de los cartelitos (terminaba directo), el gesto de volver de iPhone en Cursos, la clase y la clase de muestra, el "atrás" de Android en "Tocá cualquier cuerda" (pasaba al paso siguiente) y la pantalla libre en la primera clase entre "Qué hacer" y "Las cuerdas". Además, en iPhone una alerta común no se ve encima del menú lateral (pasos 8 a 15) ni de una tarjeta, y apretar "atrás" dos veces mostraba la pregunta dos veces.
+  - La pregunta pasa a ser un estado del tutorial (`confirmandoSalida`, `pedirSalir(alSalir?)`, `seguirTutorial`, `confirmarSalida` en `TutorialContext.js`) y la muestra lo que está a la vista: el cartelito (`CartelitoTutorial`), la invitación a la clase de muestra (`BienvenidaTutorial.js`) o "Tocá cualquier cuerda" (`PrimeraCuerdaModal`, props `onAtras` y `reemplazo`), con la pieza nueva `components/tutorial/ConfirmarSalidaTutorial.js`. Mientras pregunta, lo de abajo no responde. Un segundo pedido no la duplica.
+  - Salir de Cursos, de la clase o de la clase de muestra (gesto de iPhone, "← Volver", el menú) se frena y pregunta; si confirma, recién ahí sale (`hooks/tutorial/useConfirmarSalidaTutorial.js`, con `usePreventRemove` de React Navigation; usado en `useTutorialEnLeccion` y `CursosScreen`).
+  - En la primera clase, si el tutorial pasa a "Las cuerdas" con la clase todavía en la explicación, la clase pasa sola a la práctica (`useTutorialEnLeccion(pasoLeccion, irAPractica)`, `LeccionScreen.js`).
+- **Segunda revisión del agente** (verificó los arreglos leyendo el código y React Navigation): se corrigió un caso nuevo en que la persona quedaba trabada. En la primera clase con guitarra, si afina las 6 cuerdas antes de tocar "Siguiente", la clase termina sola y el cierre no muestra cartelitos: ahora el tutorial pasa directo a la tarjeta final y deja de frenar la salida (`irAlFinal` en `recorrido.js` y `TutorialContext`; `useTutorialEnLeccion(paso, { irAPractica, terminada })`). Además: Cursos frena la salida solo con un cartelito de Cursos o la invitación a la vista; en Inicio, el "atrás" espera mientras se prepara "Tocá cualquier cuerda"; con la pregunta abierta, otro "atrás" equivale a "Seguir con el tutorial"; la salida frenada no se repite si la pantalla ya se fue; en la tarjeta final la salida pedida sigue; "Tocá cualquier cuerda" no escucha mientras pregunta. Tests 521/521 y export de Android sin errores.
+- **Cartelito del menú lateral**: en la misma columna, a la derecha del menú, pero ahora baja hasta la opción (antes quedaba fijo en el medio y en los pasos 13 a 15 no llegaba).
+- **Isla dinámica**: los cartelitos se ubican adentro de la zona segura de la pantalla (`enZonaSegura` en `posicionCartelito.js`, con `useSafeAreaInsets` en `CapaTutorial`), así no quedan debajo de la isla, la cámara o la barrita de abajo.
+- Archivos: `src/context/TutorialContext.js`, `src/components/tutorial/{ConfirmarSalidaTutorial,CartelitoTutorial,CapaTutorial,BienvenidaTutorial}.js`, `src/components/microfono/PrimeraCuerdaModal.js`, `src/hooks/tutorial/{useConfirmarSalidaTutorial,useTutorialEnLeccion}.js`, `src/screens/aprender/{InicioScreen,CursosScreen,LeccionScreen}.js`, `src/utils/tutorial/posicionCartelito.js`, `tests/utils/tutorial/posicionCartelito.test.js`, `CLAUDE.md` §4 y §5.
+- [x] Tests 519/519 y `npx expo export --platform android` sin errores. Falta probarlo en los dos celulares (lo prueba el usuario).
+
+## 2026-12-22 13:20 · Montserrat en toda la app (rama `montserrat`)
+- **Qué cambió**: todos los textos de la app usan Montserrat, que viene adentro de la app, y los títulos van en Montserrat negrita. Reemplaza a la Noto Serif de los títulos y a la letra del sistema del resto.
+- **Por qué**: cada celular mostraba su propia letra (en un Motorola con el tema "Rookery" todo salía en otra letra, en otros Android Roboto, en iPhone San Francisco y Georgia). Con una sola familia adentro de la app se ve igual en todos.
+- **Cómo funciona**: nuevo `src/components/ui/Texto.js` con `Text` y `TextInput`, que envuelven a los de React Native y eligen el archivo de Montserrat según el `fontWeight` del estilo (`utils/fuentePorPeso.js`: hasta 400 Regular, 500 Medium, 600 SemiBold, 700/bold Bold, 800-900 ExtraBold), dejando `fontWeight: 'normal'` para que el celular no le sume una negrita falsa. Un estilo con otra `fontFamily` se respeta; un Text adentro de otro sin grosor propio hereda la letra del de afuera; `FUENTE_TITULO` sin `fontWeight` queda en negrita. `FUENTE_TITULO` pasa a ser Montserrat Bold (sus usos no cambian). El número animado de la racha usa `Animated.createAnimatedComponent(Text)` en vez de `Animated.Text`.
+- **Paquete nuevo**: `@expo-google-fonts/montserrat` (con `npx expo install`); se importan solo 5 grosores por subruta (~1,7 MB). Se borró `assets/fonts/` (Noto Serif y su licencia). Hay que recompilar la app (`npm run android`; iOS con EAS).
+- Archivos: nuevos `src/components/ui/Texto.js`, `src/utils/fuentePorPeso.js` y `tests/utils/fuentePorPeso.test.js`; `src/theme/fuentes.js`, `App.js` (comentario), `package.json`, `package-lock.json`, `src/components/perfil/AnimacionRacha.js`; los imports de `Text`/`TextInput` en todas las pantallas y componentes (120 archivos, con un script); borrados `assets/fonts/{NotoSerif-Bold.ttf,OFL.txt}`; `CLAUDE.md` §5 y §9.
+- [x] Tests 522/522 y `npx expo export --platform android` sin errores (se empaquetan solo los 5 .ttf de Montserrat). Falta probarlo en los celulares (lo prueba el usuario).
+
+## 2026-12-22 · Fuente de Android en los dos celulares, botones del encabezado chicos y cartelito fijo en el menú
+- **Fuente de títulos**: la Noto Serif de Google Fonts (versión 2.015) resultó ser otro diseño que la letra 'serif' de Android (Noto Serif 1.07). Ahora la app trae el archivo de Android (`assets/fonts/NotoSerif-Bold.ttf`, bajado de AOSP `android13-release`, licencia OFL en `assets/fonts/OFL.txt`) y lo usa en iPhone y Android (`FUENTE_TITULO` = `'NotoSerifAndroid-Bold'`, `src/theme/fuentes.js`). Se desinstaló `@expo-google-fonts/noto-serif` (queda `expo-font`).
+- **Botones del encabezado**: al revés que en la entrada anterior, todos quedan del tamaño chico que tenían la campanita, XP y racha (`ALTO_BOTON_ENCABEZADO` = 36; menú y Volver con ícono y letra un poco más chicos). `MenuButton` también se achica en las demás pantallas que lo usan.
+- **Tutorial en el menú lateral**: el cartelito va siempre en la misma columna, a la derecha del menú, y baja o sube a la altura de la opción que explica (al principio quedaba fijo en el medio y en los pasos 13 a 15 no llegaba a la opción), con la flechita apuntando a ella (`posicionAlCostado` en `posicionCartelito.js`, prop `alCostadoDe` de `CapaTutorial`, que `SideMenu` usa con su ancho). Antes iba arriba, abajo o al costado según la opción.
+- Archivos: `assets/fonts/{NotoSerif-Bold.ttf,OFL.txt}`, `package.json`, `src/theme/fuentes.js`, `src/components/ui/EncabezadoCentrado.js`, `src/components/home/HeaderHome.js`, `src/components/menu/{MenuButton,BotonVolver,SideMenu}.js`, `src/components/tutorial/CapaTutorial.js`, `src/utils/tutorial/posicionCartelito.js`, `tests/utils/tutorial/posicionCartelito.test.js`, `CLAUDE.md` §4 y §9.
+- [x] Tests 515/515 y `npx expo export --platform android` sin errores. Falta probarlo en los celulares (lo prueba el usuario).
+
+## 2026-12-22 · Tutorial redondeado sin rayas, encabezados centrados, botones parejos y fuente igual en los dos celulares
+- **Tutorial**: lo oscuro pasa a ser un solo dibujo SVG de la pantalla con el hueco recortado con esquinas redondeadas (`caminoConHueco` en `utils/tutorial/hueco.js`), del mismo tamaño y redondeo (12) que el marco amarillo: lo iluminado coincide con el marco en iPhone y Android. Al ser una sola figura, ya no se ven en Android rayas de luz entre piezas mientras el hueco se desliza (antes eran 4 rectángulos). El deslizamiento sigue siendo de 200 ms (`interpolarHueco`; `CapaTutorial.js`).
+- **Paso 23 ("En pausa")**: el menú de pausa vuelve a quedar centrado (se deshizo el corrimiento a la izquierda de la versión anterior de hoy). Ahora, si el cartelito no entra al costado de lo iluminado con su ancho (290), se angosta hasta 200 al costado con más lugar antes de ponerse encima (`anchoMinimo` en `posicionCartelito.js`, `ANCHO_MINIMO_CARTELITO` en `CartelitoTutorial.js`; el pie pasa a otra línea si no entra).
+- **Encabezados centrados**: nueva pieza `components/ui/EncabezadoCentrado.js` (cálculo en `utils/encabezado.js`, `ubicarTitulo`): el título va al centro de la pantalla, mida lo que mida cada lado; si los botones no lo dejan (ej. "Tus cursos" con Volver en un iPhone), se corre lo mínimo. La usan `ScreenHeader` (todas las pantallas internas; la foto del grupo va junto al título) y `HeaderHome` (Inicio y Cursos).
+- **Botones del encabezado parejos**: menú, Volver, campanita, XP y racha miden lo mismo de alto (`ALTO_BOTON_ENCABEZADO` = 42; se agrandaron campanita, XP y racha). Los "Volver" de Agregar amigo, Perfil público, Chat de grupo y Ranking del grupo pasan a ser el `BotonVolver` común; el de Canción, al mismo alto.
+- **Cursos**: sale "Hola, …" (queda solo en Inicio, con `conSaludo`). La manito del saludo sale también de Inicio.
+- **Inicio**: las tarjetitas de Logros, Progreso y Ranking tienen letra e ícono más chicos, y si igual no entra la letra se achica en vez de cortarse (`TarjetasAvances.js`).
+- **Fuente de títulos igual en iPhone y Android**: Noto Serif en negrita viene adentro de la app (paquetes nuevos `expo-font` y `@expo-google-fonts/noto-serif`, solo el archivo 700Bold) y `App.js` la carga antes de mostrar nada (si fallara, arranca con la letra del sistema). `FUENTE_TITULO` = `'NotoSerif_700Bold'`. `npx expo install` sumó el plugin `expo-font` en `app.json`. Hay que recompilar la app (`npm run android`; iOS con EAS).
+- Archivos: `App.js`, `app.json`, `package.json`, `src/theme/fuentes.js`, `src/components/tutorial/{CapaTutorial,CartelitoTutorial}.js`, `src/utils/tutorial/{hueco,posicionCartelito}.js`, `src/utils/encabezado.js`, `src/components/ui/{EncabezadoCentrado,ScreenHeader}.js`, `src/components/home/{HeaderHome,TarjetasAvances}.js`, `src/components/menu/{MenuButton,BotonVolver}.js`, `src/screens/aprender/{InicioScreen,CancionScreen}.js`, `src/screens/social/{AgregarAmigo,PerfilPublico,GrupoChat,RankingGrupo}Screen.js`, tests nuevos `tests/utils/tutorial/hueco.test.js` y `tests/utils/encabezado.test.js`, `CLAUDE.md` §4, §5 y §9.
+- [x] Tests 512/512 y `npx expo export --platform android` sin errores. Falta probarlo en los celulares (lo prueba el usuario).
+
+## 2026-12-21 · Ajustes tras probar en iPhone: tutorial, lecciones, cambio de perfil y "Tus grupos"
+- **Tutorial (iOS)**: lo oscuro era una sola vista gigante (borde de 3000 px redondeado) que iOS no dibuja bien y mueve lento. Ahora son 4 rectángulos lisos alrededor del hueco (`CapaTutorial.js`, `ZonaOscura`), animados con los mismos valores. Además, las mediciones del objetivo son más tempranas (`[0,100,250,500,900]` ms) y el deslizamiento dura 200 ms. Sin probar en iPhone: lo prueba el usuario. Las esquinas de lo oscuro ahora son rectas (el marco amarillo sigue redondeado).
+- **Lecciones**: la barra lateral tiene un botón "← Volver" (sale de la clase) junto al del menú; "Paso X de Y" baja a su propia línea (`LeccionSideBar.js`, `LeccionScreen.js`).
+- **Cambiar de perfil** (menú lateral y Mi perfil) ahora pregunta "¿Cambiar de perfil?" con Cancelar / Cambiar (`SideMenu.js`, `MiPerfilScreen.js`).
+- **Tus grupos** (Inicio) dice debajo del título "Los 3 más recientes" (`GruposRecientes.js`).
+- Pendiente: la tipografía de títulos (Georgia en iOS, serif de Android) sigue distinta; unificarla pide sumar un archivo de fuente (paquete nuevo) y está a la espera de OK.
+
+## 2026-12-21 · Tutorial de bienvenida adaptado al Inicio nuevo (rama `inicio-y-perfil`, Fase 2)
+- **Ahora arranca en Inicio** (se saca lo "provisorio": Inicio ya no manda a Cursos). Recorrido: XP, racha, campanita, "Seguir aprendiendo", tarjetitas de avances, "Comunidad y amigos" (la columna derecha) y el botón del menú. Adentro del menú, en el orden de la lista: Mi perfil (la cabecera; el texto ahora habla de editar datos, modo zurdo, cuenta y cambio de perfil), Inicio, Cursos, "Mis avances" (se abre solo mientras se explica), Canciones, Afinador, Comunidad y Soporte.
+- **Cómo se llega a Cursos** (nueva escena `cursos`): con guitarra, [Seguir] de Inicio lleva al mapa del curso y a "Tu primera clase" (después, igual que antes: afinar); sin guitarra (y en el repaso), [Ver cursos] lleva a la lista, se toca el curso, se explican las clases y sigue la invitación a la clase de muestra.
+- **Si algo no aparece, el paso se saltea** (`omitirSiFalta` en el paso y `omitirPaso` en `recorrido.js`): sin curso cargado se saltean "Seguir aprendiendo" y los pasos que llevan a Cursos (con guitarra termina en la tarjeta final). Antes, un paso sin objetivo se mostraba centrado; eso sigue valiendo para los demás.
+- **Dónde vive cada cosa**: la bienvenida, "Tocá cualquier cuerda" (y el pedido del micrófono de ese paso), la invitación a la muestra, el cierre automático del menú y el "atrás" que pregunta "¿Salir del tutorial?" pasan de `CursosScreen` a `InicioScreen`; Cursos solo dibuja sus cartelitos. "Ver el tutorial" (Soporte) ahora lleva a Inicio. El encabezado de Cursos ya no tiene objetivos del tutorial (dos pantallas montadas no pueden repetir un id).
+- **Micrófono en Inicio al terminar**: sin guitarra, al cerrar la tarjeta final (que queda sobre la clase de muestra) la app vuelve a Inicio y recién ahí pide el permiso. Cursos ya no lo pide (`CursosScreen`). Si se saltea el tutorial a mitad de camino, no se redirige.
+- Objetivos nuevos: `tarjetaSeguir`, `botonSeguir`, `botonVerCursos` (`TarjetaSeguirAprendiendo`), `tarjetasAvances` (`TarjetasAvances`), `columnaSocial` (`InicioScreen`) y `menuInicio`, `menuCursos`, `menuAvances` (`SideMenu`).
+- Archivos: `utils/tutorial/{pasos,recorrido}.js`, `context/TutorialContext.js` (`omitir`), `components/tutorial/CapaTutorial.js`, `components/home/{HeaderHome,TarjetaSeguirAprendiendo,TarjetasAvances}.js`, `components/menu/SideMenu.js`, `screens/aprender/{InicioScreen,CursosScreen}.js`, `tests/utils/tutorial/{pasos,recorrido}.test.js`, `CLAUDE.md` §4, `PENDIENTES.md`.
+- [x] Tests 500/500 y `npx expo export --platform android` sin errores. Falta probarlo en el celular (lo prueba el usuario). La clase de muestra y la parte de afinar no se tocaron.
+
+## 2026-12-21 · Ajustes de Inicio, Mi perfil y menú tras probar en el celular (rama `inicio-y-perfil`, Fase 1)
+- **Botón "← Volver"** (con texto, a la derecha del encabezado) en todas las pantallas que se abren desde otra (`ScreenHeader` + `components/menu/BotonVolver.js`, solo si hay pantalla anterior). Las que ya traían su propio "Volver" (Canción, Agregar amigo, Chat de grupo, Invitación de amistad, Perfil público, Ranking del grupo) pasan `conVolver={false}`. En Cursos, la lista tiene ← que vuelve a Inicio (`HeaderHome`, prop `onVolverInicio`).
+- **Notificaciones**: sale el título; el aviso de Inicio aparece solo si hay solicitudes (mientras carga o si falla no se muestra: la campanita ya avisa).
+- **Menú**: la cabecera dice "Ver mi perfil" y sale el ítem "Mi perfil" de la lista. El paso "Tu perfil" del tutorial ahora ilumina la cabecera (se ubica aparte, porque no se desplaza con la lista).
+- **Inicio**: la tarjeta "Seguir aprendiendo" llena la altura de la columna (curso y barra arriba, botones y franja pendiente abajo).
+- **Mi perfil**: "Cómo me ven" se reemplaza por "Mis amigos" (abre Solicitudes y amigos) y "Cerrar sesión" pasa a ser un botón rojo, más grande, con la misma confirmación.
+- **Inicio con letra más grande**: títulos, nombres de grupo, mensajes, tarjetitas de avances y avisos suben de tamaño, y "Seguir aprendiendo" va centrada, para que no sobre espacio (`components/home/{TarjetaSeguirAprendiendo,TarjetasAvances,GruposRecientes,AvisoNotificaciones,AvisoPendiente}.js`).
+- **Grupos al día y puntito de "mensaje nuevo"**: la lista de grupos de Inicio y la de Comunidad → Grupos se actualizan solas cada 15 s mientras están a la vista. Un puntito rosa (y el mensaje en negrita) marca el grupo con un mensaje que todavía no viste. Lo "visto" se guarda en el celular (`gruposVistos:<perfilId>`, no en el backend): el chat anota el último mensaje que muestra, y la primera vez se da por visto lo que ya había. Un mensaje tuyo mandado desde otro dispositivo se ve como nuevo. Archivos nuevos: `utils/social/gruposVistos.js` (+ `tests/utils/social/gruposVistos.test.js`) y `hooks/social/useGruposVistos.js`; cambiados: `useConsultas.js`, `useInicio.js`, `useChatGrupo.js`, `GruposRecientes.js`, `GruposScreen.js`.
+- **"Tus grupos" sin grupos**: el mensaje "Todavía no estás en ningún grupo." y el botón "Crear grupo" van centrados y más abajo (`components/home/GruposRecientes.js`).
+- **Registro de errores solo en desarrollo** (`api/pedir.js`): cuando falla un pedido al backend, Metro imprime `[pedir] falló` con el método, la ruta y el código. Al alumno se le sigue mostrando el texto de siempre.
+- Archivos: `components/ui/ScreenHeader.js`, `components/menu/{BotonVolver (nuevo),SideMenu,SideMenuHeader}.js`, `components/home/{HeaderHome,AvisoNotificaciones,TarjetaSeguirAprendiendo}.js`, `screens/aprender/{InicioScreen,CursosScreen,CancionScreen}.js`, `screens/perfil/MiPerfilScreen.js`, `screens/social/{AgregarAmigo,GrupoChat,InvitacionAmigo,PerfilPublico,RankingGrupo}Screen.js`, `CLAUDE.md`.
+- [x] Tests 493/493 y `npx expo export --platform android` sin errores. Falta probarlo en el celular. El error de "Tus grupos" se investiga con el backend (ver `PENDIENTES.md`).
+
+## 2026-12-21 · Pendientes de código: LeccionScreen más chica, carpetas ordenadas y retoques
+- **`LeccionScreen.js` de 476 a ~320 líneas**, sin cambiar lo que se ve: el cierre de la lección va a `hooks/leccion/useCierreLeccion.js`, la vista inmersiva (intro, pausa, "atrás" de Android, cartelito de saltear) a `useVistaInmersiva.js`, la ventana de la cejilla a `useVentanaCejilla.js`, y `armarPasos`, `tipoDePractica` e `INSTRUCCION_POR_DEFECTO` a `utils/leccion/pasosLeccion.js` (con `tests/utils/leccion/pasosLeccion.test.js`).
+- **Carpetas**: `components/ui/` → `estados/` (EstadoError, EstadoLista, Skeleton, LoadingModal) y `tarjetas/` (ModalTarjeta, PantallaTarjeta, TarjetaVidrio); `components/form/campos/` → `selectores/` (DatePickerField, DropdownField, SelectField, PaisField). Hecho con `git mv`, imports y cabeceras `// Archivo:` actualizados; CLAUDE.md §5 al día.
+- **`hooks/microfono/`** → `captura/` (useMicrofono, useMicrofonoConRuido, useRuidoAmbiente, usePantallaEnfocada) y `ejercicios/` (useRiff, useRitmo, useDeteccionPractica, useAfinador, useAfinacionGuiada); `usePedirMicrofono` y `useMicrofonoEnInicio` quedan sueltos. `components/leccion/pasos/` (11) se deja así, como excepción anotada en CLAUDE.md §5 (una sola familia; dividirla pasaría el máximo de dos niveles).
+- **"¿Quién va a tocar hoy?"**: si no cargan los perfiles por un problema del servidor, se saca "Cerrar sesión" (queda "Reintentar"). Con sin conexión o sesión vencida el botón sigue.
+- `#2b2660` escrito a mano en 8 archivos pasa a `COLORES.tarjeta` (mismo color).
+- Configuración: se instaló `expo-system-ui` (por `userInterfaceStyle`) y `eas.json` → `development` ahora es `developmentClient: true`.
+- Archivos tocados: los de arriba, `SelectUserScreen.js`, `DiagramaAcorde`, `DatePickerField`, `AvisoPendiente`, `RiffStep`, `CartelRiff`, `MenuPausa`, `ModalTerminando`, `PrimeraCuerdaModal`, `package.json`, `eas.json`, `CLAUDE.md`, `PENDIENTES.md`.
+- [x] Tests 493/493 y `npx expo export --platform android` sin errores. Falta probarlo en el celular.
+
+## 2026-12-21 01:15 · Inicio nuevo (resumen), pantalla Cursos y Mi perfil (rama `inicio-y-perfil`)
+- **Inicio nuevo** (`Home`): resumen en dos columnas. Izquierda: "Seguir aprendiendo" (curso actual con su barra de avance, [Seguir] abre el mapa de ese curso y [Ver cursos] la lista) con la franja amarilla de la clase pendiente adentro, y tres tarjetitas con un dato (Logros "4 de 12", Progreso "30% hecho", Ranking "Puesto 2") que abren su pantalla. Derecha: aviso de notificaciones (solicitudes de amistad; abre Solicitudes) y los 3 grupos con el mensaje más nuevo (abre el chat; "Ver todos" abre Grupos). Cada bloque tiene su cargando, error con "Reintentar" y vacío: si falla uno, los demás se ven.
+- **Cursos**: la pantalla de cursos de siempre, ahora aparte (`HomeScreen.js` → `CursosScreen.js`, route `Cursos`). Terminar un curso, "Continuar con el curso" (Progreso) y los logros llevan ahí.
+- **Clase pendiente**: deja de ser un cartelito flotante y pasa a ser una franja dentro de "Seguir aprendiendo".
+- **Mi perfil** (route `MiPerfil`): credencial de músico + tarjetas "Tu perfil" (Editar perfil, Cómo me ven) y "Tu cuenta" (Ajustes de cuenta, Cambiar de perfil); "Cerrar sesión" chico abajo, con confirmación. Se abre tocando la cabecera del menú o "Mi perfil". "Configuración del perfil" pasa a llamarse "Editar perfil".
+- **Menú**: Inicio (ícono nuevo `casa`), Cursos, Mi perfil, "Mis avances" (Logros, Progreso, Ranking), Canciones, Afinador, Comunidad, Soporte. Sale el acordeón "Perfil".
+- **Tutorial, provisorio**: sigue funcionando igual pero sobre Cursos (Inicio lleva ahí si toca mostrarlo; "Ver el tutorial" abre Cursos). El primer pedido del micrófono pasa a Inicio. Falta adaptarlo al Inicio nuevo (etapa 2).
+- `avanceDelCurso` pasa de `CourseList` a `utils/leccion/cursos.js` (lo usan la lista y la tarjeta de Inicio).
+- Antes de empezar se hizo un commit en `tutorial` con lo que estaba sin commitear (tutorial, Ranking y `PENDIENTES.md`) y se creó la rama `inicio-y-perfil` desde ahí.
+- Archivos nuevos: `screens/aprender/InicioScreen.js`, `screens/perfil/MiPerfilScreen.js`, `hooks/useInicio.js`, `utils/inicio.js` (+ `tests/utils/inicio.test.js`), `components/home/{TarjetaSeguirAprendiendo,TarjetasAvances,AvisoNotificaciones,GruposRecientes}.js`, `components/perfil/{TarjetaMusico,TarjetaOpcion}.js`.
+- Archivos cambiados: `navigation/AppNavigator.js`, `screens/aprender/CursosScreen.js` (movido), `components/home/{AvisoPendiente,HeaderHome,CourseList}.js`, `components/menu/{SideMenu,SideMenuHeader}.js`, `components/icono/trazos.js`, `screens/aprender/LeccionScreen.js`, `screens/perfil/{ProgresoScreen,EditUserScreen}.js`, `utils/logros.js`, `utils/leccion/cursos.js` (+ test), `CLAUDE.md` §4 y §5, `PENDIENTES.md`.
+- [x] Tests 489/489 y `npx expo export --platform android` sin errores. Falta probarlo en el celular (lo prueba el usuario).
+
+## 2026-12-21 · Los pendientes pasan a `PENDIENTES.md` (sin cambios en la app)
+- Lo que faltaba hacer o probar estaba repartido en las entradas de este archivo. Ahora está todo junto, sin repetir, en `PENDIENTES.md`, igual que en el backend. Este archivo queda solo para lo que ya se hizo.
+- Al juntarlos se sacó lo que ya estaba resuelto: recompilar con NetInfo, "atrás" de Android desde 12 pantallas del menú, iniciar sesión con Google en Android y el ranking en pantallas angostas.
+- Archivos: `PENDIENTES.md` (nuevo), `ACTUALIZACIONES.md`, `CLAUDE.md` §12.
+
+## 2026-12-21 · Ranking: el aviso "Todavía no estás en ningún ranking" va en el medio
+- Sin rankings, el aviso y el botón "Ir a mis grupos" quedan centrados en la pantalla (antes, pegados arriba). Con rankings, la lista sigue igual.
+- Archivo: `screens/social/RankingScreen.js` (`sinRankings`, estilo `centro`).
+- [x] `npx expo export --platform android` sin errores.
+
+## 2026-12-21 01:20 · Clase de muestra: arranca recién en "Mirá cómo avanza"
+- Antes, las notas de la clase de muestra empezaban a avanzar apenas se tocaba "Empezar", mientras todavía se explicaba el mástil. Ahora la clase espera quieta en la primera nota y arranca recién en el paso "Mirá cómo avanza" (pedido del usuario).
+- Archivo: `screens/aprender/ClaseMuestraScreen.js` (`PASOS_ANTES_DE_VER`).
+- Se le pidió al chat del backend que `npm start` vigile solo `src` (`--watch-path=src`): se reiniciaba solo por cambios en `node_modules`.
+- [x] `npx expo export --platform android` sin errores.
+
+## 2026-12-21 01:10 · Tutorial: solo responde lo iluminado (de verdad), menú opción por opción, pausa y "Terminar"
+Cuarta vuelta de comentarios del usuario; esta vez probado en el celular por Claude (con capturas).
+- **Toques fuera de lo iluminado:** `collapsable={false}` no alcanzaba. Ahora las vistas que frenan toques también se quedan con el toque (`onStartShouldSetResponder`), y la capa tiene elevación alta (en Android lo que tiene sombra, como las tarjetas y el cajón del menú, recibía el toque antes). Probado: tocar y deslizar otros cursos, el fondo o el menú no hace nada.
+- **El menú no se puede desplazar con el dedo** durante el tutorial (`scrollEnabled`), y sus acordeones van cerrados (así las 5 opciones entran sin mover la lista).
+- **Recuadro del menú, opción por opción:** el menú calcula dónde queda cada opción (`ubicar`) en vez de medir mientras se mueve, y lo hace en el mismo momento en que cambia el paso: el recuadro va directo y el cartelito no desaparece. Saqué la corrección anterior (`corregir`).
+- **"Una vez que lo hice ya no funciona bien":** al reabrir el menú quedaba guardado el desplazamiento de la vez anterior. Ahora se reinicia cada vez que se abre.
+- **Sin parpadeo al abrir el menú:** cuando el tutorial pasa de una capa a otra (de Inicio al menú), lo oscuro se queda y se desvanece en 300 ms (`useCortinaDeSalida`).
+- **Pausa de la clase de muestra:** al venir de un paso sin oscuro, lo oscuro y el recuadro aparecen juntos (antes se oscurecía todo y el recuadro llegaba después).
+- **El último cartelito dice "Terminar"** en vez de "Siguiente".
+- Archivos: `components/tutorial/CapaTutorial.js`, `CartelitoTutorial.js`, `components/menu/SideMenu.js`, `utils/tutorial/desplazarLista.js` (+ test).
+- [x] Tests 479/479, `npx expo export --platform android` sin errores. En el celular: toques bloqueados, manito, esquinas y menú paso a paso.
+
+## 2026-12-21 00:45 · Tutorial: solo responde lo iluminado, esquinas iguales al marco y menú sin trabas
+Tercera vuelta de comentarios del usuario.
+- **Se podía tocar lo no iluminado** (por ejemplo otro curso, y se salía del tutorial). Causa: en Android, las vistas transparentes que frenan los toques se "aplanaban" (Android las quita porque no dibujan nada) y el toque llegaba a lo de abajo. Ahora llevan `collapsable={false}`. Del tutorial se sale solo con "Saltear tutorial", terminándolo o confirmando "¿Salir del tutorial?" con el botón atrás.
+- **Esquinas:** lo iluminado era un rectángulo y el marco dorado tiene las esquinas redondeadas, así que se veía luz fuera del marco. Ahora lo oscuro tiene las esquinas de adentro redondeadas igual que el marco.
+- **Menú lateral sin trabas:** antes el recuadro esperaba a que el menú terminara de entrar, o la lista de bajar, y después se movía. Ahora va directo a donde va a quedar la opción mientras el menú entra o la lista baja (`SideMenu` le pasa a la capa `corregir`, que resta lo que le falta moverse al cajón y a la lista). Al terminar de entrar el menú se vuelve a medir por las dudas. `CapaTutorial` ya no tiene la prop `lista`.
+- `desplazamientoParaVer` no baja más allá del final del contenido (con test).
+- Archivos: `components/tutorial/CapaTutorial.js`, `components/menu/SideMenu.js`, `utils/tutorial/desplazarLista.js` y su test.
+- [x] Tests 479/479 y `npx expo export --platform android` sin errores.
+
+## 2026-12-21 00:20 · Tutorial: lo oscuro se mueve en una pieza, menú que se mueve solo si hace falta y hueco directo después de la pausa
+Segunda vuelta de comentarios del usuario.
+- **Rendijas claras al moverse:** lo oscuro eran 4 rectángulos animados por separado y, mientras se movían, quedaban franjas sin cubrir un instante. Ahora es una sola vista con un borde enorme (el borde es lo oscuro y el centro, el hueco), así que se mueve en una pieza. Los toques los frenan vistas transparentes quietas.
+- **Menú lateral:** antes la lista se centraba en cada paso, aunque la opción ya se viera, y el recuadro la iba persiguiendo a los saltos. Ahora se mueve solo si la opción no se ve entera, y lo justo (`utils/tutorial/desplazarLista.js`, con test). Mientras se mueve, el recuadro espera quieto y después se desliza una sola vez.
+- **Después de un paso sin oscuro** (la pausa de la clase de muestra), lo iluminado aparece de una, sin deslizarse desde el paso anterior. Entre los demás pasos se sigue deslizando.
+- Archivos: `components/tutorial/CapaTutorial.js`, `components/menu/SideMenu.js`, nuevo `utils/tutorial/desplazarLista.js` y `tests/utils/tutorial/desplazarLista.test.js`.
+- [x] Tests 478/478 y `npx expo export --platform android` sin errores.
+
+## 2026-12-21 00:02 · Tutorial: sin parpadeo al avanzar, manito en vez de "Tocá lo iluminado", menú suave y clase de muestra que se ve andar
+Comentarios del usuario después de probarlo en el celular.
+- **Sin parpadeo:** antes, al tocar "Siguiente", lo oscuro desaparecía un instante mientras se medía lo siguiente. Ahora la pantalla queda siempre oscura y el hueco iluminado **se desliza** (250 ms) de un objetivo al siguiente. Sin un hueco anterior, mientras se mide queda todo oscuro.
+- **"Tocá lo iluminado"** (curso, menú, primera clase, "Empezar"): se sigue teniendo que tocar lo iluminado, pero en vez del texto una **manito que late** lo señala (`ManitoTutorial`).
+- **Menú lateral:** cuando la opción explicada no entra, la lista **baja suave** (antes saltaba de golpe) y el hueco la sigue.
+- **Clase de muestra:** antes el paso 14 ("Pausar") iluminaba toda la pantalla. Ahora, después del mástil, un paso nuevo **"Mirá cómo avanza"** deja ver la clase andando sola, sin nada oscuro y con el cartelito chico abajo a la derecha. Después, "Pausar" (también sin oscuro) explica que se pausa tocando la pantalla: se puede tocar o usar "Siguiente", que abre la pausa. Nuevo tipo de paso `sinOscuro`.
+- Archivos: nuevo `components/tutorial/ManitoTutorial.js`; cambiados `components/tutorial/CapaTutorial.js` (hueco animado, modo sin oscuro), `CartelitoTutorial.js`, `components/menu/SideMenu.js`, `screens/aprender/ClaseMuestraScreen.js`, `utils/tutorial/pasos.js`, `recorrido.js` y `posicionCartelito.js` (`posicionEnEsquina`), con sus tests.
+- [x] Tests 474/474.
+
+## 2026-12-20 18:25 · Tutorial de bienvenida, fases 2 a 5: menú, primera clase, clase de muestra y CLAUDE.md
+El usuario pidió programar todo primero y probar después: estas fases **todavía no se probaron en el celular**.
+- **Menú (fase 2):** el paso del botón del menú ahora pide tocarlo. Al abrirse, los cartelitos siguen adentro del menú, en el orden en que aparecen: Perfil (progreso, logros, ranking y configuración, donde está el modo zurdo), Canciones, Afinador, Comunidad y Soporte. Si una opción no entra en pantalla, la lista se desplaza sola. Al terminar esos pasos (o saltear el tutorial ahí) el menú se cierra solo. "Atrás" con el menú abierto pregunta "¿Salir del tutorial?".
+- **"Ver el tutorial"** en Soporte (menú lateral, debajo de Preguntas frecuentes): vuelve a hacer el recorrido desde Inicio, sin la pregunta de la guitarra y con la clase de muestra al final (no toca el progreso real).
+- **Con guitarra (fase 3):** después del menú se ilumina la primera clase ("Tu primera clase", hay que tocarla). Adentro, un cartelito señala la consigna de la barra lateral; después de la teoría, otros dos señalan las cuerdas y la aguja del afinador. Termina con "¡A afinar!". La tarjeta final ahora se dibuja sobre cualquier pantalla (`FinDelTutorial`, en `App.js`).
+- **Consejo de la pausa:** la primera vez que un perfil nuevo entra a una clase con mástil aparece una vez "Para pausar, tocá la pantalla" (mientras está abierto, la clase no escucha). Marca en el celular `consejoPausa:<perfilId>`, puesta al crear el perfil; se borra al cerrarlo o al ver la clase de muestra.
+- **Sin guitarra (fase 4):** después del menú, una tarjeta "Así es una clase" lleva a la **clase de muestra** ("Las 6 cuerdas", de la 6 a la 1): intro con "Empezar" (hay que tocarlo), el mástil con las notas que suenan solas, "tocá la pantalla para pausar" (hay que tocarla) y el menú de pausa explicado. Al terminar vuelve a Inicio y recién ahí se pide el permiso del micrófono.
+  - **Cambio respecto del plan:** en vez de un "modo muestra" adentro de `LeccionScreen`, es una pantalla aparte (`ClaseMuestraScreen`) que reusa la intro, el mástil y el menú de pausa. Así el código del micrófono, la medición de ruido y el guardado del progreso directamente no están (en `LeccionScreen` el micrófono se abre en varios lugares y un olvido lo prendería), y `LeccionScreen` no crece.
+- Si se sale de una clase a mitad del tutorial, al volver a Inicio el tutorial se da por terminado (para que no quede trabado sin cartelitos).
+- Nuevos: `screens/aprender/ClaseMuestraScreen.js` (en `AppNavigator`), `components/tutorial/ConsejoPausa.js`, `hooks/tutorial/` (`useTutorial`, movido desde `hooks/`; `useTutorialEnLeccion`, `useConsejoPausa`, `useDeteccionSimulada`), `utils/tutorial/notasSimuladas.js` (con test), `data/claseMuestra.js`. Cambiados: `utils/tutorial/pasos.js` y `recorrido.js` (con tests), `context/TutorialContext.js` (`repasar`), `components/tutorial/CapaTutorial.js` (`lista`, va por encima del menú de pausa) y `BienvenidaTutorial.js` (`InvitacionMuestra`, `FinDelTutorial`), `components/menu/SideMenu.js`, `screens/aprender/HomeScreen.js`, `screens/aprender/LeccionScreen.js` (capa y consejo: +8 líneas), `components/leccion/LeccionSideBar.js`, `pasos/AfinacionStep.js`, `practica/IntroPractica.js` (`sinXp`), `ventanas/MenuPausa.js`, `navigation/AppNavigator.js`, `App.js`.
+- CLAUDE.md (fase 5): decisiones del tutorial (§4), carpetas `tutorial/` y `TutorialContext` (§5), momento del permiso del micrófono (§8) y `SERVER_URL` local de cada desarrollador (§10).
+- [x] Tests 471/471 y `npx expo export` sin errores.
+
+## 2026-12-20 17:47 · Tutorial de bienvenida, fase 1: bienvenida y recorrido de Inicio
+- **Antes:** al crear un perfil, en Inicio aparecían el permiso del micrófono y "Tocá cualquier cuerda para comenzar", y nada más.
+- **Ahora:** aparece "¡Bienvenido a Melodika, {nombre}!" con "¿Tenés la guitarra a mano?": **"Sí, la tengo"**, **"No, por ahora no"** o "Saltear el tutorial". Con guitarra, primero va "Tocá cualquier cuerda" (con el permiso del micrófono antes, si falta). Después, la pantalla se oscurece salvo lo que se explica, con un cartelito al lado ("Paso 1 de 6"): XP, racha y campanita (con "Siguiente"), el curso actual (hay que tocarlo), la clase actual en el mapa y el botón del menú. Termina con una tarjeta "¡Listo, ya sabés moverte!". Siempre se puede "Saltear tutorial"; el botón atrás de Android pregunta "¿Salir del tutorial?".
+- Se ofrece **una vez a cada perfil nuevo**: al crearlo se guarda una marca en el celular (`tutorialPendiente:<perfilId>`), que se borra al terminar o saltear. Si la app se cierra a mitad, se vuelve a ofrecer. Los perfiles que ya existían no lo ven. La bienvenida espera a que carguen los cursos (sin internet, aparece cuando vuelve).
+- **Micrófono:** con un perfil nuevo, el primer pedido del permiso pasa a ser al terminar el tutorial (o antes de la cuerda, si tiene la guitarra). El cartelito de clases pendientes no aparece durante el tutorial.
+- Nuevos: `context/TutorialContext.js` (en `App.js`), `hooks/useTutorial.js`, `components/tutorial/` (`BienvenidaTutorial`, `CapaTutorial`, `CartelitoTutorial`, `ObjetivoTutorial`), `utils/tutorial/` (`pasos`, `recorrido`, `posicionCartelito`) con tests en `tests/utils/tutorial/`. Cambiados: `screens/aprender/HomeScreen.js`, `screens/perfil/CreateUserScreen.js` (ya no pasa `bienvenida: true`), `components/home/HeaderHome.js`, `CourseList.js`, `CourseMap.js`, `hooks/microfono/useMicrofonoEnInicio.js`, `components/microfono/PrimeraCuerdaModal.js` (solo comentario).
+- [x] Tests 459/459 y `npx expo export` sin errores.
+- [x] Probado en el Moto g82 (por wifi, backend local) con dos perfiles nuevos de prueba ("Tuto" y "Tuta"): bienvenida, recorrido sin guitarra completo (cartelitos al lado de XP, racha, campanita, curso, clase y menú; tocar fuera de lo iluminado no hace nada), con guitarra (permiso del micrófono y después "Tocá cualquier cuerda"), cerrar la app a mitad (se vuelve a ofrecer), botón atrás ("¿Salir del tutorial?" → seguir) y "Saltear tutorial" (la marca se borra). Sin probar: sin internet al llegar a Inicio y un link de invitación pendiente.
+- `config/api.js`: `SERVER_URL` apunta al backend en la compu por wifi (`http://192.168.1.23:3000/api`, IP de la compu de Federico); por ahora cada desarrollador usa el suyo (pedido del usuario). Las URLs de ngrok quedan comentadas.
+- [x] ~~El menú, "Ver el tutorial" en Soporte y la parte de la clase llegan en las fases 2 a 4~~ (ver entrada de arriba).
+
+## 2026-12-20 17:39 · Tutorial de bienvenida: planificado (todavía sin código)
+Se planificó con el usuario el tutorial para quien crea un perfil: cartel "¡Bienvenido a Melodika!", pregunta "¿Tenés la guitarra a mano?" y cartelitos que iluminan qué tocar en Inicio, el menú y una clase (con guitarra, "Afiná tu guitarra" real; sin guitarra, una clase de muestra que se toca sola, sin micrófono ni XP). Se guarda en el celular, por perfil nuevo, y se puede volver a ver desde Soporte. Se hace en fases, probando cada una antes de seguir: 1) base e Inicio, 2) menú y "Ver el tutorial", 3) camino con guitarra, 4) clase de muestra, 5) CLAUDE.md.
 
 ## 2026-12-20 17:20 · Arreglos que salieron al repasar los contextos
 Al repasar el código con el usuario se anotaron detalles y se arreglaron todos. Lo único que se nota en la app es lo de Editar perfil.
@@ -10,8 +214,6 @@ Al repasar el código con el usuario se anotaron detalles y se arreglaron todos.
 - **Permiso del micrófono** (`context/PermisoMicrofonoContext.js`): el valor va con `useMemo`. El vencimiento de la medición de ruido al pasar a segundo plano salió del permiso a `useVencimientoRuido` (`hooks/microfono/useRuidoAmbiente.js`); el proveedor solo lo engancha. Mismo comportamiento.
 - **Editar perfil con React Query** (`screens/perfil/EditUserScreen.js`, `hooks/useConsultas.js`, `services/cuenta/perfilesService.js`): el perfil real (zurdo y privacidad) se pide con `usePerfil` (clave `['perfil', id]`, se pide cada vez que se abre) en vez de un `useEffect` a mano. **Nuevo:** si no se puede leer, aparece el error con "Reintentar" debajo del interruptor de privacidad; el formulario se puede usar igual. Al guardar se invalida `'perfil'`.
 - [x] Tests 443/443 y `npx expo export` sin errores.
-- [ ] Probar en el celular: Editar perfil sin internet (aparece "Reintentar" y, con internet, carga), terminar una lección que suba la racha (animación) y el permiso del micrófono.
-- [ ] Pendiente (visto ahora): `#2b2660` sigue escrito a mano en otros 8 archivos (`DiagramaAcorde`, `DatePickerField`, `AvisoPendiente`, `RiffStep`, `CartelRiff`, `MenuPausa`, `ModalTerminando`, `PrimeraCuerdaModal`): pasar a `COLORES.tarjeta`. Y `hooks/microfono/` tiene 11 archivos (CLAUDE.md §5 pide revisar a partir de 8).
 
 ## 2026-12-20 · Carpetas reorganizadas (sin cambios visibles)
 - Se ordenaron carpetas que no cumplían la regla de CLAUDE.md §5. La app hace exactamente lo mismo. Movidos con `git mv`, con imports, cabeceras `// Archivo:` y tests actualizados:
@@ -23,21 +225,18 @@ Al repasar el código con el usuario se anotaron detalles y se arreglaron todos.
 - `tests/utils/musica/ritmo/ritmo.test.js`: ruta a `assets/sonidos/` corregida por la nueva profundidad.
 - CLAUDE.md: tabla de carpetas (§5) y ejemplos de rutas actualizados.
 - [x] Tests 443/443 y `npx expo export` sin errores.
-- [ ] Pendiente: achicar `screens/aprender/LeccionScreen.js` (~460 líneas).
 
 ## 2026-12-20 · "Saltear" en la vista inmersiva: cartelito a los 20 s y menú bloqueado en los cambios
 - **Antes:** en las clases con vista inmersiva "Saltear" solo estaba en el menú de pausa, disponible desde el primer segundo; la espera de los cambios (2 min o 5 pasadas falladas) no se aplicaba.
 - **Ahora:** el menú de pausa sigue dejando saltear siempre, salvo en las prácticas de cambios mientras no se cumpla la espera (el botón queda deshabilitado y dice cuándo se puede). Cuando ya se puede saltear (20 s, o la regla de los cambios, o enseguida si falla el micrófono) aparece un cartelito chico arriba a la izquierda (al lado del título, que va centrado): "¿Te está costando? Saltear (sin XP)", con ✕ para cerrarlo. En las clases de cejilla no aparece (está "No me sale").
 - Archivos: `context/VistaLeccionContext.js` (`informarSalteo`), `hooks/ui/useInformarSalteo.js` y `components/leccion/AvisoSaltear.js` (nuevos), `components/leccion/MenuPausa.js`, `screens/aprender/LeccionScreen.js`, `components/leccion/practica/PracticaConDeteccion.js`, `components/leccion/pasos/RiffStep.js`.
 - [x] Tests 443/443 y `npx expo export` sin errores.
-- [ ] Falta probarlo en el celular.
-- [x] ~~**Después de probar** (pedido del usuario): reorganizar carpetas que no cumplen la regla de CLAUDE.md §5 — `utils/musica/` (15 archivos), `components/leccion/practica/` (10), las ventanas sueltas de `components/leccion/` (`MenuPausa`, `ModalTerminando`, `VentanaNoMeSale`, `AvisoSaltear`) — y achicar `screens/aprender/LeccionScreen.js` (~460 líneas).~~ Carpetas reorganizadas (ver entrada de arriba). Achicar `LeccionScreen.js` sigue pendiente.
+- [x] ~~**Después de probar** (pedido del usuario): reorganizar carpetas que no cumplen la regla de CLAUDE.md §5 — `utils/musica/` (15 archivos), `components/leccion/practica/` (10), las ventanas sueltas de `components/leccion/` (`MenuPausa`, `ModalTerminando`, `VentanaNoMeSale`, `AvisoSaltear`) — y achicar `screens/aprender/LeccionScreen.js` (~460 líneas).~~ Carpetas reorganizadas (ver entrada de arriba). Achicar `LeccionScreen.js` pasó a `PENDIENTES.md`.
 
 ## 2026-12-20 · Consejos: sin números de traste y conteo de intentos corregido
 - **No aparecían los consejos:** un intento fallido solo terminaba con silencio, y casi nadie calla la guitarra entre intento e intento, así que nunca se llegaba a 3. Ahora también empieza un intento nuevo al volver a pulsar (el volumen salta al doble de lo que venía sonando) o, en notas, si suena otra nota (`utils/musica/intentos.js`, con tests).
 - **Textos de notas** (decisión del usuario): sin números de traste. "Parece que estás en otro traste." (misma cuerda), "Parece que estás en otro traste y otra cuerda." y "Parece que estás en otra cuerda." (otra cuerda en el mismo traste) (`utils/musica/consejos.js`, con tests). Aparecen al 3er intento fallido.
 - [x] Tests 443/443 y `npx expo export` sin errores.
-- [ ] Falta probarlo en el celular con una guitarra.
 
 ## 2026-12-20 · Consejos tras 3 errores, cambios perfectos, cejilla "¿Te salió?" y clases pendientes
 - **Consejos:** en las prácticas de las clases, al fallar 3 veces la misma nota o acorde aparece un consejo según lo que se escuchó (traste equivocado, otra cuerda, nota corrida, cuerda apagada o de más). Los acordes que fallan dicen en qué cuerda está la nota que falta ("Falta La (cuerda 3)"). Archivos: `utils/musica/intentos.js` y `utils/musica/consejos.js` (nuevos, con tests), `cuerdasARevisar` en `utils/musica/acordes.js`, `hooks/microfono/useDeteccionPractica.js` (devuelve `intentosFallidos` y `ultimoFallo`), `components/leccion/practica/EstadoDeteccion.js`.
@@ -46,13 +245,11 @@ Al repasar el código con el usuario se anotaron detalles y se arreglaron todos.
 - **Clases pendientes:** una clase salteada (o de cejilla que no salió) deja pasar al curso siguiente pero queda pendiente: en el mapa se ve en amarillo con un reloj, la tarjeta del curso dice cuántas quedan, y en Inicio aparece cada tanto un cartelito arriba a la derecha ("¿Probamos «…» de nuevo?" / "¿Seguimos con «…»?") con "Vamos" y "Más tarde". Usa las rutas nuevas del backend (`/pendientes`, `/pendientes/:leccionId/posponer`, `motivo: 'noMeSalio'` al completar, `aprobado`/`pendientes`/`cursoAprobado`). Archivos: `config/api.js`, `services/aprender/leccionesService.js`, `hooks/useConsultas.js` (`usePendientes`), `hooks/useAvisoPendiente.js` y `components/home/AvisoPendiente.js` (nuevos), `screens/aprender/HomeScreen.js`, `components/home/CourseMap.js`, `components/home/CourseList.js`, `utils/leccion/cursos.js` y `utils/leccion/cierreLeccion.js` (con tests).
 - [x] Tests 442/442 y `npx expo export` sin errores.
 - [x] Migración `024_lecciones_pendientes.sql` del backend aplicada en la base (backend en la rama `lecciones-pendientes`, sin deploy).
-- [ ] Falta probar todo en el celular con una guitarra.
 
 ## 2026-12-20 · La 6ta cuerda arriba y aviso de "keys" repetidas al editar el perfil
 - **Cuerdas:** en el mástil de acordes y notas y en el de riffs y canciones, la 6ta (la más gruesa) va arriba y la 1ra abajo, para diestros y zurdos. El modo zurdo sigue espejando todo como antes (guitarra de zurdo). Los acordes del riff ahora van de su cuerda grave (arriba) a la aguda (abajo). Archivos: `components/leccion/mastil/GuitarNeck.js`, `components/leccion/mastil/RiffMastil.js`, `utils/musica/medidasRiff.js` (y su test), comentario de `hooks/useZurdo.js`.
 - **Editar perfil:** Expo avisaba "Encountered two children with the same key" porque el desplegable de género tenía dos opciones vacías ("Sin especificar" y "Sin género"). Quedó solo "Sin especificar" (`components/perfil/FormularioPerfil.js`).
 - [x] Tests 396/396 y `npx expo export` sin errores.
-- [ ] Falta probarlo en el celular.
 
 ## 2026-12-17 13:10 · Al volver internet, las pantallas se recargan solas
 - **Antes:** si una pantalla fallaba sin conexión, el error quedaba hasta tocar "Reintentar", aunque volviera internet.
@@ -74,24 +271,11 @@ Moto G82 con Android 13, rama `union-main` de los dos repos, backend local y bas
 - [x] Denunciar un mensaje, bloquear y desbloquear. Mensajes de una cuenta eliminada: "Usuario eliminado / Mensaje eliminado".
 - [x] Eliminar la cuenta con contraseña (con una equivocada, avisa y no borra).
 
-**Errores encontrados** (los dos primeros ya corregidos; el resto, sin tocar)
+**Errores encontrados** (los que siguen abiertos están en `PENDIENTES.md`)
 - [x] **Al volver internet, las pantallas con error no se recargaban solas.** Corregido y probado el mismo día: ver la entrada de arriba.
 - [x] **Eliminar desde la web una cuenta sin confirmar:** llegaba el correo de bienvenida, sin forma de eliminar. Resuelto en el backend: la página de ese correo ahora también ofrece "Eliminar mi cuenta".
-- [ ] El cartel "Sin conexión" tapa el título de la pantalla.
-- [ ] En "¿Quién va a tocar hoy?" se ve un octágono gris adentro del círculo de "Nuevo perfil".
-- [ ] Google muestra "Ir a vfjyxlggrwqwavokuqfe.supabase.co" en vez de Melodika.
-- [ ] Al tocar "Ahora no" en nuestra ventana del micrófono, el aviso manda a los ajustes del celular, aunque Android todavía no preguntó nada.
-- [ ] Hay dos logros distintos con el mismo nombre: "Primeros acordes".
-- [ ] Chat de grupo: se confirma que en la lista de miembros entran unas dos personas.
-
-**No se pudo probar**
-- [ ] Correos de contacto y denuncia: los sigue frenando Avast (firma Gmail con su certificado "no confiable"). La denuncia se guarda igual y Contacto muestra el error sin perder lo escrito.
-- [ ] Eliminar desde la web una cuenta de Google, fotos en el celular, iPhone y todo lo musical.
-- [ ] Backend apagado: solo se vieron pantallas ya cargadas antes (no se rompen; Inicio avisa, Ranking y Solicitudes no).
 
 **Para compilar Android en Windows:** hacen falta Java 17 y el Android SDK; con Avast, `JAVA_TOOL_OPTIONS=-Djavax.net.ssl.trustStoreType=Windows-ROOT -Djavax.net.ssl.trustStore=NUL`; y por el límite de largo de las rutas, `-DCMAKE_OBJECT_PATH_MAX=200` y un `buildStagingDirectory` corto en `android/app/build.gradle` (se pierde si se regenera `android/`).
-
-**Quedaron sin borrar:** dos cuentas de prueba sin confirmar (terminadas en `+b1217` y `+c1217`) y el "Grupo Prueba 1217" si el backend no borra los grupos que quedan sin miembros.
 
 ## 2026-12-16 18:45 · Guitarra simulada, unión con main y correos (solo pruebas, sin cambios en la app)
 Todo desde la PC, en la versión web. **En un celular no se probó nada.**
@@ -102,25 +286,8 @@ Todo desde la PC, en la versión web. **En un celular no se probó nada.**
 - [x] Correos reales: confirmar cuenta, reenviar, recuperar contraseña y eliminar la cuenta desde la web. Cada enlace sirve una sola vez. Las páginas se abrieron en el backend local.
 - [x] Unión con `main` en una copia aparte: tests 396/396, compila para web y Android, y pasan perfil, grupos, chat, ranking y 5 lecciones. El registro nuevo frena a menores de 13, y el backend unido lo acepta (39 de 40 pruebas contra la base real: solo falla el correo de contacto, por Avast). Quedó en la rama `union-main` de los dos repos.
 
-**Hay que resolver antes de publicar**
-- [ ] **Los enlaces de los correos no abren:** van a `https://api.melodika.app`, que todavía no existe. Falta publicar el backend en Render y crear el registro `api` en el dominio (`docs/despliegue.md` del backend). probar las cosas con localhost:3000
-- [ ] `src/config/api.js`: `main` apunta al ngrok de un compañero y esta rama a la IP de Fede. Para publicar tiene que ser `https://api.melodika.app/api`. Eso se tiene que tener en cuenta cuando salga
-- [ ] El correo de recuperar contraseña llega con el asunto en inglés, "Reset your password" (se cambia en Supabase → Authentication → Email Templates).
-
-**Pendiente para cuando haya celular**
-- [ ] Recompilar la app (trae NetInfo) y repetir las prácticas, el ritmo, el afinador y una canción con guitarra y micrófono reales.
-- [ ] "Atrás" de Android, modo avión, teclado y pantallas en iPhone.
-- [ ] Entrar con Google, y eliminar desde la web una cuenta de Google.
-
-**Pendiente de configuración**
-- [ ] Render: `SUPABASE_SERVICE_KEY`, y probar desde ahí los correos de contacto y denuncia.
-- [ ] Supabase: Email OTP Expiration en 70 minutos o menos.
-
 ## 2026-12-16 16:45 · Prueba en el navegador y arreglos
 Se probó la app en versión web (Chromium, tamaño de celular apaisado): primero con respuestas simuladas y después **contra el backend y la base reales**, con cuentas de prueba ya borradas y dos navegadores a la vez. Lo tildado en la lista de abajo se probó así; **en un celular todavía no**.
-
-**Falla sin resolver**
-- [ ] **Los correos de contacto y denuncia no salen desde la PC de Fede**: Avast intercepta la conexión con Gmail y la firma con un certificado no confiable. La denuncia se guarda igual; el formulario de contacto muestra error. Probar desde otra PC o con el análisis de correo saliente de Avast apagado, y otra vez en Render antes de publicar.
 
 **Corregido**
 - **Al crear un perfil y después editarlo, volvía a "¿Quién va a tocar hoy?" sin el perfil nuevo** (también en el celular; los datos estaban bien). Ahora vuelve a Cursos (`CreateUserScreen.js`).
@@ -139,20 +306,11 @@ Se probó la app en versión web (Chromium, tamaño de celular apaisado): primer
 - Chat: no duplica, llegan solos los mensajes ajenos, trae los anteriores y conserva el texto si falla el envío. La lista dice "Usuario eliminado: Mensaje eliminado".
 - Errores del servidor, sin conexión y cuenta nueva sin datos.
 
-**Para decidir (sin tocar)**
-- [ ] Web: al crear un perfil aparece "Tocá cualquier cuerda para comenzar" con el aviso de que no se puede usar el micrófono. Convendría no mostrar esa ventana en web.
-- [ ] Chat de grupo: en un celular apaisado la lista de miembros casi no se ve, porque los tres botones ocupan el panel.
-- [ ] Web: en Canciones, el corazón es un botón dentro de otro botón (HTML no válido, aviso en consola).
-
-## 2026-12-15 22:30 · PUNTO DE CORTE: probar antes de seguir
-Acá se frena el código nuevo y se prueba todo. Ramas: `editar-perfil-y-tests` en la app (ya subida a GitHub, falta unirla a `main`); en el backend, `fotos-storage` (sale de `editar-perfil-y-tests` y suma las fotos en Supabase Storage). Usar solo cuentas de prueba.
+## 2026-12-15 22:30 · Punto de corte: pruebas antes de seguir
+Se frenó el código nuevo para probar. Ramas: `editar-perfil-y-tests` en la app (ya subida a GitHub, falta unirla a `main`); en el backend, `fotos-storage` (sale de `editar-perfil-y-tests` y suma las fotos en Supabase Storage). Usar solo cuentas de prueba.
 
 **Antes de probar**
-- [ ] Recompilar la app (`npm run android`): la app instalada vieja no tiene NetInfo.
-- [ ] Supabase → Authentication → Email OTP Expiration: 70 minutos o menos.
-- [ ] Backend corriendo con la rama `fotos-storage`. Las migraciones 022 y 023 y el pase de fotos a Storage ya están hechos.
 - [x] `SUPABASE_SERVICE_KEY` en el `.env` del backend (la clave secreta de Supabase que permite guardar fotos).
-- [ ] `SUPABASE_SERVICE_KEY` en Render, antes de publicar: sin ella, toda foto nueva da "No pudimos guardar la foto…".
 
 **Editar perfil**
 - [x] Cambiar solo la foto, solo el país, solo zurdo: guarda.
@@ -180,23 +338,9 @@ Acá se frena el código nuevo y se prueba todo. Ramas: `editar-perfil-y-tests` 
 **Eliminar cuenta desde la web**
 - [x] Con su propio enlace, borra (probado el 15/12).
 - [x] Un enlace de "confirmar cuenta" o de "recuperar contraseña" en `/eliminar-cuenta`: no borra.
-- [ ] Cuenta de Google y cuenta sin confirmar.
 
 **Correos**
 - [x] Confirmar cuenta y recuperar contraseña (desde la PC, ver 2026-12-16 18:45).
-- [ ] Correos de denuncia y contacto.
-
-**Con dos celulares** (ver también la entrada "PENDIENTE: probar antes de lanzar" del 07/12)
-- [ ] Chat de grupo, mensajes de quien elimina su perfil o cuenta, denunciar y bloquear (y que llegue el mail).
-
-**Otros**
-- [ ] Sin conexión: modo avión, backend apagado, cuenta nueva sin datos, versión web.
-- [ ] Iniciar sesión con Google.
-- [ ] Android: "Atrás" desde las pantallas del menú. Ranking en pantallas angostas.
-- [ ] iPhone (con EAS): franja del teclado en el chat y diagrama de acorde.
-- [ ] Con la guitarra: práctica, ritmo, afinador y tocar canción.
-
-Lo que salga mal se anota acá debajo de cada punto y se arregla antes de seguir con lo nuevo.
 
 ## 2026-12-15 22:00 · La campanita pide solo el número de solicitudes
 - **Antes:** cada 30 s, mientras la pantalla de inicio estaba visible, se bajaba la lista entera de solicitudes (con las fotos de cada persona) solo para contarlas.
@@ -254,7 +398,6 @@ Lo que salga mal se anota acá debajo de cada punto y se arregla antes de seguir
   - Se dividió en partes: el ranking pasó al hook nuevo `hooks/social/useRankingDeGrupo.js` y la caja de escribir al componente nuevo `components/grupos/RedactorMensaje.js`. `GrupoChatScreen` bajó de 371 a 313 líneas.
 - **Canción:** los datos de la ficha, las opciones de capo y el diagrama del acorde pasaron a `components/canciones/` (`DatoCancion`, `OpcionesCancion`, `DiagramaAcorde`). `CancionScreen` bajó de 350 a 264 líneas.
 - **Backend:** se le pidió a su chat pasar a voseo "No tienes permisos…" y "Ya tienes un perfil…".
-- [ ] **Falta probar en iPhone:** escribir en el chat (franja del teclado y "Listo") y abrir el diagrama de un acorde en una canción.
 
 ## 2026-12-09 · Mensajes de error, vacío y sin conexión (tarjeta de Trello)
 - **Errores claros:** ya no aparecen errores técnicos como "Error del servidor (404)" o textos en inglés. Sin conexión o con el servidor caído, la app muestra un texto propio; en los errores de negocio muestra el del backend si es apto. Archivos: `utils/errorUtils.js` (nuevo, con test), `api/pedir.js` y los services de cuenta y lecciones.
@@ -265,12 +408,9 @@ Lo que salga mal se anota acá debajo de cada punto y se arregla antes de seguir
 - **Expulsión de un grupo y lección repetida:** se detectan con los códigos del backend (`NO_SOS_MIEMBRO`, `LECCION_YA_COMPLETADA`), no por el texto.
 - **Archivos nuevos:** `components/avisos/` (EstadoError, EstadoVacio, AlertaModal, Toast, BannerSinConexion), `context/AvisosContext.js`, `hooks/useAvisos.js`, `hooks/useConexion.js`, `utils/errorUtils.test.js`.
 - **Archivos cambiados:** `App.js`, `queryClient.js`, `useConsultas.js`, `AuthContext.js`, `mensajesChat.js` y su test, `package.json`, `CLAUDE.md`, las pantallas de `screens/aprender`, `perfil`, `social` y `cuenta`, `components/grupos`, `moderacion`, `leccion/pasos/CancionStep.js`, `form/MensajeForm.js`, `form/campos/AvatarPicker.js` y `useAlternarFavorita.js`.
-- [ ] **Falta probar en el celular:** modo avión, backend apagado, una cuenta nueva sin datos y la versión web.
-- [ ] **Hay que recompilar la app** (`npm run android` / EAS): NetInfo trae código nativo, así que no anda en la app instalada vieja.
 
 ## 2026-12-07 · Pruebas en iPhone
 - Salieron bien: franja del teclado, los dos "Volver", "Agregar amigos", denunciar y bloquear, herencia de admin, mensajes de un perfil eliminado y eliminar una cuenta.
-- [ ] No se probó: iniciar sesión con Google, ni práctica, ritmo, afinador y canciones con la guitarra.
 
 ## 2026-12-09 · "(opcional)" en los campos no obligatorios del perfil
 
@@ -368,23 +508,6 @@ Sale de un análisis del código (errores, cosas sin uso, consumo y repeticiones
 - Se corrigieron dos fallas menores: la canción de una clase podía cambiar a mitad del ejercicio y, en iPhone, podían cruzarse dos ventanas al volver de Ajustes.
 - No se leyó línea por línea el dibujo del mástil, Inicio, canciones ni afinador: ahí valen los tests y la compilación.
 
-### Qué falta
-- Paginar los listados (solo el chat lo tiene; necesita backend).
-- Quitar los respaldos para servidor viejo, cuando se confirme la versión desplegada.
-- Configuración: `userInterfaceStyle` sin `expo-system-ui`, y `eas.json` con `development` igual a `preview`.
-- La web no se atendió (decisión: no es prioridad); ahí siguen sin verse los avisos y no se puede elegir la fecha de nacimiento.
-- Carpetas con más de 8 módulos, para subdividir si se quiere: `components/ui`, `components/form/campos`, `components/leccion/pasos`, `hooks/microfono` y `utils/musica`.
-
-### Probar antes de lanzar
-- [ ] Con guitarra: riff y ritmo cambiando de app en el medio; una canción esperando 6 minutos para que vuelva a medir; el afinador.
-- [ ] Instalación limpia: el permiso aparece en Inicio (no en el inicio de sesión) y, si se omite, de nuevo al entrar a una práctica. Con un perfil nuevo, nunca dos ventanas juntas (sobre todo en iPhone).
-- [ ] Menú > Configuración > Guardar vuelve a Inicio. "Atrás" de Android desde las pantallas del menú.
-- [ ] Crear y editar perfil; cambiar solo el nombre y ver que la foto sigue.
-- [ ] Chat con dos cuentas: salir, mandar más de 50 mensajes y volver; bloquear y desbloquear; sacar a alguien con el chat abierto.
-- [ ] Link de invitación con la app cerrada y abierta.
-- [ ] Modo avión en Inicio, rankings, solicitudes y perfil público.
-- [ ] iPhone: franja del teclado en las ventanas de grupo, ranking y denuncia.
-
 ## 2026-12-07 · Franja del teclado: blanca, sin pisar la isla y en los buscadores
 - Ahora es blanca y deja libres los costados donde está la isla o el notch.
 - Aparece también en "Elegí integrantes", mis grupos, canciones y país.
@@ -401,7 +524,6 @@ Sale de un análisis del código (errores, cosas sin uso, consumo y repeticiones
 - **Necesita el backend con las rutas nuevas y la migración 018** (ya están en su `main`).
 - Archivos nuevos: `components/moderacion/`, `services/social/moderacionService.js`, `utils/social/moderacion.js` y su test. Cambiados: `api.js`, `useServicios.js`, `useMensajesGrupo.js`, `MensajeChat.js`, `PanelGrupo.js`, `GrupoChatScreen.js`, `PerfilPublicoScreen.js`, `AjustesCuentaScreen.js`, `package.json`, `CLAUDE.md`.
 - [x] Probado en iPhone el 2026-12-07.
-- [ ] Pendiente para publicar: texto de términos de uso y política de privacidad (hoy hay una casilla sin texto).
 - [x] Filtro de contenido ofensivo (ya está en el backend).
 
 ## 2026-12-07 · Botón "Agregar amigos" en el chat de grupo
@@ -423,10 +545,8 @@ Sale de un análisis del código (errores, cosas sin uso, consumo y repeticiones
 - Al guardar la Configuración, si no hay pantalla anterior se va a Cursos (`src/screens/perfil/EditUserScreen.js`).
 - [x] Los dos arreglos, probados en iPhone el 2026-12-07.
 - [x] El ancho del encabezado del ranking en pantallas angostas: fallaba, corregido el 2026-12-16 (probado en el navegador).
-- [ ] Sin comprobar: si en Android el botón "Atrás" cierra la app desde las pantallas del menú.
 
-## 2026-12-07 00:31 · PENDIENTE: probar antes de lanzar
-No se pudo probar todavía. Los tests y la compilación pasan, pero no reemplazan estas pruebas.
+## 2026-12-07 00:31 · Pruebas con dos celulares
 
 **Con dos celulares y dos cuentas de prueba (A y B), en el mismo grupo**
 - [x] A y B se mandan mensajes: llegan solos, sin repetirse, y "Ver mensajes anteriores" trae los viejos.
@@ -434,9 +554,6 @@ No se pudo probar todavía. Los tests y la compilación pasan, pero no reemplaza
 - [x] A sale del chat y vuelve: donde escribió B dice "Usuario eliminado / Mensaje eliminado".
 - [x] Si el de B era el último mensaje, la lista de grupos dice "Usuario eliminado: Mensaje eliminado".
 - [x] Repetir eliminando la cuenta de B.
-
-**Con una guitarra**
-- [ ] Práctica, ritmo, afinador y tocar una canción reconocen bien notas, acordes y golpes.
 
 Las cuentas y perfiles que se eliminan no se recuperan: usar solo cuentas de prueba.
 

@@ -3,13 +3,14 @@
 // y no son amigos, las estadísticas directamente no llegan.
 import { Icono, TextoConIcono, COLORES_ICONO } from '../../components/icono/Icono';
 import { useContext, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
+import { BotonVolver } from '../../components/menu/BotonVolver';
 import { BotonConfirmar } from '../../components/ui/BotonConfirmar';
-import { EstadoError } from '../../components/ui/EstadoError';
-import { LoadingModal } from '../../components/ui/LoadingModal';
+import { EstadoError } from '../../components/ui/estados/EstadoError';
+import { LoadingModal } from '../../components/ui/estados/LoadingModal';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { AvatarUsuario } from '../../components/ui/AvatarUsuario';
 import { DenunciarBloquearModal } from '../../components/moderacion/DenunciarBloquearModal';
@@ -20,6 +21,7 @@ import { useAvisos } from '../../hooks/useAvisos';
 import { useAccion } from '../../hooks/ui/useAccion';
 import { usePerfilSocial, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 const ERROR_RECARGA = 'No pudimos actualizar el perfil.';
 
@@ -128,7 +130,8 @@ export function PerfilPublicoScreen({ route, navigation }) {
       <View style={[styles.container, margenes]}>
         <ScreenHeader
           title={datos ? `@${datos.username}` : 'Perfil'}
-          right={<Button title="Volver" icono="volver" variant="back" onPress={() => navigation.goBack()} />}
+          conVolver={false}
+          right={<BotonVolver onPress={() => navigation.goBack()} />}
         />
 
         {!!error && <EstadoError mensaje={error} onReintentar={noDisponible ? undefined : () => consulta.refetch()} reintentando={consulta.isFetching} />}
@@ -229,6 +232,6 @@ const styles = StyleSheet.create({
   barraFondo: { height: 8, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.35)', overflow: 'hidden' },
   barraRelleno: { height: '100%', backgroundColor: COLORES.lila },
   privado: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
-  privadoTitulo: { color: '#fff', fontSize: 18, fontWeight: 'bold', marginTop: 8 },
+  privadoTitulo: { color: '#fff', fontSize: 18, fontWeight: 'bold', fontFamily: FUENTE_TITULO, marginTop: 8 },
   privadoTexto: { color: 'rgba(255,255,255,0.75)', fontSize: 14, textAlign: 'center', marginTop: 4 },
 });

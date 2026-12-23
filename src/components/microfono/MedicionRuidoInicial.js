@@ -3,11 +3,12 @@
 // así el detector de notas ya sabe cuánto ruido hay cuando se empieza a tocar (ver useRuidoAmbiente).
 // El audio se procesa en el celular: no se guarda ni se envía.
 import { useEffect, useRef } from 'react';
-import { Animated, View, Text, StyleSheet } from 'react-native';
-import { useRuidoAmbiente } from '../../hooks/microfono/useRuidoAmbiente';
+import { Animated, View, StyleSheet } from 'react-native';
+import { useRuidoAmbiente } from '../../hooks/microfono/captura/useRuidoAmbiente';
 import { ruidoMedido } from '../../utils/musica/microfono/ruidoAmbiente';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 // Lo que tarda en llenarse la barra: alcanza para abrir el micrófono y medir (~2,5 s)
 const MS_MEDICION = 3000;

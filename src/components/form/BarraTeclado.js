@@ -4,10 +4,11 @@
 // forma de bajarlo. Ya la incluye Background; cada Modal con campos tiene que sumar la suya.
 // En Android y web no hace nada.
 import { useContext, useSyncExternalStore } from 'react';
-import { Keyboard, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Keyboard, Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { useAlturaTeclado } from '../../hooks/ui/useAlturaTeclado';
 import { ALTO_BARRA_TECLADO, leerCampoActivo, suscribirCampoActivo, vistaDelCampo } from '../../utils/campoActivo';
+import { Text } from '../ui/Texto';
 
 const MARGEN = 8;
 

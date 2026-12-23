@@ -2,7 +2,7 @@
 // El chat de un grupo: el detalle, los mensajes (carga, nuevos, anteriores y envío) y si te sacaron.
 // Cada vez que el chat vuelve a la vista se reemplaza todo por lo último del servidor: así desaparece
 // lo que se borró o lo de quien se bloqueó.
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { invalidar } from '../../api/queryClient';
 import { avisoFallaConsulta, combinar, hayInvitacionARanking, traerPosteriores, unirOrdenado } from '../../utils/social/mensajesChat';
@@ -11,6 +11,7 @@ import { esExpulsionDeGrupo } from '../../utils/codigosError';
 import { useServicioGrupos } from '../useServicios';
 import { useGrupoAlDia } from './useGrupoAlDia';
 import { useConsultaPeriodica } from '../useConsultaPeriodica';
+import { guardarGrupoVisto } from './useGruposVistos';
 
 const INTERVALO_MENSAJES_MS = 5000;
 
@@ -98,6 +99,12 @@ export function useChatGrupo(miId, grupoId, { pausarDetalle, onInvitacionNueva }
     setLoading(true);
     setIntento((n) => n + 1);
   };
+
+  // Lo que se ve en el chat queda como visto: en las listas de grupos se apaga el puntito de "mensaje nuevo"
+  const ultimoVisto = mensajes.length > 0 ? mensajes[mensajes.length - 1].createdAt : null;
+  useEffect(() => {
+    if (!loading && ultimoVisto) guardarGrupoVisto(miId, grupoId, ultimoVisto);
+  }, [loading, ultimoVisto, miId, grupoId]);
 
   // Los mensajes nuevos se consultan recién con el grupo cargado, y nunca si ya no sos miembro
   const consultando = !!grupo && !expulsado;

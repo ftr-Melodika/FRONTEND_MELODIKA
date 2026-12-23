@@ -2,9 +2,9 @@
 // Ajustes de la cuenta (no del perfil): el correo con el que se entró, las personas bloqueadas y la zona para
 // eliminarla.
 import { useState, useContext } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Icono } from '../../components/icono/Icono';
-import { PantallaTarjeta } from '../../components/ui/PantallaTarjeta';
+import { PantallaTarjeta } from '../../components/ui/tarjetas/PantallaTarjeta';
 import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';
@@ -15,6 +15,7 @@ import { FUENTE_TITULO } from '../../theme/fuentes';
 import { useServicioAuth } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../../components/ui/Texto';
 
 // Al cambiar la contraseña, un 503 significa que pudo haber cambiado igual: el texto genérico de "problema de nuestro lado" confundiría
 const MENSAJE_CAMBIO_SIN_CONFIRMAR = 'No pudimos confirmar el cambio. Probá entrar con la contraseña nueva antes de intentarlo otra vez.';

@@ -4,17 +4,18 @@
 // Se monta solo mientras está abierto, así el formulario arranca con los datos actuales.
 // `onActualizar()` vuelve a pedir el ranking y termina cuando llega.
 import { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { Button } from '../ui/Button';
 import { BotonConfirmar } from '../ui/BotonConfirmar';
 import { Pestanas } from '../ui/Pestanas';
-import { ModalPanel } from '../ui/ModalTarjeta';
+import { ModalPanel } from '../ui/tarjetas/ModalTarjeta';
 import { InputField } from '../form/campos/InputField';
 import { FormScroll } from '../form/FormScroll';
 import { cambiosDelRanking, MAXIMO_NOMBRE_RANKING } from '../../utils/social/ranking';
 import { useServicioRankings } from '../../hooks/useServicios';
 import { useAccion } from '../../hooks/ui/useAccion';
 import { COLORES } from '../../theme/colores';
+import { Text } from '../ui/Texto';
 
 const PRIVACIDAD = [
   { id: false, titulo: 'Público', ayuda: 'Cualquiera del grupo entra al aceptar.' },
