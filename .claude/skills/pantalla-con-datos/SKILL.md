@@ -44,4 +44,4 @@ Camino fijo: **pantalla → hook → service → `axiosClient` → backend** (CL
 ## 5. Cerrar
 - `npm test` si se tocó `src/utils/` (el test va en `tests/`, en la misma ruta que el archivo de `utils`).
 - Si el cambio afecta al backend (campo nuevo que se manda, ruta nueva que se usa), avisarle al chat del backend.
-- Entrada en `ACTUALIZACIONES.md` y respuesta en dos bloques (CLAUDE.md §1), diciendo en qué pantalla probar y qué tocar: con datos, sin datos, con el backend apagado y sin internet.
+- Entrada en `MDs/ACTUALIZACIONES.md` y respuesta en dos bloques (CLAUDE.md §1), diciendo en qué pantalla probar y qué tocar: con datos, sin datos, con el backend apagado y sin internet.

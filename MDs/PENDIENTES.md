@@ -107,7 +107,7 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
 - Paginar los listados (solo el chat lo tiene; necesita backend).
 
 ## Cuando se publique el backend en Render
-- Los enlaces de los correos van a `https://api.melodika.app`, que todavía no existe (`docs/despliegue.md` del backend).
+- Los enlaces de los correos van a `https://api.melodika.app`, que todavía no existe (`MDs/despliegue.md` del backend).
 - `SUPABASE_SERVICE_KEY` en Render (sin ella, toda foto nueva da "No pudimos guardar la foto…"), y probar desde ahí los correos de contacto y denuncia.
 
 ## Decidido no hacer por ahora

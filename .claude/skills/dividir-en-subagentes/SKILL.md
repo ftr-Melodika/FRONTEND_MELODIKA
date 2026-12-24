@@ -23,4 +23,4 @@ Si una tarea es larga o pesada (toca muchos archivos, tiene partes independiente
 El subagente no ve la conversación. Su pedido tiene que traer todo: qué hacer, qué archivos tocar y cuáles no, las reglas del CLAUDE.md que aplican (copiadas, no solo nombradas) y qué tiene que devolver (un resumen de los cambios y cómo probarlos). Si la parte coincide con otra skill del repo (`pantalla-con-datos`, `mover-archivos`), decirle que la siga.
 
 ## Al terminar
-El agente principal es el responsable del resultado: revisa lo que hizo cada subagente, verifica que las partes encajen (y corre `npm test` si se tocó `utils`) y responde con el formato del CLAUDE.md §1, contando cómo se dividió el trabajo. La entrada en `ACTUALIZACIONES.md` la escribe el principal, una sola por tarea.
+El agente principal es el responsable del resultado: revisa lo que hizo cada subagente, verifica que las partes encajen (y corre `npm test` si se tocó `utils`) y responde con el formato del CLAUDE.md §1, contando cómo se dividió el trabajo. La entrada en `MDs/ACTUALIZACIONES.md` la escribe el principal, una sola por tarea.

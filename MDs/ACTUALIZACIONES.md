@@ -2,6 +2,12 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Lo que falta hacer o probar está en `PENDIENTES.md`. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-24 · Los .md pasan a `MDs/` y el informe de pruebas queda en el backend (sin cambios en la app)
+- `ACTUALIZACIONES.md`, `PENDIENTES.md` y `optimizacion.md` pasaron de la raíz a `MDs/`. `CLAUDE.md`, `AGENTS.md` y los `SKILL.md` se quedan donde están, porque si se mueven dejan de cargarse.
+- El informe de qué probar (app y backend juntos, del 3 al 24 de diciembre) está en `BACKEND_MELODIKA/MDs/INFORME_PRUEBAS.md`.
+- Archivos: `CLAUDE.md` (§5 y §12), las 3 skills y `MDs/PENDIENTES.md` (ruta a `despliegue.md` del backend).
+- [x] Tests 533/533.
+
 ## 2026-12-23 · Ramas unidas a `main`
 - `inicio-y-perfil` (que ya incluía `tutorial` y `montserrat`) se unió a `main`: Inicio y Mi perfil nuevos, tutorial de bienvenida, letras y arreglos.
 - En `main`, `src/config/api.js` sigue con el backend que ya tenía activo (el de Gasti); la IP de la compu de Federico queda comentada. En `inicio-y-perfil` sigue activa la de Federico.

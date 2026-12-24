@@ -27,5 +27,5 @@ description: Receta para mover o renombrar archivos o carpetas en la app de Melo
 - Grep final de la ruta vieja: no tiene que aparecer en ningún lado.
 
 ## 4. Cerrar
-- Entrada en `ACTUALIZACIONES.md` ("sin cambios visibles"), con la lista de "de → a".
+- Entrada en `MDs/ACTUALIZACIONES.md` ("sin cambios visibles"), con la lista de "de → a".
 - Respuesta en dos bloques (CLAUDE.md §1). En simple: "se ordenaron cajones, la app hace lo mismo".
