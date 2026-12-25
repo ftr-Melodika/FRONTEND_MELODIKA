@@ -19,7 +19,7 @@ export function MenuPausa({ onReanudar, onReiniciar, onVolver, onSaltear, saltan
           <Button title="Reanudar" icono="play" onPress={onReanudar} style={[styles.boton, styles.botonReanudar]} />
           <Button title="Reiniciar" icono="cambiar" variant="secondary" onPress={onReiniciar} style={styles.boton} />
           <Button title="Volver atrás" icono="volver" variant="secondary" onPress={onVolver} style={styles.boton} />
-          <Button title="Saltear (sin XP)" variant="secondary" onPress={onSaltear} loading={saltando} disabled={salteoBloqueado} style={styles.boton} />
+          {onSaltear ? <Button title="Saltear (sin XP)" variant="secondary" onPress={onSaltear} loading={saltando} disabled={salteoBloqueado} style={styles.boton} /> : null}
           {salteoBloqueado ? <Text style={styles.aviso}>{AVISO_SALTEO_BLOQUEADO}</Text> : null}
         </Pressable>
       </ObjetivoTutorial>

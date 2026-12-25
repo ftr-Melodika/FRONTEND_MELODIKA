@@ -3,7 +3,7 @@
 // que coincida con la guitarra de un zurdo: los mástiles y acordes tienen las cuerdas al aire a la
 // derecha y los trastes crecen hacia la izquierda, en los riffs y canciones las notas avanzan
 // hacia la derecha, y los videos y dibujos se ven espejados. El orden de las cuerdas no cambia:
-// la 6ta (la más gruesa) va arriba y la 1ra abajo, en diestro y en zurdo.
+// la 1ra (la más fina) va arriba y la 6ta abajo, en diestro y en zurdo.
 import { useContext } from 'react';
 import { StyleSheet } from 'react-native';
 import { AuthContext } from '../context/AuthContext';

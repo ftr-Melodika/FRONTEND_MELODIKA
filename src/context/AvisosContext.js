@@ -37,8 +37,8 @@ export function AvisosProvider({ children }) {
   return (
     <AvisosContext.Provider value={valor}>
       <View style={styles.contenedor}>
-        {children}
         <BannerSinConexion />
+        <View style={styles.contenedor}>{children}</View>
         <Toast toast={toast} />
       </View>
       <AlertaModal alerta={alertas[0]} onCerrar={cerrarAlerta} />

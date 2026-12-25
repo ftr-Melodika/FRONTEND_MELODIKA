@@ -20,6 +20,12 @@ export function avanceDelCurso(curso) {
 // ¿Está aprobado pero con clases pendientes?
 export const tienePendientes = (curso) => cursoAprobado(curso) && Number(curso?.pendientes) > 0;
 
+// El curso de justo antes, si quedó con clases pendientes (para sugerir terminarlo al pasar al siguiente)
+export function cursoAnteriorConPendientes(cursos, cursoId) {
+  const anterior = cursos[cursos.findIndex((c) => c.id === cursoId) - 1];
+  return anterior && tienePendientes(anterior) ? anterior : null;
+}
+
 // El primero desbloqueado que todavía no aprobó, o null si no hay. Un curso con pendientes no es el
 // actual: el alumno ya pasó al siguiente (las pendientes se recuerdan aparte, ver pendienteParaAvisar).
 export function cursoPendiente(cursos) {

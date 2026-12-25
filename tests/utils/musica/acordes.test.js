@@ -19,8 +19,17 @@ test('agruparConsignas: un acorde cuerda por cuerda es una sola consigna', () =>
     agruparConsignas([nota(5, 0), nota(4, 2), nota(1, 0), lam, nota(4, 0), nota(3, 2), re]),
     [{ desde: 0, hasta: 3 }, { desde: 4, hasta: 6 }],
   );
-  // Acordes sin cuerdas (los cambios) y notas sueltas: una consigna cada uno
-  assert.deepStrictEqual(agruparConsignas([lam, re, lam]), [{ desde: 0, hasta: 0 }, { desde: 1, hasta: 1 }, { desde: 2, hasta: 2 }]);
+  // Un cambio de ida y vuelta es una sola consigna, aunque se repita
+  assert.deepStrictEqual(agruparConsignas([lam, re, lam, re, lam]), [{ desde: 0, hasta: 4, cambio: ['Lam', 'Re'] }]);
+  // Dos cambios seguidos: dos consignas
+  const mi = { tipo: 'acorde', nombre: 'Mi', posiciones: [{ cuerda: 3, traste: 1 }] };
+  assert.deepStrictEqual(agruparConsignas([lam, re, lam, re, mi, re]), [
+    { desde: 0, hasta: 3, cambio: ['Lam', 'Re'] },
+    { desde: 4, hasta: 4 },
+    { desde: 5, hasta: 5 },
+  ]);
+  // Dos acordes sin ida y vuelta, y notas sueltas: una consigna cada uno
+  assert.deepStrictEqual(agruparConsignas([lam, re]), [{ desde: 0, hasta: 0 }, { desde: 1, hasta: 1 }]);
   assert.deepStrictEqual(agruparConsignas([nota(6, 3), nota(1, 0)]), [{ desde: 0, hasta: 0 }, { desde: 1, hasta: 1 }]);
 });
 

@@ -3,6 +3,8 @@
 // Si el mismo acorde se pide varias veces seguidas, entre una y otra un cartel pide sacar la mano del
 // mástil; se cierra solo cuando la guitarra se calla (o al rato, para no quedar trabado).
 // En una práctica de cambios (A, B, A, B, A) hay que hacer pasadas perfectas: ver utils/leccion/cambios.js.
+// Con `soloEnsenar` (aprender una canción) cada acorde tiene que sonar bien, pero sin pasadas ni tiempos.
+// Si no sale (o no hay micrófono), a los 20 s se puede pasar a la consigna siguiente.
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, View, StyleSheet } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../../../theme/cortina';
@@ -69,6 +71,7 @@ export function PracticaConDeteccion(props) {
 // la pantalla, un cartel con el nombre dice qué tocar y, con el menú de pausa abierto, el micrófono descansa.
 function Consignas({
   onBack, onFinish, finishing, secuencia, textoFinal = TEXTO_TERMINAR, permitirSaltear = true, onCompletar, textoAtras, autoTerminar = false,
+  soloEnsenar = false,
 }) {
   const [indice, setIndice] = useState(0);
   const [festejo, setFestejo] = useState(false);
@@ -76,7 +79,7 @@ function Consignas({
   const [soltando, setSoltando] = useState(false);
   const [vistoElCartel, setVistoElCartel] = useState(false);
   const { inmersivo, pausado } = useVistaLeccion();
-  const esCambios = useMemo(() => esPracticaDeCambios(secuencia), [secuencia]);
+  const esCambios = useMemo(() => !soloEnsenar && esPracticaDeCambios(secuencia), [secuencia, soloEnsenar]);
   const [seguimiento, setSeguimiento] = useState(crearSeguimientoCambios);
   const [avisoCambios, setAvisoCambios] = useState(null);
   const [revisando, setRevisando] = useState(false);
@@ -175,12 +178,22 @@ function Consignas({
   const cierraConAcorde = secuencia[grupo.hasta].tipo === 'acorde';
   const cuerdasDelGrupo = pasosDelGrupo - (cierraConAcorde ? 1 : 0);
   const nombreDelGrupo = secuencia[grupo.hasta].nombreAcorde ?? secuencia[grupo.hasta].nombre;
-  const enAcordePorCuerdas = pasosDelGrupo > 1;
+  const enAcordePorCuerdas = pasosDelGrupo > 1 && !grupo.cambio;
+  const prefijo = varias ? `Consigna ${numeroConsigna + 1} de ${consignas.length}:  ` : '';
+  const nombreDelCambio = grupo.cambio?.join(' ↔ ');
+  // Pasar a la consigna siguiente cuando no sale (solo al aprender una canción)
+  const saltarConsigna = () => {
+    setSoltando(false);
+    if (grupo.hasta + 1 >= secuencia.length) setCompleto(true);
+    else setIndice(grupo.hasta + 1);
+  };
   const titulo = completo
     ? (varias ? `¡Hiciste las ${consignas.length} consignas!` : `¡Sonó ${secuencia[secuencia.length - 1].nombre}!`)
-    : enAcordePorCuerdas
-      ? `${varias ? `Consigna ${numeroConsigna + 1} de ${consignas.length}:  ` : ''}Acorde: ${nombreDelGrupo}  •  ${posicion === grupo.hasta && cierraConAcorde ? 'ahora el acorde completo' : `cuerda ${posicion - grupo.desde + 1} de ${cuerdasDelGrupo}`}`
-      : `${varias ? `Consigna ${numeroConsigna + 1} de ${consignas.length}:  ` : ''}${describir(objetivo)}`;
+    : grupo.cambio
+      ? `${prefijo}Cambio ${nombreDelCambio}  •  ahora tocá ${objetivo.nombre}`
+      : enAcordePorCuerdas
+        ? `${prefijo}Acorde: ${nombreDelGrupo}  •  ${posicion === grupo.hasta && cierraConAcorde ? 'ahora el acorde completo' : `cuerda ${posicion - grupo.desde + 1} de ${cuerdasDelGrupo}`}`
+        : `${prefijo}${describir(objetivo)}`;
 
   const acierto = festejo || completo;
   const mastil = objetivo.tipo === 'acorde' ? (
@@ -228,9 +241,10 @@ function Consignas({
         <PasoContenido style={styles.contenidoInmersivo}>
           <View style={styles.cabecera}>
             {varias && <Progreso total={consignas.length} actual={numeroConsigna} completo={completo} />}
-            <View style={[styles.insignia, acierto && styles.insigniaBien]} accessibilityLabel={completo ? 'Listo' : `Tocá ${nombreDelGrupo}`}>
-              <Text style={[styles.insigniaTexto, acierto && styles.insigniaTextoBien]} numberOfLines={1}>{completo ? '¡Listo!' : nombreDelGrupo}</Text>
+            <View style={[styles.insignia, acierto && styles.insigniaBien]} accessibilityLabel={completo ? 'Listo' : `Tocá ${grupo.cambio ? objetivo.nombre : nombreDelGrupo}`}>
+              <Text style={[styles.insigniaTexto, acierto && styles.insigniaTextoBien]} numberOfLines={1}>{completo ? '¡Listo!' : grupo.cambio ? objetivo.nombre : nombreDelGrupo}</Text>
             </View>
+            {grupo.cambio && !completo && <Text style={styles.textoCambio}>Cambio {nombreDelCambio}</Text>}
             {enAcordePorCuerdas && !completo && <Progreso total={pasosDelGrupo} actual={posicion - grupo.desde} etiqueta="Paso" />}
           </View>
           {progresoCambios}
@@ -263,7 +277,9 @@ function Consignas({
       <BotonesPaso>
         <BotonAtras title={textoAtras} onPress={onBack} />
         {/* En una fila no entran tres botones, y "Terminar" no sirve hasta completar todas las consignas */}
-        {permitirSaltear && !completo && (puedeSaltear || sinMicrofono) ? (
+        {soloEnsenar && !completo && (puedeSaltear || sinMicrofono) ? (
+          <BotonPrincipal title="Siguiente →" onPress={saltarConsigna} />
+        ) : permitirSaltear && !completo && (puedeSaltear || sinMicrofono) ? (
           <BotonSaltear onFinish={onFinish} finishing={finishing} />
         ) : (
           <BotonPrincipal
@@ -288,6 +304,7 @@ const styles = StyleSheet.create({
   insigniaBien: { backgroundColor: COLORES.verde, borderColor: '#eafff0' },
   insigniaTexto: { color: '#fff', fontSize: 24, fontWeight: '800' },
   insigniaTextoBien: { color: '#10300f' },
+  textoCambio: { color: '#fff', fontSize: 14, fontWeight: 'bold' },
   punto: { width: 10, height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.25)' },
   puntoHecho: { backgroundColor: '#2fbf5b' },
   puntoActual: { backgroundColor: '#fff' },

@@ -75,9 +75,11 @@ test('obtenerAfinacion rechaza cuerdas inválidas o repetidas y usa valores por 
   assert.strictEqual(Math.round(conRaros.cuerdas[0].frecuencia), 330);
 });
 
-test('compararAfinacion ignora la octava e indica hacia dónde corregir', () => {
+test('compararAfinacion tolera una octava e indica hacia dónde corregir', () => {
   assert.deepStrictEqual(compararAfinacion(110, 110), { cents: 0, estado: 'afinada' });
   assert.strictEqual(compararAfinacion(220, 110).estado, 'afinada'); // Armónico: otra octava
+  assert.strictEqual(compararAfinacion(82.41, 329.63), null); // La 6ta al afinar la 1ra
+  assert.strictEqual(compararAfinacion(329.63, 82.41), null); // La 1ra al afinar la 6ta
   assert.strictEqual(compararAfinacion(110 * 2 ** (-20 / 1200), 110).estado, 'baja');
   assert.strictEqual(compararAfinacion(110 * 2 ** (20 / 1200), 110).estado, 'alta');
   assert.strictEqual(compararAfinacion(110 * 2 ** (7 / 1200), 110, 8).estado, 'afinada');

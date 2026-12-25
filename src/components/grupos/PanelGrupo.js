@@ -24,29 +24,58 @@ export function PanelGrupo({
   const [pestana, setPestana] = useState('miembros');
   const permisos = permisosEnGrupo(grupo);
   const lleno = grupoLleno(grupo);
+  const botonSalirDelGrupo = (
+    <BotonConfirmar
+      titulo="Salir del grupo"
+      tituloConfirmar="Confirmar salida"
+      variant="secondary"
+      confirmando={confirmandoSalida}
+      onPedir={onPedirSalir}
+      onConfirmar={onConfirmarSalir}
+      onCancelar={onCancelarSalir}
+      loading={saliendo}
+      tamano="chico"
+      style={styles.botonSalir}
+    />
+  );
 
   return (
     <View style={styles.columnaMiembros}>
       <Pestanas tamano="chico" opciones={PESTANAS} activa={pestana} onElegir={setPestana} />
 
       {pestana === 'miembros' && (
-        <>
-          <Text style={styles.miembrosTitulo}>Miembros ({grupo.totalMiembros ?? 0})</Text>
           <FlatList
             style={styles.flex}
             data={grupo.miembros || []}
             keyExtractor={(m) => String(m.id)}
             // Va dentro de la lista para no sacarle alto: en horizontal sobra poco
             ListHeaderComponent={
-              permisos.admin || permisos.agregar ? (
-                <Button
-                  title={lleno ? `Grupo completo (${MAXIMO_INTEGRANTES_GRUPO})` : 'Agregar amigos'}
-                  onPress={onAgregarAmigos}
-                  disabled={lleno}
-                  tamano="chico"
-                  style={styles.botonAgregar}
-                />
-              ) : null
+              <>
+                <Text style={styles.miembrosTitulo}>Miembros ({grupo.totalMiembros ?? 0})</Text>
+                {permisos.admin || permisos.agregar ? (
+                  <Button
+                    title={lleno ? `Grupo completo (${MAXIMO_INTEGRANTES_GRUPO})` : 'Agregar amigos'}
+                    onPress={onAgregarAmigos}
+                    disabled={lleno}
+                    tamano="chico"
+                    style={styles.botonAgregar}
+                  />
+                ) : null}
+              </>
+            }
+            // Administrar y Salir van al final de la lista: fijos abajo dejaban ver apenas dos personas
+            ListFooterComponent={
+              <>
+                {permisos.algo ? (
+                  <Button
+                    title={grupo.esAdmin ? 'Administrar grupo' : 'Editar grupo'}
+                    onPress={onAdministrar}
+                    tamano="chico"
+                    style={styles.botonSalir}
+                  />
+                ) : null}
+                {botonSalirDelGrupo}
+              </>
             }
             renderItem={({ item }) => (
               <View style={styles.miembro}>
@@ -70,15 +99,6 @@ export function PanelGrupo({
               </View>
             )}
           />
-          {permisos.algo ? (
-            <Button
-              title={grupo.esAdmin ? 'Administrar grupo' : 'Editar grupo'}
-              onPress={onAdministrar}
-              tamano="chico"
-              style={styles.botonSalir}
-            />
-          ) : null}
-        </>
       )}
 
       {pestana === 'ranking' && (
@@ -95,18 +115,7 @@ export function PanelGrupo({
         />
       )}
 
-      <BotonConfirmar
-        titulo="Salir del grupo"
-        tituloConfirmar="Confirmar salida"
-        variant="secondary"
-        confirmando={confirmandoSalida}
-        onPedir={onPedirSalir}
-        onConfirmar={onConfirmarSalir}
-        onCancelar={onCancelarSalir}
-        loading={saliendo}
-        tamano="chico"
-        style={styles.botonSalir}
-      />
+      {pestana === 'ranking' && botonSalirDelGrupo}
     </View>
   );
 }

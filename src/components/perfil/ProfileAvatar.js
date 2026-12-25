@@ -33,7 +33,8 @@ export function ProfileAvatar({ nombre, foto, isAddButton, onPress }) {
 const styles = StyleSheet.create({
   profileWrapper: { alignItems: 'center', width: 100 },
   avatarCircle: { width: 100, height: 100, borderRadius: 50, backgroundColor: COLORES.lila, justifyContent: 'center', alignItems: 'center', borderWidth: 3, borderColor: '#fff', shadowColor: '#000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 6, marginBottom: 12, overflow: 'hidden' },
-  addCircle: { backgroundColor: 'rgba(255, 255, 255, 0.1)', borderColor: 'rgba(255, 255, 255, 0.4)', borderStyle: 'dashed' },
+  // Sin sombra: en Android, con el fondo transparente se veía como un octágono gris adentro del círculo
+  addCircle: { backgroundColor: 'rgba(255, 255, 255, 0.1)', borderColor: 'rgba(255, 255, 255, 0.4)', borderStyle: 'dashed', elevation: 0, shadowOpacity: 0 },
   avatarImage: { width: '100%', height: '100%' },
   avatarText: { fontSize: 48, color: '#fff', fontWeight: 'bold' },
   addIconText: { fontSize: 54, fontWeight: '300', marginTop: -4 },

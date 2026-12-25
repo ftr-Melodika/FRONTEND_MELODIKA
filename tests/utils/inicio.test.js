@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { gruposRecientes, porcentajeProgreso, mejorPuesto, logrosConseguidos, textoNotificaciones, GRUPOS_EN_INICIO } from '../../src/utils/inicio.js';
+import { gruposRecientes, porcentajeProgreso, mejorPuesto, logrosConseguidos, textoNotificaciones, GRUPOS_EN_INICIO, armarNotificaciones, contarNotificaciones } from '../../src/utils/inicio.js';
 
 test('de los grupos quedan los primeros, en el orden en que los manda el backend', () => {
   const grupos = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }];
@@ -52,4 +52,28 @@ test('el texto de las notificaciones dice cuántas solicitudes hay', () => {
   assert.strictEqual(textoNotificaciones(undefined), 'No tenés notificaciones nuevas');
   assert.strictEqual(textoNotificaciones(1), 'Tenés 1 solicitud de amistad');
   assert.strictEqual(textoNotificaciones(4), 'Tenés 4 solicitudes de amistad');
+});
+
+test('armarNotificaciones: solicitudes, mensajes sin ver y clases pendientes, en ese orden', () => {
+  const lista = armarNotificaciones({
+    cantidadSolicitudes: 2,
+    grupos: [
+      { id: 'g1', nombre: 'Banda', ultimoMensaje: { createdAt: '2026-01-02T00:00:00Z', remitenteNombre: 'Ana', contenido: 'Hola' } },
+      { id: 'g2', nombre: 'Visto', ultimoMensaje: { createdAt: '2026-01-01T00:00:00Z', contenido: 'x' } },
+    ],
+    vistos: { g2: '2026-01-01T00:00:00Z' },
+    pendientes: [{ leccionId: 'l1', cursoId: 'c1', titulo: 'Do mayor', cursoTitulo: 'Acordes' }],
+  });
+  assert.deepStrictEqual(lista.map((n) => n.id), ['solicitudes', 'mensaje-g1', 'pendiente-l1']);
+  assert.strictEqual(lista[1].detalle, 'Ana: Hola');
+});
+
+test('armarNotificaciones: sin datos no hay nada', () => {
+  assert.deepStrictEqual(armarNotificaciones({}), []);
+});
+
+test('contarNotificaciones: cada solicitud y cada clase pendiente suman', () => {
+  const pendientes = [{ leccionId: 'l1', cursoId: 'c1', titulo: 'Do' }];
+  assert.strictEqual(contarNotificaciones({ cantidadSolicitudes: 3, pendientes }), 4);
+  assert.strictEqual(contarNotificaciones({}), 0);
 });

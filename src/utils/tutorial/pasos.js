@@ -37,7 +37,7 @@ export const PASOS = {
   racha: cartelito('racha', ESCENAS.INICIO, 'racha', 'Tu racha',
     'Los días seguidos que practicaste. Con tocar un ratito por día, no se corta.'),
   campana: cartelito('campana', ESCENAS.INICIO, 'campana', 'Notificaciones',
-    'Acá te llegan las solicitudes de amistad.'),
+    'Solicitudes de amistad, mensajes de tus grupos y clases pendientes.'),
   seguirAprendiendo: cartelito('seguirAprendiendo', ESCENAS.INICIO, 'tarjetaSeguir', 'Seguir aprendiendo',
     'Acá ves el curso en el que estás y cuánto llevás. «Seguir» te lleva a tu próxima clase y «Ver cursos», a todos los cursos.',
     { omitirSiFalta: true }),

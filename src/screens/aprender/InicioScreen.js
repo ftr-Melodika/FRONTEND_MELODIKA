@@ -3,12 +3,13 @@
 // pendiente y los avances); a la derecha, lo social (notificaciones y los grupos con charla más reciente).
 // Es la primera pantalla al elegir perfil, y a la que lleva "atrás" desde las pantallas del menú.
 // Acá arranca el tutorial de bienvenida (los cartelitos de Inicio y del menú; sigue en Cursos y en la clase).
-import { useState, useContext, useCallback, useEffect, useRef } from 'react';
+import { useState, useContext, useCallback, useEffect } from 'react';
 import { View, ScrollView, StyleSheet, BackHandler } from 'react-native';
 import { useIsFocused, useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from '../../components/ui/Background';
 import { SideMenu } from '../../components/menu/SideMenu';
+import { ModalNotificaciones } from '../../components/avisos/ModalNotificaciones';
 import { HeaderHome } from '../../components/home/HeaderHome';
 import { TarjetaSeguirAprendiendo } from '../../components/home/TarjetaSeguirAprendiendo';
 import { AvisoPendiente } from '../../components/home/AvisoPendiente';
@@ -22,11 +23,13 @@ import { BienvenidaTutorial, InvitacionMuestra } from '../../components/tutorial
 import { ConfirmarSalidaTutorial } from '../../components/tutorial/ConfirmarSalidaTutorial';
 import { AuthContext } from '../../context/AuthContext';
 import { useInicio } from '../../hooks/useInicio';
+import { useCantidadNotificaciones } from '../../hooks/useNotificaciones';
 import { useAvisoPendiente } from '../../hooks/useAvisoPendiente';
 import { useMicrofonoEnInicio } from '../../hooks/microfono/useMicrofonoEnInicio';
 import { useTutorial } from '../../hooks/tutorial/useTutorial';
+import { useTutorialEnPantalla } from '../../hooks/tutorial/useTutorialEnPantalla';
 import { FASES } from '../../context/TutorialContext';
-import { ESCENAS, TIPOS_PASO, esEscenaDeClase } from '../../utils/tutorial/pasos';
+import { ESCENAS, TIPOS_PASO } from '../../utils/tutorial/pasos';
 import { estadoDesdeMenu } from '../../utils/navegacion';
 
 export function InicioScreen({ navigation }) {
@@ -35,10 +38,13 @@ export function InicioScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const enfocada = useIsFocused();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [notificacionesAbiertas, setNotificacionesAbiertas] = useState(false);
 
   const inicio = useInicio(perfil, { enfocada });
   const avisoPendiente = useAvisoPendiente(perfilId, navigation);
+  const notificaciones = useCantidadNotificaciones(perfilId, { enfocada });
   const tutorial = useTutorial();
+  const { verClaseMuestra } = useTutorialEnPantalla(tutorial, navigation);
   const tutorialLibre = tutorial.fase === FASES.LIBRE;
 
   const pasoCuerda = tutorial.paso?.tipo === TIPOS_PASO.CUERDA;
@@ -92,22 +98,6 @@ export function InicioScreen({ navigation }) {
     }, [enRecorrido, esperandoCuerda, pedirSalir])
   );
 
-  // Sin guitarra: la clase de muestra, donde siguen los cartelitos
-  const verClaseMuestra = () => {
-    tutorial.avanzar();
-    navigation.navigate('ClaseMuestra');
-  };
-
-  // Si se vuelve acá con el tutorial todavía en la clase (se salió de ella sin terminarlo), se da por terminado
-  const escenaTutorial = useRef(null);
-  escenaTutorial.current = tutorial.paso?.escena ?? null;
-  const { terminar: terminarTutorial } = tutorial;
-  useFocusEffect(
-    useCallback(() => {
-      if (esEscenaDeClase(escenaTutorial.current)) terminarTutorial();
-    }, [terminarTutorial])
-  );
-
   // Como desde el menú: queda Inicio + esa pantalla, así "atrás" vuelve acá
   const abrir = (pantalla, params) => navigation.reset(estadoDesdeMenu(navigation.getState().routes, pantalla, params));
 
@@ -135,8 +125,8 @@ export function InicioScreen({ navigation }) {
             setIsMenuOpen(true);
             tutorial.tocar('botonMenu');
           }}
-          solicitudesPendientes={inicio.notificaciones.cantidad}
-          onOpenNotificaciones={() => navigation.navigate('Solicitudes')}
+          notificaciones={notificaciones}
+          onOpenNotificaciones={() => setNotificacionesAbiertas(true)}
         />
 
         <View style={styles.columnas}>
@@ -172,6 +162,9 @@ export function InicioScreen({ navigation }) {
       </View>
 
       <SideMenu visible={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
+      {notificacionesAbiertas && (
+        <ModalNotificaciones perfilId={perfilId} navigation={navigation} onCerrar={() => setNotificacionesAbiertas(false)} />
+      )}
       {/* Solo con Inicio a la vista: usa el micrófono y puede haber una invitación encima */}
       {/* "Ahora no" pasa al paso siguiente; el "atrás" de Android pregunta si salir del tutorial */}
       <PrimeraCuerdaModal

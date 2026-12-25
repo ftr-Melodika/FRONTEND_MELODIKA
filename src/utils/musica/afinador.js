@@ -41,6 +41,13 @@ const LECTURAS_COINCIDENTES = 3;
 const CENTS_DE_COINCIDENCIA = 50;
 const MS_RETENCION = 800; // Cuando la cuerda se apaga, la lectura queda un momento para poder verla
 
+// Para no confundir la 6ta con la 1ra (ver corregirCuerda)
+const OBJETIVO_GRAVE_MAX_HZ = 100; // Solo las 6tas
+const OBJETIVO_AGUDO_MIN_HZ = 260; // Solo las 1ras
+const ARMONICOS_SOLO_GRAVE = [1, 2, 5]; // El 7 cae casi encima de un armónico de la 3ra, que puede seguir sonando
+const ARMONICOS_COMUNES = [4, 8];
+const PARTE_MINIMA_DE_LA_GRAVE = 0.6; // Ajustado con grabaciones de guitarra acústica
+
 export const CENTS_AFINADA = 5;
 
 const ORDEN_CUERDAS = [6, 5, 4, 3, 2, 1];
@@ -70,6 +77,35 @@ export function cuerdasDeAfinacion(id) {
 }
 
 const centsEntre = (frecuencia, referencia) => 1200 * Math.log2(frecuencia / referencia);
+
+// La 1ra y la 6ta suelen ser la misma nota a dos octavas, y por la octava sola no se distinguen: el micrófono
+// capta poco los graves y la 6ta puede leerse una octava arriba. Se miran los armónicos: la grave tiene algunos
+// (1, 2 y 5) que la aguda no puede producir; los 4 y 8 los tienen las dos.
+function amplitudEn(muestras, sampleRate, frecuencia) {
+  const coeficiente = 2 * Math.cos((2 * Math.PI * frecuencia) / sampleRate);
+  const giro = (2 * Math.PI) / (muestras.length - 1);
+  let s1 = 0;
+  let s2 = 0;
+  for (let i = 0; i < muestras.length; i++) {
+    const s0 = muestras[i] * (0.5 - 0.5 * Math.cos(giro * i)) + coeficiente * s1 - s2;
+    s2 = s1;
+    s1 = s0;
+  }
+  return Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - coeficiente * s1 * s2));
+}
+
+function suenaLaGrave(muestras, sampleRate, grave) {
+  const mayor = (armonicos) => Math.max(...armonicos.map((n) => amplitudEn(muestras, sampleRate, grave * n)));
+  return mayor(ARMONICOS_SOLO_GRAVE) >= mayor(ARMONICOS_COMUNES) * PARTE_MINIMA_DE_LA_GRAVE;
+}
+
+// Si la lectura es en realidad la otra cuerda con la misma nota, devuelve su frecuencia (así no se aprueba)
+function corregirCuerda(lectura, objetivo, muestras, sampleRate) {
+  if (lectura === null || !objetivo || Math.abs(centsEntre(lectura, objetivo)) > CENTS_ENFOQUE) return lectura;
+  if (objetivo < OBJETIVO_GRAVE_MAX_HZ && !suenaLaGrave(muestras, sampleRate, lectura)) return lectura * 4;
+  if (objetivo > OBJETIVO_AGUDO_MIN_HZ && suenaLaGrave(muestras, sampleRate, lectura / 4)) return lectura / 4;
+  return lectura;
+}
 
 function mediana(valores) {
   const ordenados = [...valores].sort((a, b) => a - b);
@@ -253,7 +289,7 @@ function desenrollar(anillo, posicion) {
 // Recibe los buffers del micrófono a medida que llegan.
 // agregarBuffer devuelve null si todavía no toca analizar, o { frecuencia }, con frecuencia null si no suena nada claro.
 // apuntar(frecuencia) avisa qué nota se está afinando (null: ninguna): se la busca aunque suenen otras cuerdas,
-// y lo que se detecte se informa en la octava de esa nota.
+// y lo que se detecte se informa en la octava de esa nota (salvo que por sus armónicos sea la otra cuerda con esa nota).
 // La lectura redondeada a lo que se muestra (0,1 Hz): si no cambia, el afinador no se redibuja
 export const redondearFrecuencia = (frecuencia) => (frecuencia ? Math.round(frecuencia * 10) / 10 : null);
 
@@ -347,6 +383,7 @@ export function crearAfinador() {
           // En la octava de la nota buscada: el micrófono a veces capta el armónico de una cuerda grave
           if (lectura !== null && objetivo) lectura /= 2 ** Math.round(Math.log2(lectura / objetivo));
         }
+        lectura = corregirCuerda(lectura, objetivo, muestras, sampleRate);
       }
       recientes.push(lectura);
       if (recientes.length > LECTURAS_RECIENTES) recientes.shift();

@@ -45,7 +45,34 @@ export function agruparConsignas(secuencia, contextos = acordesDeContexto(secuen
   });
   // Notas sueltas pendientes al final (no deberían quedar: un acorde siempre las cierra)
   if (desde < secuencia.length) grupos.push({ desde, hasta: secuencia.length - 1 });
-  return grupos;
+  return juntarCambios(secuencia, grupos);
+}
+
+// Cuántos acordes seguidos hacen falta para que sea un cambio de ida y vuelta (A B A)
+const MINIMO_DE_UN_CAMBIO = 3;
+
+// Junta en un solo grupo (con `cambio: ['Em', 'Am']`) los acordes sueltos que van y vienen entre dos:
+// aunque se repita varias veces, para el alumno es una sola consigna
+function juntarCambios(secuencia, grupos) {
+  const acordeSolo = (grupo) => (grupo && grupo.desde === grupo.hasta && secuencia[grupo.desde].tipo === 'acorde' ? secuencia[grupo.desde].nombre : null);
+  const resultado = [];
+  let i = 0;
+  while (i < grupos.length) {
+    const a = acordeSolo(grupos[i]);
+    const b = acordeSolo(grupos[i + 1]);
+    let fin = i + 1;
+    if (a && b && a !== b) {
+      while (acordeSolo(grupos[fin]) === ((fin - i) % 2 === 0 ? a : b)) fin += 1;
+    }
+    if (fin - i >= MINIMO_DE_UN_CAMBIO) {
+      resultado.push({ desde: grupos[i].desde, hasta: grupos[fin - 1].hasta, cambio: [a, b] });
+      i = fin;
+    } else {
+      resultado.push(grupos[i]);
+      i += 1;
+    }
+  }
+  return resultado;
 }
 
 // Qué cuerdas revisar cuando a un acorde le faltan notas o suenan desafinadas.

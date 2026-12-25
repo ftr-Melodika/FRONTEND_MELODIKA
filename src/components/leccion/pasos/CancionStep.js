@@ -72,6 +72,7 @@ export function CancionStep({ cancionId, fase, bpm, rasgueo, escalon, vueltas, o
       <PracticaConDeteccion
         key="acordes"
         secuencia={aprendizaje.acordes}
+        soloEnsenar
         onBack={onBack}
         onFinish={alTerminarAcordes}
         finishing={finishing}
@@ -84,6 +85,7 @@ export function CancionStep({ cancionId, fase, bpm, rasgueo, escalon, vueltas, o
     <PracticaConDeteccion
       key="cambios"
       secuencia={aprendizaje.cambios}
+      soloEnsenar
       onBack={() => setPaso(0)}
       onFinish={onFinish}
       finishing={finishing}

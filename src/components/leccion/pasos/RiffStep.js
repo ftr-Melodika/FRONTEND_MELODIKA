@@ -15,6 +15,7 @@
 //   el resultado sale en un cartel sobre el mástil y el menú de pausa lo abre LeccionScreen.
 //   Al pausar el riff se frena donde estaba y, al reanudar, sigue desde ahí (un instante antes, para ver venir las notas).
 // En las dos, si la app pasa a segundo plano o se tapa la pantalla, queda en pausa hasta tocar para seguir.
+// En la vista normal, al volver aparece el menú de pausa (seguir, reiniciar o salir).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../../../theme/cortina';
@@ -26,9 +27,11 @@ import { BotonAtras, BotonesPaso, BotonPrincipal, BotonSaltear, BotonSecundario,
 import { RiffMastil } from '../mastil/RiffMastil';
 import { SwitchVelocidad } from '../practica/SwitchVelocidad';
 import { AvisoRiff, CartelRiff } from '../practica/CartelRiff';
+import { MenuPausa } from '../ventanas/MenuPausa';
 import { SinAcordes } from '../practica/SinAcordes';
 import { useRiff } from '../../../hooks/microfono/ejercicios/useRiff';
 import { useTrasDemora } from '../../../hooks/ui/useTrasDemora';
+import { useAppActiva } from '../../../hooks/ui/useAppActiva';
 import { useInformarSalteo } from '../../../hooks/ui/useInformarSalteo';
 import { useAutoTerminar } from '../../../hooks/ui/useAutoTerminar';
 import { estilosZurdo, useZurdo } from '../../../hooks/useZurdo';
@@ -134,6 +137,9 @@ function RiffEnMarcha({
   const pxPorMs = medidas.pxPorPulso / riff.msPulso;
   const espejo = useZurdo() ? estilosZurdo.espejo : null;
 
+  // El menú de pausa se abre recién con la app otra vez en pantalla: una ventana abierta mientras la app
+  // está en segundo plano puede quedar invisible y trabar los toques
+  const appActiva = useAppActiva();
   const sinMicrofono = microfonoCaido(estado);
   const { puedePreguntar } = usePermisoMicrofonoGlobal();
   const mensajeMicrofono = sinMicrofono ? mensajesDeEjercicio('tus notas', { puedePreguntar })[estado] : null;
@@ -353,6 +359,9 @@ function RiffEnMarcha({
       </BotonesPaso>
 
       {modalPractica}
+      <Modal visible={fase === 'pausado' && interrumpido && appActiva} {...PROPS_CORTINA} animationType="fade" onRequestClose={onBack}>
+        <MenuPausa onReanudar={reanudar} onReiniciar={empezar} onVolver={onBack} />
+      </Modal>
     </PasoLayout>
   );
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { cursoPendiente, cursoDestacado, cursoAprobado, tienePendientes, pendienteParaAvisar, preguntaDePendiente, avanceDelCurso } from '../../../src/utils/leccion/cursos.js';
+import { cursoPendiente, cursoDestacado, cursoAprobado, tienePendientes, pendienteParaAvisar, preguntaDePendiente, avanceDelCurso, cursoAnteriorConPendientes } from '../../../src/utils/leccion/cursos.js';
 
 const terminado = { id: 'a', desbloqueado: true, completado: true };
 const enMarcha = { id: 'b', desbloqueado: true, completado: false };
@@ -61,4 +61,12 @@ test('sin el avance en la lista de cursos no hay barra', () => {
   assert.strictEqual(avanceDelCurso({ nombre: 'Acordes' }), null);
   assert.strictEqual(avanceDelCurso({ totalLecciones: 0, leccionesCompletadas: 0 }), null);
   assert.strictEqual(avanceDelCurso(null), null);
+});
+
+test('cursoAnteriorConPendientes: solo el de justo antes y si le quedan clases', () => {
+  const cursos = [{ id: 'a', aprobado: true, pendientes: 1 }, { id: 'b', aprobado: false }, { id: 'c' }];
+  assert.strictEqual(cursoAnteriorConPendientes(cursos, 'b').id, 'a');
+  assert.strictEqual(cursoAnteriorConPendientes(cursos, 'c'), null);
+  assert.strictEqual(cursoAnteriorConPendientes(cursos, 'a'), null);
+  assert.strictEqual(cursoAnteriorConPendientes(cursos, 'zzz'), null);
 });

@@ -105,11 +105,16 @@ export function obtenerAfinacion(leccion) {
   };
 }
 
-// Compara lo que suena con la cuerda a afinar, sin importar la octava: el micrófono a veces capta
-// el armónico de una cuerda grave y no su nota. Devuelve { cents, estado: 'afinada' | 'baja' | 'alta' }.
+// Compara lo que suena con la cuerda a afinar. Tolera una octava de diferencia: el micrófono a veces capta
+// el armónico de una cuerda grave y no su nota. Devuelve { cents, estado: 'afinada' | 'baja' | 'alta' },
+// o null si es la nota a dos octavas o más: es otra cuerda (la 1ra al afinar la 6ta, o al revés).
+const CENTS_MISMA_NOTA = 100; // Aunque esté algo desafinada, sigue siendo la otra cuerda
+
 export function compararAfinacion(frecuencia, frecuenciaObjetivo, toleranciaCents = CENTS_AFINADA_POR_DEFECTO) {
   const crudos = 1200 * Math.log2(frecuencia / frecuenciaObjetivo);
-  const cents = crudos - 1200 * Math.round(crudos / 1200);
+  const octavas = Math.round(crudos / 1200);
+  const cents = crudos - 1200 * octavas;
+  if (Math.abs(octavas) >= 2 && Math.abs(cents) <= CENTS_MISMA_NOTA) return null;
   let estado = 'afinada';
   if (cents < -toleranciaCents) estado = 'baja';
   else if (cents > toleranciaCents) estado = 'alta';

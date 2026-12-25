@@ -26,7 +26,7 @@ const ANCHO_AL_AIRE = TAMANO_PUNTO + 8;
 const ANCHO_CEJUELA = 6;
 const ANCHO_TRASTE = 3;
 
-const CUERDAS = [6, 5, 4, 3, 2, 1]; // De arriba hacia abajo: la 6ta (la más gruesa) queda arriba y la 1ra (la más fina) abajo, también en modo zurdo
+const CUERDAS = [1, 2, 3, 4, 5, 6]; // De arriba hacia abajo: la 1ra (la más fina) queda arriba y la 6ta (la más gruesa) abajo, también en modo zurdo
 // Grosor de cada cuerda; de la 4ta a la 6ta son entorchadas (color bronce)
 const GROSOR = { 1: 1.5, 2: 1.8, 3: 2.2, 4: 2.6, 5: 3.1, 6: 3.6 };
 const COLOR_LISA = ['#ffffff', '#c9cdd2', '#7d8288'];
@@ -86,8 +86,9 @@ function Punto({ cuerda, traste, dedo, tamano, separacion, primerTraste, correct
 function Cejilla({ dedo, traste, desde, hasta, tamano, separacion, primerTraste, correcto, resaltar, espejo }) {
   const destacado = !!resaltar && resaltar <= desde && resaltar >= hasta;
   const atenuado = !!resaltar && !destacado;
-  const top = alturaDeCuerda(desde, separacion) - tamano / 2;
-  const height = alturaDeCuerda(hasta, separacion) - alturaDeCuerda(desde, separacion) + tamano;
+  const extremos = [alturaDeCuerda(desde, separacion), alturaDeCuerda(hasta, separacion)];
+  const top = Math.min(...extremos) - tamano / 2;
+  const height = Math.abs(extremos[1] - extremos[0]) + tamano;
   const left = `${(((traste - primerTraste + 0.5) / CANT_TRASTES) * 100).toFixed(2)}%`;
   return (
     <View

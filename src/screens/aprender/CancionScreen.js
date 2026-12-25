@@ -137,6 +137,7 @@ export function CancionScreen({ route, navigation }) {
             <PracticaConDeteccion
               key="acordes"
               secuencia={aprendizaje.acordes}
+              soloEnsenar
               onBack={salir}
               onFinish={siguiente}
               textoFinal={pasos.includes('cambios') ? 'Siguiente: los cambios →' : 'Siguiente: tocala →'}
@@ -147,6 +148,7 @@ export function CancionScreen({ route, navigation }) {
             <PracticaConDeteccion
               key="cambios"
               secuencia={aprendizaje.cambios}
+              soloEnsenar
               onBack={() => setPaso(0)}
               onFinish={siguiente}
               textoFinal="Siguiente: tocala →"

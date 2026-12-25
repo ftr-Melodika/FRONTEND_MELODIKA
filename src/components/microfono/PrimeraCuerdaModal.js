@@ -16,6 +16,7 @@ import { crearDetector } from '../../utils/musica/deteccionSonido';
 import { ruidoMedido } from '../../utils/musica/microfono/ruidoAmbiente';
 import { AVISO_MIDIENDO } from '../../utils/musica/microfono/medicionPrevia';
 import { MENSAJE_NO_DISPONIBLE, MENSAJE_NO_SE_PUDO_ABRIR } from '../../utils/musica/microfono/microfono';
+import { usePermisoMicrofonoGlobal } from '../../context/permisoMicrofonoBase';
 import { FUENTE_TITULO } from '../../theme/fuentes';
 import { Text } from '../ui/Texto';
 
@@ -26,8 +27,12 @@ const LARGO_TIC = 60; // Largo aproximado del trazo del tic (para dibujarlo de a
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
+// Solo se manda a los ajustes si el celular ya no deja preguntar (antes de eso, la app vuelve a pedir el permiso sola)
+const mensajeSinPermiso = (puedePreguntar) => (puedePreguntar
+  ? 'Necesitamos el micrófono para escucharte. Te lo vamos a pedir antes de tu primera práctica.'
+  : 'Necesitamos el micrófono para escucharte. Podés activarlo en los ajustes del celular y probar después.');
+
 const MENSAJE_MICROFONO = {
-  'sin-permiso': 'Necesitamos el micrófono para escucharte. Podés activarlo en los ajustes del celular y probar después.',
   'no-disponible': MENSAJE_NO_DISPONIBLE,
   error: MENSAJE_NO_SE_PUDO_ABRIR,
 };
@@ -181,7 +186,8 @@ export function PrimeraCuerdaModal({ visible, onCerrar, onAtras, reemplazo }) {
     return () => clearTimeout(espera);
   }, [sono]);
 
-  const sinMicrofono = MENSAJE_MICROFONO[estado];
+  const { puedePreguntar } = usePermisoMicrofonoGlobal();
+  const sinMicrofono = estado === 'sin-permiso' ? mensajeSinPermiso(puedePreguntar) : MENSAJE_MICROFONO[estado];
   let ayuda;
   if (sono) ayuda = '¡Sonó! Ya estás listo para empezar.';
   else if (sinMicrofono) ayuda = sinMicrofono;

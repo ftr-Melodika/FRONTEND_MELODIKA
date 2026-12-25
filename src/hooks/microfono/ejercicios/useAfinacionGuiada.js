@@ -16,9 +16,9 @@ export function useAfinacionGuiada({ cuerdas, toleranciaCents = CENTS_AFINADA_PO
   const objetivo = cuerdas.find((c) => c.cuerda === cuerdaElegida) ?? null;
   // Con todo afinado ("¡Listo!") ya no hace falta escuchar
   const { estado, frecuencia } = useAfinador(objetivo?.frecuencia ?? null, !terminado);
-  const resultado = frecuencia && objetivo
-    ? { cuerda: objetivo.cuerda, nota: objetivo.nota, ...compararAfinacion(frecuencia, objetivo.frecuencia, toleranciaCents) }
-    : null;
+  // null también cuando suena la otra cuerda con la misma nota: no se muestra ni se aprueba
+  const comparacion = frecuencia && objetivo ? compararAfinacion(frecuencia, objetivo.frecuencia, toleranciaCents) : null;
+  const resultado = comparacion ? { cuerda: objetivo.cuerda, nota: objetivo.nota, ...comparacion } : null;
   const afinadaAhora = !!objetivo && resultado?.estado === 'afinada' && !terminado;
 
   // Si se mantiene afinada, se marca y pasa a la siguiente que falte. Un paso fugaz por el centro

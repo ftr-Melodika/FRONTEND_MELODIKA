@@ -115,7 +115,7 @@ export function armarLogros({ resumen = null, perfil = null, canciones = [], est
     {
       id: 'primeraLeccion',
       icono: 'guitarra',
-      titulo: 'Primeros acordes',
+      titulo: 'Primera lección',
       descripcion: 'Completá tu primera lección',
       comoDesbloquear: 'Entrá a un curso desde el inicio y completá cualquier lección.',
       actual: lecciones,

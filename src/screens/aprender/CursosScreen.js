@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
 import { SideMenu } from '../../components/menu/SideMenu';
+import { ModalNotificaciones } from '../../components/avisos/ModalNotificaciones';
 import { AuthContext } from '../../context/AuthContext';
 
 import { HeaderHome } from '../../components/home/HeaderHome';
@@ -16,28 +17,32 @@ import { CourseMap } from '../../components/home/CourseMap';
 import { CourseList } from '../../components/home/CourseList';
 import { TarjetasSkeleton } from '../../components/ui/estados/Skeleton';
 import { useTutorial } from '../../hooks/tutorial/useTutorial';
+import { useTutorialEnPantalla } from '../../hooks/tutorial/useTutorialEnPantalla';
 import { useConfirmarSalidaTutorial } from '../../hooks/tutorial/useConfirmarSalidaTutorial';
 import { FASES } from '../../context/TutorialContext';
 import { VARIANTES } from '../../utils/tutorial/recorrido';
 import { estadoDesdeMenu } from '../../utils/navegacion';
 import { CapaTutorial } from '../../components/tutorial/CapaTutorial';
 import { InvitacionMuestra } from '../../components/tutorial/BienvenidaTutorial';
-import { ESCENAS, TIPOS_PASO, esEscenaDeClase } from '../../utils/tutorial/pasos';
+import { ESCENAS, TIPOS_PASO } from '../../utils/tutorial/pasos';
 
-import { useMapa, useCantidadSolicitudes, useActualizarAlEnfocar, mensajeError, datosDesactualizados, TEXTO_DATOS_DESACTUALIZADOS } from '../../hooks/useConsultas';
+import { useAbrirPendiente } from '../../hooks/leccion/useAbrirPendiente';
+import { useMapa, usePendientes, useActualizarAlEnfocar, mensajeError, datosDesactualizados, TEXTO_DATOS_DESACTUALIZADOS } from '../../hooks/useConsultas';
+import { useCantidadNotificaciones } from '../../hooks/useNotificaciones';
 import { useServicioLecciones } from '../../hooks/useServicios';
 import { useAvisos } from '../../hooks/useAvisos';
 import { EstadoError } from '../../components/ui/estados/EstadoError';
 import { EstadoVacio } from '../../components/ui/estados/EstadoLista';
-import { cursoAprobado, cursoDestacado, tienePendientes } from '../../utils/leccion/cursos';
+import { cursoAnteriorConPendientes, cursoAprobado, cursoDestacado, tienePendientes } from '../../utils/leccion/cursos';
 import { Text } from '../../components/ui/Texto';
 
-const INTERVALO_NOTIFICACIONES_MS = 30000;
 const MAPA_VACIO = { cursos: [], curso: null, lecciones: [] };
+// Cursos a los que ya se les mostró "te quedó una clase pendiente" (una vez por vez que se abre la app)
+const avisadosDePendientes = new Set();
 
 export function CursosScreen({ navigation, route }) {
   const leccionesService = useServicioLecciones();
-  const { mostrarAlerta } = useAvisos();
+  const { mostrarAlerta, mostrarToast } = useAvisos();
   // Nos traemos el perfil inyectado desde el contexto
   const { userData: cuenta, perfil, refrescarPerfil } = useContext(AuthContext);
   const insets = useSafeAreaInsets();
@@ -45,8 +50,10 @@ export function CursosScreen({ navigation, route }) {
   const enfocada = useIsFocused();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [notificacionesAbiertas, setNotificacionesAbiertas] = useState(false);
   // Perfil recién creado: "¡Bienvenido a Melodika!" y el recorrido con cartelitos (ver TutorialContext)
   const tutorial = useTutorial();
+  const { verClaseMuestra } = useTutorialEnPantalla(tutorial, navigation);
   // null = lista de cursos; un id = los ejercicios de ese curso
   const [cursoElegido, setCursoElegido] = useState(null);
 
@@ -63,13 +70,10 @@ export function CursosScreen({ navigation, route }) {
   // Solo cuando no hay nada para mostrar: con datos guardados se sigue viendo lo último
   const errorMapa = mensajeError(consultaMapa);
 
-  // La campanita: se actualiza al volver a esta pantalla y cada 30 s mientras está visible.
-  // Si la consulta falla se mantiene el último número.
-  const consultaSolicitudes = useCantidadSolicitudes(perfilId, { intervalo: enfocada ? INTERVALO_NOTIFICACIONES_MS : false });
-  const solicitudesPendientes = consultaSolicitudes.data ?? 0;
+  // La campanita: ver useCantidadNotificaciones
+  const notificaciones = useCantidadNotificaciones(perfilId, { enfocada });
 
   useActualizarAlEnfocar(consultaMapa);
-  useActualizarAlEnfocar(consultaSolicitudes);
 
   // Sin guitarra el tutorial termina acá (después de la clase de muestra): al cerrarlo se vuelve a Inicio, que es
   // donde se pide el permiso del micrófono
@@ -129,28 +133,12 @@ export function CursosScreen({ navigation, route }) {
   // La flecha de la lista de cursos: vuelve a Inicio (si no hay pantalla anterior, lo abre)
   const volverAInicio = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'));
 
-  // Sin guitarra: la clase de muestra, donde siguen los cartelitos
-  const verClaseMuestra = () => {
-    tutorial.avanzar();
-    navigation.navigate('ClaseMuestra');
-  };
-
   // El paso del curso se explica sobre la lista de cursos (al repasar el tutorial puede haber uno abierto)
   const pasoTutorialId = tutorial.paso?.id;
   useEffect(() => {
     if (tutorial.paso?.objetivo === 'cursoActual') setCursoElegido(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pasoTutorialId]);
-
-  // Si se vuelve a Cursos con el tutorial todavía en la clase (se salió de ella sin terminarlo), se da por terminado
-  const escenaTutorial = useRef(null);
-  escenaTutorial.current = tutorial.paso?.escena ?? null;
-  const { terminar: terminarTutorial } = tutorial;
-  useFocusEffect(
-    useCallback(() => {
-      if (esEscenaDeClase(escenaTutorial.current)) terminarTutorial();
-    }, [terminarTutorial])
-  );
 
   // Al terminar un curso, la pantalla de la lección pide volver a la lista de cursos
   const verCursos = route?.params?.verCursos;
@@ -219,6 +207,27 @@ export function CursosScreen({ navigation, route }) {
   const cursoListo = cursoElegido !== null && mapa.curso?.id === cursoElegido;
   const completadas = mapa.lecciones.filter((l) => l.estado === 'completada').length;
 
+  // Al pasar al curso siguiente con clases salteadas atrás, se sugiere terminarlas primero
+  const pendientes = usePendientes(perfilId).data;
+  const abrirPendiente = useAbrirPendiente(perfilId, navigation);
+  const tutorialLibre = tutorial.fase === FASES.LIBRE;
+  useEffect(() => {
+    const clave = `${perfilId}:${cursoElegido}`;
+    if (!enfocada || !tutorialLibre || !cursoListo || avisadosDePendientes.has(clave)) return;
+    const anterior = cursoAnteriorConPendientes(mapa.cursos, cursoElegido);
+    const pendiente = anterior && pendientes?.find((p) => p.cursoId === anterior.id);
+    if (!pendiente) return;
+    avisadosDePendientes.add(clave);
+    mostrarAlerta(
+      'Te quedó una clase pendiente',
+      `Antes de seguir, te recomendamos terminar «${pendiente.titulo}».`,
+      [
+        { text: 'Seguir', style: 'cancel' },
+        { text: 'Ir a la clase', onPress: () => abrirPendiente(pendiente).catch((e) => mostrarToast(e.message, 'error')) },
+      ]
+    );
+  }, [enfocada, tutorialLibre, cursoListo, cursoElegido, perfilId, mapa.cursos, pendientes, abrirPendiente, mostrarAlerta, mostrarToast]);
+
   let contenido = null;
   if (cargando) {
     contenido = <View style={styles.centro}><TarjetasSkeleton /></View>;
@@ -258,8 +267,8 @@ export function CursosScreen({ navigation, route }) {
           onVolverInicio={cursoElegido === null ? volverAInicio : undefined}
           conObjetivosTutorial={false}
           onOpenMenu={() => setIsMenuOpen(true)}
-          solicitudesPendientes={solicitudesPendientes}
-          onOpenNotificaciones={() => navigation.navigate('Solicitudes')}
+          notificaciones={notificaciones}
+          onOpenNotificaciones={() => setNotificacionesAbiertas(true)}
         />
         {datosDesactualizados(consultaMapa) && <Text style={styles.textoDesactualizado}>{TEXTO_DATOS_DESACTUALIZADOS}</Text>}
         {contenido}
@@ -269,6 +278,9 @@ export function CursosScreen({ navigation, route }) {
         visible={isMenuOpen}
         onClose={() => setIsMenuOpen(false)}
       />
+      {notificacionesAbiertas && (
+        <ModalNotificaciones perfilId={perfilId} navigation={navigation} onCerrar={() => setNotificacionesAbiertas(false)} />
+      )}
       {/* Tutorial de bienvenida: los cartelitos de esta pantalla (la lista de cursos y el mapa de clases) */}
       {enfocada && <CapaTutorial escena={ESCENAS.CURSOS} />}
       {enfocada && tutorial.paso?.tipo === TIPOS_PASO.MUESTRA && (

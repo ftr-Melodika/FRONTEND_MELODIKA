@@ -22,9 +22,9 @@ const Nota = memo(function Nota({ nota, resultado, esProxima, medidas, pxPorMs, 
   const radio = Math.round(tamanoNota * RADIO_NOTA);
 
   if (nota.tipo === 'acorde') {
-    // La 6ta (grave) va arriba: el acorde empieza en su cuerda más grave y termina en la más aguda
-    const arriba = centroCuerda(nota.cuerdaGrave) - tamanoNota / 2;
-    const abajo = centroCuerda(nota.cuerdaAguda) + tamanoNota / 2;
+    // La 1ra (aguda) va arriba: el acorde empieza en su cuerda más aguda y termina en la más grave
+    const arriba = centroCuerda(nota.cuerdaAguda) - tamanoNota / 2;
+    const abajo = centroCuerda(nota.cuerdaGrave) + tamanoNota / 2;
     const ancho = Math.min(anchoGolpe, (nota.msParte ?? Infinity) * pxPorMs - AIRE_ENTRE_GOLPES);
     const angosto = ancho < anchoGolpe;
     return (

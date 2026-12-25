@@ -55,6 +55,10 @@ Este repo trabaja junto con BACKEND_MELODIKA, que puede tener su propio chat de 
 - **Clases de cambios de acordes** (decisión de 2026-12): se aprueban con dos pasadas seguidas sin errores y con cada cambio en 3 segundos o menos. "Saltear" aparece más tarde que en el resto.
 - **"Saltear" en las clases con vista inmersiva** (decisión de 2026-12): en el menú de pausa está siempre disponible, salvo en los cambios hasta los 2 minutos o 5 pasadas falladas. Cuando ya se puede saltear (a los 20 s; en los cambios, con esa regla) aparece un cartelito chico arriba a la izquierda, que se puede cerrar. En la cejilla no, porque ya está "No me sale".
 - **Consejos tras 3 errores** en la misma nota o acorde: solo en las prácticas de las clases (no en el riff en movimiento), al 3er intento fallido. En las notas no se dicen números de traste: "Parece que estás en otro traste." o, si es otra cuerda, "Parece que estás en otro traste y otra cuerda." Volver a pulsar mal (aunque la guitarra siga sonando) cuenta como otro intento.
+- **Aprender una canción** (decisión del 2026-12-24): la app escucha que cada acorde suene bien, sin medir tiempos ni exigir pasadas. Alternar entre dos acordes es una sola consigna ("Cambio A ↔ B"), también en las clases. "Siguiente" aparece solo si no sale (a los 20 s) o no hay micrófono.
+- **Notificaciones** (decisión del 2026-12-24): todo lo que sea una notificación se ve también en la campanita. Al tocarla se abre una ventana con la lista (hoy: solicitudes de amistad, mensajes de grupos sin ver y clases pendientes) y el número las cuenta todas. Cualquier tipo nuevo de notificación se suma ahí (`armarNotificaciones` en `utils/inicio.js`).
+- **Compartir la invitación** manda el mensaje y el link; "Copiar solo el link" copia únicamente el link.
+- **Clase salteada al pasar de curso**: al entrar al curso siguiente, un aviso sugiere terminarla ([Seguir] / [Ir a la clase]).
 - **Links de invitación**: primero se elige qué perfil está usando el celular y después se muestra la invitación (no se usa el último perfil sin preguntar).
 - **Inicio y Cursos** (decisión de 2026-12): `Home` es el **Inicio**, un resumen en dos columnas (`InicioScreen`): a la izquierda "Seguir aprendiendo" (una tarjeta que se estira hasta llenar la altura: arriba el curso actual y su avance, abajo [Seguir] —abre el mapa de ese curso—, [Ver cursos] —la lista— y la franja de la clase pendiente) y tres tarjetitas con un dato que abren Logros, Progreso y Ranking; a la derecha, el aviso de notificaciones (por ahora solo solicitudes de amistad; aparece solo si hay alguna, y al tocarlo abre Solicitudes; la campanita de arriba queda siempre) y los 3 grupos con el mensaje más nuevo ("Ver todos" abre Grupos). Sin bloque de racha: ya está arriba a la derecha. La lista de cursos y el mapa de cada curso son la pantalla **Cursos** (`CursosScreen`), con un "← Volver" que vuelve a Inicio.
 - **Botón "← Volver"** (decisión de 2026-12): las pantallas que se abren desde otra tienen "← Volver" a la derecha del encabezado (`ScreenHeader` o `BotonVolver`, con `conVolver={false}` las que ya traen su propio "Volver"). Inicio no la tiene.
@@ -115,7 +119,8 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 - El audio se procesa solo en el celular: **nunca guardarlo ni enviarlo al backend**. Es una promesa al usuario (está en el permiso de micrófono de `app.json`).
 - El detector de golpes (`src/utils/musica/ritmo/ritmo.js`) escucha graves y medios; el clic del metrónomo es agudo (3–4 kHz) para no contarse como golpe. Si se cambian los sonidos, regenerarlos con `node scripts/generarClics.mjs`.
 - Todo lo que dibuje la guitarra o el mástil tiene que respetar el modo zurdo (`useZurdo`). **El modo zurdo es una guitarra de zurdo**: espeja mástiles, riffs, dibujos y videos de izquierda a derecha.
-- **En todos los mástiles la 6ta cuerda (la más gruesa) va arriba y la 1ra abajo**, para diestros y zurdos (decisión de 2026-12).
+- **En todos los mástiles la 1ra cuerda (mi agudo) va arriba y la 6ta (la más gruesa) abajo**, para diestros y zurdos (decisión del 2026-12-24; antes era al revés).
+- **Afinador**: la 1ra no aprueba la 6ta, ni al revés. Se distinguen por los armónicos y no solo por la octava, porque el micrófono del celular pierde graves y puede leer la 6ta una octava arriba (`corregirCuerda` en `utils/musica/afinador.js`), y la comparación tolera una sola octava (`compararAfinacion` en `utils/leccion/actividades.js`).
 - **El permiso del micrófono se pide la primera vez que se llega a Inicio** (nunca sobre el inicio de sesión). Con un perfil nuevo, el tutorial de bienvenida lo corre: con guitarra se pide antes de "Tocá cualquier cuerda"; sin guitarra o salteándolo, al terminar el tutorial (la clase de muestra nunca lo pide ni lo abre). Si no se aceptó, se pide de nuevo justo antes de algo que escucha (práctica, riff, ritmo, afinador, tocar canción, "Tocá cualquier cuerda").
 - **El micrófono se usa solo cuando se necesita**: fuera de ese primer pedido, nunca se pide ni se abre en pantallas de teoría, video, quiz o listados.
 - **Un solo dueño del micrófono a la vez**: dos partes de la app no deben abrirlo simultáneamente.
@@ -179,3 +184,8 @@ Aplican siempre que se piense, diseñe o escriba código de la app:
 
 ## 14. Comandos
 `npm start` (Expo) · `npm run android` (compila e instala la app, `expo run:android`) · `npm run ios` (`expo run:ios`, solo en Mac o con EAS) · `npm run web` · `npm test` (tests de `utils`) · `node scripts/generarClics.mjs`
+
+## 15. Recordatorios pendientes
+Solo para no olvidarnos. **Al hacer cada uno, borrarlo de acá** (y si no queda ninguno, borrar la sección).
+- **Diseño de Logros, Progreso y Ranking**: profundizarlo con el usuario, empezando por preguntarle qué es lo que menos le gusta.
+- **Pruebas que faltan en el celular** (`MDs/PENDIENTES.md`), en especial salir de la app a mitad de una canción: esa falla nunca se pudo confirmar como arreglada.

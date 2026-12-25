@@ -2,6 +2,7 @@
 // Dos formas de sumar amigos: enviar una solicitud por username exacto o compartir mi link de invitación.
 import { useCallback, useContext, useRef, useState } from 'react';
 import { View, ScrollView, Share, StyleSheet } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { useMargenesSeguros } from '../../hooks/ui/useMargenesSeguros';
 import { Background } from '../../components/ui/Background';
 import { Button } from '../../components/ui/Button';
@@ -65,12 +66,23 @@ export function AgregarAmigoScreen({ navigation }) {
     }
   };
 
+  // Compartir manda la invitación completa (mensaje y link); "Copiar solo el link" copia solo el link
   const compartir = async () => {
     if (!invitacion?.url) return;
     try {
       await Share.share({ message: mensajeInvitacion(perfil?.nombre || 'Un músico', invitacion.url) });
     } catch {
       mostrarToast(ERROR_COMPARTIR, 'error');
+    }
+  };
+
+  const copiarLink = async () => {
+    if (!invitacion?.url) return;
+    try {
+      await Clipboard.setStringAsync(invitacion.url);
+      mostrarToast('Link copiado');
+    } catch {
+      mostrarToast('No pudimos copiar el link. Mantenelo apretado para seleccionarlo.', 'error');
     }
   };
 
@@ -113,7 +125,8 @@ export function AgregarAmigoScreen({ navigation }) {
                 <Text style={styles.link} selectable numberOfLines={2}>{invitacion?.url ?? 'Generando tu link...'}</Text>
               </View>
             )}
-            <Button title="Compartir link" onPress={compartir} disabled={!invitacion?.url} />
+            <Button title="Compartir invitación" onPress={compartir} disabled={!invitacion?.url} />
+            <Button title="Copiar solo el link" variant="secondary" onPress={copiarLink} disabled={!invitacion?.url} />
             <Button title="Generar uno nuevo" variant="secondary" onPress={regenerar} loading={regenerando} disabled={!invitacion?.url} />
             <Text style={styles.ayuda}>Al generar uno nuevo, el link anterior deja de funcionar.</Text>
           </ScrollView>

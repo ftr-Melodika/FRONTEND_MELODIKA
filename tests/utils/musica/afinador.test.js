@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { AFINACIONES, crearAfinador, cuerdasDeAfinacion, detectarFrecuencia, redondearFrecuencia } from '../../../src/utils/musica/afinador.js';
+import { compararAfinacion } from '../../../src/utils/leccion/actividades.js';
 
 const AMPLITUDES = [1, 0.7, 0.45, 0.3, 0.2, 0.12];
 const CUERDAS_ESTANDAR = cuerdasDeAfinacion('estandar');
@@ -254,4 +255,41 @@ test('la lectura se redondea a 0,1 Hz para no redibujar por diferencias que no s
   assert.strictEqual(redondearFrecuencia(110.04), 110);
   assert.strictEqual(redondearFrecuencia(82.4069), 82.4);
   assert.strictEqual(redondearFrecuencia(null), null);
+});
+
+// Cuerda con armónicos, como la capta un celular que atenúa los graves por debajo de `corte`
+function cuerdaEnCelular(frecuencia, corte, segundos = 3, sampleRate = 48000) {
+  const muestras = new Float32Array(segundos * sampleRate);
+  for (let n = 1; n <= 12; n++) {
+    const f = frecuencia * n;
+    const amplitud = (0.2 / n) * ((f / corte) ** 2 / (1 + (f / corte) ** 2));
+    for (let i = 0; i < muestras.length; i++) {
+      const t = i / sampleRate;
+      muestras[i] += amplitud * Math.exp(-0.8 * t * (1 + 0.25 * n)) * Math.sin(2 * Math.PI * f * t + n * 1.7);
+    }
+  }
+  return muestras;
+}
+
+test('la 6ta y la 1ra no se aprueban entre sí, y cada una se aprueba sola', () => {
+  const [sexta, primera] = [CUERDAS_ESTANDAR[0].frecuencia, CUERDAS_ESTANDAR[5].frecuencia];
+  for (const corte of [60, 300, 900]) {
+    for (const apunta of [sexta, primera]) {
+      for (const suena of [sexta, primera]) {
+        const afinador = crearAfinador();
+        afinador.apuntar(apunta);
+        const audio = cuerdaEnCelular(suena, corte);
+        const lecturas = [];
+        for (let i = 0; i + 2048 <= audio.length; i += 2048) {
+          const lectura = afinador.agregarBuffer(audio.subarray(i, i + 2048), 1, 48000, (i / 48000) * 1000);
+          if (lectura) lecturas.push(lectura);
+        }
+        // Con la misma comparación que usa la guía para marcar la cuerda
+        const aprueban = lecturas.filter((l) => l.frecuencia && compararAfinacion(l.frecuencia, apunta)?.estado === 'afinada').length;
+        const caso = `corte ${corte}, apunta ${apunta.toFixed(0)}, suena ${suena.toFixed(0)}: ${aprueban} de ${lecturas.length}`;
+        if (apunta === suena) assert.ok(aprueban >= lecturas.length / 2, caso);
+        else assert.strictEqual(aprueban, 0, caso);
+      }
+    }
+  }
 });

@@ -2,6 +2,60 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Lo que falta hacer o probar está en `PENDIENTES.md`. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-24 · Recordatorios en CLAUDE.md
+
+- Sección 15 nueva: diseño de Logros, Progreso y Ranking, y pruebas que faltan. Cada uno se borra al hacerlo.
+- Archivos: `CLAUDE.md`.
+
+## 2026-12-24 · Afinador: corregida la causa de que aprobara las dos Mi
+
+- **Causa:** la comparación que decide "afinada" ignoraba cualquier cantidad de octavas, así que las correcciones de la detección no tenían efecto. Venía así desde antes.
+- **Ahora:** tolera una sola octava. Si suena la otra Mi, no se muestra ni se aprueba.
+- Con lecturas del iPhone y guitarra criolla se comprobó que la detección distingue las dos cuerdas. Probado en el iPhone con guitarra criolla: funciona.
+- Archivos: `actividades.js`, `useAfinacionGuiada.js`, sus tests, `afinador.test.js`, `CLAUDE.md` §8.
+
+## 2026-12-24 · Afinador: las dos cuerdas Mi se distinguen por los armónicos
+
+- **Qué pasaba:** seguía aprobando una Mi por la otra. El micrófono pierde graves y la 6ta se leía una octava arriba, como si fuera la 1ra.
+- **Ahora:** en las dos Mi se miran los armónicos que solo tiene la grave. Reemplaza al rechazo por octavas de la entrada de abajo.
+- Archivos: `afinador.js`, `afinador.test.js`, `CLAUDE.md` §8.
+- Ajustado y probado con grabaciones reales de las dos cuerdas Mi (Universidad de Iowa, fuera del repo): ninguna aprueba a la otra. Falta probarlo en el celular.
+
+## 2026-12-24 · Afinador: vuelve el rechazo por octavas
+
+- Afinando la 6ta, la 1ra no la aprueba, y al revés. La regla de aprobar solo con el sonido fuerte sigue deshecha.
+- Archivos: `afinador.js`, `afinador.test.js`, `CLAUDE.md` §8.
+
+## 2026-12-24 · El afinador vuelve a como estaba antes
+
+- **Por qué:** con los cambios de hoy no funcionaba bien.
+- **Se deshizo:** aprobar solo con el sonido fuerte y rechazar la misma nota a dos octavas o más. Las dos anotaciones de más abajo sobre el afinador ya no valen.
+- **Vuelve a pasar:** puede aprobar una cuerda mientras se apaga, y la 1ra puede aprobar la 6ta (y al revés).
+- La escucha de notas y acordes no usaba esos cambios.
+- Archivos: `afinador.js`, `useAfinador.js`, `useAfinacionGuiada.js`, `afinador.test.js`.
+
+## 2026-12-24 · Respuestas a las dudas: copiar link, campanita, canciones y afinador
+- **Copiar solo el link** copia de verdad (paquete nuevo `expo-clipboard`: **hay que recompilar**).
+- **Campanita:** el número cuenta solicitudes, grupos con mensajes sin ver y clases pendientes.
+- **Aprender canciones:** el acorde tiene que sonar bien, sin tiempos; "Siguiente" aparece a los 20 s o sin micrófono.
+- **Afinador:** la 1ra ya no aprueba la 6ta, ni al revés.
+- **Canciones, salir a la mitad:** el menú de pausa se abre recién al volver a la app (causa sin confirmar en el celular).
+- **CLAUDE.md:** mástil, afinador, aprender canciones, notificaciones, invitación y clase salteada.
+- Archivos: `AgregarAmigoScreen.js`, `useNotificaciones.js`, `HeaderHome.js`, Inicio, Cursos, `PracticaConDeteccion.js`, `afinador.js`, `RiffStep.js`, `useMicrofono.js`, nuevo `hooks/ui/useAppActiva.js`, `package.json`.
+- [x] Tests 538/538 y `npx expo export --platform android` sin errores.
+
+## 2026-12-24 · Arreglos de las notas de prueba
+- **Afinador y primera afinación:** solo aprueba con el sonido fuerte, no con la cola que se apaga.
+- **Mástil:** la 1ra cuerda arriba y la 6ta abajo (ver la duda en `PENDIENTES.md`).
+- **Cambios de acordes:** alternar entre dos acordes es una sola consigna. Al aprender una canción ya no se exigen las pasadas.
+- **Pausa:** si se sale de la app en medio de un riff, se abre el menú de pausa.
+- **Clases salteadas:** al entrar al curso siguiente, aviso para terminar la pendiente.
+- **Campanita:** abre una ventana con solicitudes, mensajes nuevos de grupos y clases pendientes.
+- **Chicos:** "Género (opcional)", octágono de "Nuevo perfil", cartel "Sin conexión" que tapaba el título, aviso del micrófono, logro repetido ("Primera lección"), lista de miembros del chat, "Copiar solo el link".
+- **Orden:** lo repetido entre Inicio y Cursos pasó a `useTutorialEnPantalla`, y abrir una clase pendiente a `useAbrirPendiente`.
+- Archivos: `git status` (afinador, mástil, práctica, riff, Inicio, Cursos, grupos, avisos); nuevos `ModalNotificaciones.js`, `useNotificaciones.js`, `useAbrirPendiente.js`, `useTutorialEnPantalla.js`.
+- [x] Tests 536/536 y `npx expo export --platform android` sin errores. Falta probar en el celular y con guitarra.
+
 ## 2026-12-24 · Los .md pasan a `MDs/` y el informe de pruebas queda en el backend (sin cambios en la app)
 - `ACTUALIZACIONES.md`, `PENDIENTES.md` y `optimizacion.md` pasaron de la raíz a `MDs/`. `CLAUDE.md`, `AGENTS.md` y los `SKILL.md` se quedan donde están, porque si se mueven dejan de cargarse.
 - El informe de qué probar (app y backend juntos, del 3 al 24 de diciembre) está en `BACKEND_MELODIKA/MDs/INFORME_PRUEBAS.md`.

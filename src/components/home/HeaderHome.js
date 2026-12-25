@@ -13,7 +13,7 @@ import { Text } from '../ui/Texto';
 // `conObjetivosTutorial`: si el tutorial puede iluminar sus partes (el menú, la campanita, XP y racha). Cursos lo
 // apaga: las dos pantallas quedan montadas y el tutorial no debe encontrar dos campanitas.
 // El título va en el centro de la pantalla (EncabezadoCentrado); todos los botones tienen el mismo alto.
-export function HeaderHome({ perfil, cuenta, curso, titulo = 'Tus cursos', iconoTitulo = 'guitarra', solicitudesPendientes = 0, onVolver, onVolverInicio, onOpenMenu, onOpenNotificaciones, conSaludo = false, conObjetivosTutorial = true }) {
+export function HeaderHome({ perfil, cuenta, curso, titulo = 'Tus cursos', iconoTitulo = 'guitarra', notificaciones = 0, onVolver, onVolverInicio, onOpenMenu, onOpenNotificaciones, conSaludo = false, conObjetivosTutorial = true }) {
   const objetivo = (id) => (conObjetivosTutorial ? id : undefined);
   // Determinamos el nombre a mostrar directamente acá
   const nombreMostrar = perfil ? perfil.nombre : cuenta?.email?.split('@')[0];
@@ -62,12 +62,12 @@ export function HeaderHome({ perfil, cuenta, curso, titulo = 'Tus cursos', icono
           onPress={onOpenNotificaciones}
           activeOpacity={0.7}
           accessibilityRole="button"
-          accessibilityLabel={solicitudesPendientes > 0 ? `Notificaciones: ${solicitudesPendientes} ${solicitudesPendientes === 1 ? 'solicitud pendiente' : 'solicitudes pendientes'}` : 'Notificaciones'}
+          accessibilityLabel={notificaciones > 0 ? `Notificaciones: ${notificaciones}` : 'Notificaciones'}
         >
           <Icono nombre="campana" tamano={20} />
-          {solicitudesPendientes > 0 && (
+          {notificaciones > 0 && (
             <View style={styles.badge}>
-              <Text style={styles.badgeTexto}>{solicitudesPendientes > 9 ? '9+' : solicitudesPendientes}</Text>
+              <Text style={styles.badgeTexto}>{notificaciones > 9 ? '9+' : notificaciones}</Text>
             </View>
           )}
         </TouchableOpacity>

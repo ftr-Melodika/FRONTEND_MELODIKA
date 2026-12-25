@@ -3,17 +3,17 @@
 // viendo (si otra pantalla la tapa, se apaga y se retoma al volver).
 // Todo se procesa en el celular: el audio no se guarda ni se envía a ningún lado.
 import { useEffect, useMemo, useState } from 'react';
-import { AppState } from 'react-native';
 import { useAudioStream, setAudioModeAsync } from 'expo-audio';
 import { usePermisoMicrofonoGlobal } from '../../../context/permisoMicrofonoBase';
 import { usePantallaEnfocada } from './usePantallaEnfocada';
+import { useAppActiva } from '../../ui/useAppActiva';
 import { crearTurnos } from '../../../utils/musica/microfono/turnosMicrofono';
 
 // Devuelve el estado: 'pausado' | 'iniciando' | 'escuchando' | 'sin-permiso' | 'no-disponible' | 'error'
 // Con medicionInicial es la medición del ruido al dar el permiso: la única que escucha mientras dura
 export function useMicrofono(onBuffer, activo = true, { medicionInicial = false } = {}) {
   const [estado, setEstado] = useState('pausado');
-  const [appActiva, setAppActiva] = useState(AppState.currentState === 'active');
+  const appActiva = useAppActiva();
 
   const enfocada = usePantallaEnfocada();
 
@@ -34,11 +34,6 @@ export function useMicrofono(onBuffer, activo = true, { medicionInicial = false 
   // El permiso lo pide la ventana global (PermisoMicrofonoContext): acá solo se respeta
   const permisos = usePermisoMicrofonoGlobal();
   const concedido = medicionInicial ? permisos.concedidoParaMedir : permisos.concedido;
-
-  useEffect(() => {
-    const suscripcion = AppState.addEventListener('change', (nuevo) => setAppActiva(nuevo === 'active'));
-    return () => suscripcion.remove();
-  }, []);
 
   // Solo se usa el micrófono mientras haga falta: nunca en segundo plano ni con otra pantalla encima
   const debeEscuchar = activo && appActiva && enfocada;

@@ -2,6 +2,21 @@
 
 Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá y se cuenta en `ACTUALIZACIONES.md`. Los pendientes del backend están en el `PENDIENTES.md` de BACKEND_MELODIKA.
 
+## Lo que sigue
+- **Diseño de Logros, Progreso y Ranking:** profundizarlo con el usuario (lo pidió para después de los arreglos).
+- **Trabado al salir en medio de una canción (en Canciones):** la causa no está confirmada. El menú de pausa ahora se abre recién con la app de vuelta en pantalla; probar y, si vuelve a pasar, anotar qué se veía y en qué celular.
+
+## Probar: arreglos de tus notas (2026-12-24)
+- Con guitarra: afinar (que no apruebe con el sonido ya apagándose, sobre todo en las cuerdas finas) y mirar el mástil, el riff y la cejilla con la 1ra arriba (diestro y zurdo).
+- Cambios de acordes: una sola consigna "Cambio A ↔ B". En una canción, "Siguiente" para pasar.
+- **Recompilar antes** (`npm run android` y EAS para iOS): hay un paquete nuevo, `expo-clipboard`; sin recompilar la app se cierra al abrir.
+- Canciones → "Tocala": salir de la app a la mitad y volver (varias veces y en las dos plataformas): aparece el menú de pausa y "Reanudar" sigue.
+- Agregar amigo: "Copiar solo el link" y pegarlo; "Compartir invitación" manda mensaje y link.
+- Aprender una canción: sin tocar bien no avanza; a los 20 s aparece "Siguiente".
+- Saltear una clase y entrar al curso siguiente: aviso con [Seguir] y [Ir a la clase].
+- Campanita (Inicio y Cursos): con solicitud, mensaje nuevo y clase pendiente; tocar cada una. Con muchas, que se deslice. Sin nada, el aviso de vacío.
+- Modo avión: el cartel amarillo ya no tapa el título. "Nuevo perfil" sin octágono gris. Chat de grupo: la lista de miembros usa todo el alto. Crear perfil: "Género (opcional)".
+
 ## Para mañana (arrancar por acá)
 - **Tutorial de bienvenida en iOS:** hay un problema con cómo anda el tutorial en iPhone (el usuario lo vio al probar). Testearlo en iOS (build con EAS) y encarar desde ahí: ver qué falla exactamente (hueco iluminado, menú dentro del `Modal`, toques, manito, cartelitos) y cómo se comporta distinto que en Android. Probar los dos recorridos (con y sin guitarra) y "Ver el tutorial" desde Soporte.
   - **Probar con el simulador de iOS en la nube de EAS** (skill `eas-simulator`, de Expo): ver si la cuenta de Expo lo tiene habilitado y si tiene costo antes de usarlo. Sirve para ver cómo se dibujan el tutorial y el menú sin iPhone; el micrófono y el tacto igual se prueban en el iPhone. Esta compu es Windows: iOS no se compila acá.
@@ -61,7 +76,7 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
 
 ## Con una guitarra
 - Práctica, ritmo, afinador y tocar una canción reconocen bien notas, acordes y golpes.
-- La 6ta cuerda va arriba en todos los mástiles (diestro y zurdo).
+- La 1ra cuerda va arriba y la 6ta abajo en todos los mástiles (diestro y zurdo).
 - Consejos tras 3 errores (sin números de traste, y volver a pulsar mal cuenta como otro intento).
 - Clases de cambios de acordes ("cambios perfectos") y la cejilla ("¿Te salió?" / "No me sale").
 - Clases salteadas que quedan pendientes y la franja de Inicio ("¿Probamos … de nuevo?").
@@ -80,12 +95,7 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
 
 ## Errores encontrados sin arreglar
 - "Tus grupos" (Inicio) y "Cómo me ven" dieron error 5xx en el celular. El backend probó esas dos rutas contra la base real y andan; lo más probable es que el servidor se reiniciara solo (el `--watch` miraba `node_modules`, ya se cambió a `src/` y `.env`) o que hubiera un proceso viejo en el puerto 3000. Cortar `npm start` del backend y volver a arrancarlo; si sigue, pasarle al chat del backend el perfilId, la hora y la línea de error de su terminal.
-- El cartel "Sin conexión" tapa el título de la pantalla.
-- En "¿Quién va a tocar hoy?" se ve un octágono gris adentro del círculo de "Nuevo perfil".
 - Al entrar con Google, dice "Ir a vfjyxlggrwqwavokuqfe.supabase.co" en vez de Melodika.
-- Al tocar "Ahora no" en nuestra ventana del micrófono, el aviso manda a los ajustes del celular, aunque Android todavía no preguntó nada.
-- Hay dos logros distintos con el mismo nombre: "Primeros acordes".
-- Chat de grupo en un celular apaisado: en la lista de miembros entran unas dos personas, porque los tres botones ocupan el panel.
 
 ## Cuentas y correos
 - Eliminar desde la web una cuenta de Google y una cuenta sin confirmar.
@@ -97,6 +107,8 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
 ## Pedidos del usuario para hacer después
 
 ## Código para ordenar
+- Carpetas que ya cumplen la regla de subdividir: `src/hooks/` tiene 3 de Inicio (`useInicio`, `useAvisoPendiente`, `useNotificaciones`); proponer `hooks/inicio/`.
+- Repeticiones chicas (5 a 7 líneas) que quedan: `CancionStep`/`PracticeStep`, `RecuperarPassword`/`Register`/`Login`, `CrearGrupo`/`DatosGrupo`, los dos rankings, `RiffStep`/`RitmoStep`.
 
 ## Antes de lanzar
 - Texto de términos de uso y política de privacidad (hoy la casilla del registro no tiene texto).
@@ -107,6 +119,7 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
 - Paginar los listados (solo el chat lo tiene; necesita backend).
 
 ## Cuando se publique el backend en Render
+- **Link de invitación** (recordárselo al usuario cuando diga que se está publicando): hoy es `melodika://` y no se puede tocar en WhatsApp ni abrir en el navegador; con el dominio publicado tiene que ser un link `https` (backend y app).
 - Los enlaces de los correos van a `https://api.melodika.app`, que todavía no existe (`MDs/despliegue.md` del backend).
 - `SUPABASE_SERVICE_KEY` en Render (sin ella, toda foto nueva da "No pudimos guardar la foto…"), y probar desde ahí los correos de contacto y denuncia.
 

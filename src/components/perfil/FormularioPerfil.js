@@ -31,6 +31,7 @@ export function FormularioPerfil({ valores, onCambiar, editando = false }) {
       />
       <DatePickerField onDateChange={alCambiar('fechaNacimiento')} initialValue={valores.fechaNacimiento} />
       <PaisField value={valores.pais} onSelect={alCambiar('pais')} />
+      <Text style={styles.etiqueta}>Género (opcional)</Text>
       <DropdownField label="Género (opcional)" options={OPCIONES_GENERO} value={valores.genero} onSelect={alCambiar('genero')} />
       <ModoZurdoField value={valores.esZurdo} onChange={alCambiar('esZurdo')} />
     </>
@@ -39,5 +40,6 @@ export function FormularioPerfil({ valores, onCambiar, editando = false }) {
 
 const styles = StyleSheet.create({
   soloLectura: { opacity: 0.6 },
+  etiqueta: { color: '#fff', fontSize: 13, fontWeight: '700', marginBottom: 4 },
   aviso: { color: 'rgba(255, 255, 255, 0.85)', fontSize: 13, textAlign: 'center', marginBottom: 8 },
 });
