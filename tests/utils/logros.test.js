@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { armarLogros, DESTINOS } from '../../src/utils/logros.js';
+import { armarLogros, agruparPorCategoria, CATEGORIAS, DESTINOS } from '../../src/utils/logros.js';
 
 const cursos = [
   { id: 'a', nombre: 'Primeros pasos I', completado: true, desbloqueado: true, totalLecciones: 4, leccionesCompletadas: 4 },
@@ -72,4 +72,18 @@ test('armarLogros no pasa del 100 % ni muestra más que la meta', () => {
   assert.equal(xp.actual, 500);
   assert.equal(xp.porcentaje, 100);
   assert.equal(xp.falta, 0);
+});
+
+test('agruparPorCategoria reparte todos los logros, en orden', () => {
+  const logros = armarLogros({ resumen, canciones });
+  const grupos = agruparPorCategoria(logros);
+  assert.deepEqual(grupos.map((g) => g.id), CATEGORIAS.map((c) => c.id));
+  assert.equal(grupos.reduce((n, g) => n + g.logros.length, 0), logros.length);
+  assert.ok(buscar(grupos[0].logros, 'primeraLeccion'));
+  assert.ok(buscar(grupos[0].logros, 'graduado'));
+});
+
+test('agruparPorCategoria no muestra categorías vacías', () => {
+  const grupos = agruparPorCategoria(armarLogros({ resumen }));
+  assert.ok(!grupos.some((g) => g.id === 'canciones'));
 });

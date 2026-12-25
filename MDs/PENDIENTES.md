@@ -3,14 +3,11 @@
 Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá y se cuenta en `ACTUALIZACIONES.md`. Los pendientes del backend están en el `PENDIENTES.md` de BACKEND_MELODIKA.
 
 ## Lo que sigue
-- **Diseño de Logros, Progreso y Ranking:** profundizarlo con el usuario (lo pidió para después de los arreglos).
-- **Trabado al salir en medio de una canción (en Canciones):** la causa no está confirmada. El menú de pausa ahora se abre recién con la app de vuelta en pantalla; probar y, si vuelve a pasar, anotar qué se veía y en qué celular.
 
 ## Probar: arreglos de tus notas (2026-12-24)
-- Con guitarra: afinar (que no apruebe con el sonido ya apagándose, sobre todo en las cuerdas finas) y mirar el mástil, el riff y la cejilla con la 1ra arriba (diestro y zurdo).
+- Con guitarra: afinar (que la 1ra no apruebe la 6ta, ni al revés) y mirar el mástil, el riff y la cejilla con la 1ra arriba (diestro y zurdo).
 - Cambios de acordes: una sola consigna "Cambio A ↔ B". En una canción, "Siguiente" para pasar.
 - **Recompilar antes** (`npm run android` y EAS para iOS): hay un paquete nuevo, `expo-clipboard`; sin recompilar la app se cierra al abrir.
-- Canciones → "Tocala": salir de la app a la mitad y volver (varias veces y en las dos plataformas): aparece el menú de pausa y "Reanudar" sigue.
 - Agregar amigo: "Copiar solo el link" y pegarlo; "Compartir invitación" manda mensaje y link.
 - Aprender una canción: sin tocar bien no avanza; a los 20 s aparece "Siguiente".
 - Saltear una clase y entrar al curso siguiente: aviso con [Seguir] y [Ir a la clase].
@@ -63,6 +60,8 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
   - "Atrás" y "Saltear tutorial" adentro del menú, de la clase y de la muestra.
   - Modo zurdo en la muestra.
   - Sin internet al llegar a Inicio, y con un link de invitación pendiente.
+- **Logros por categorías:** se ven los cuatro títulos, se desliza bien y tocar una tarjeta abre su detalle.
+- **Podio en "Mis rankings":** elegir cada ranking, [Ver ranking completo] y volver; con 1, 2 y más de 3 participantes; yendo primero y fuera del podio; sin internet; y que entre bien en un celular chico.
 - **Ranking:** sin rankings, el aviso "Todavía no estás en ningún ranking" se ve en el medio.
 - **Perfil:**
   - Editar perfil sin internet: aparece "Reintentar" y, al volver internet, carga.

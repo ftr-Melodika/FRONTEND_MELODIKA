@@ -26,6 +26,14 @@ const NIVELES_CANCION = [
   { nivel: 'Difícil', id: 'cancionDificil', titulo: 'Sin miedo', icono: 'trofeo', color: 'oro' },
 ];
 
+// El orden en que se muestran las categorías en la pantalla de Logros
+export const CATEGORIAS = [
+  { id: 'cursos', titulo: 'Cursos' },
+  { id: 'canciones', titulo: 'Canciones' },
+  { id: 'constancia', titulo: 'Constancia' },
+  { id: 'experiencia', titulo: 'Experiencia' },
+];
+
 const plural = (n, singular, varios) => `${n} ${n === 1 ? singular : varios}`;
 
 // Completa cada logro con su avance: conseguido, porcentaje y cuánto falta
@@ -53,6 +61,7 @@ function logrosDeCursos(cursos) {
     else if (faltan > 0) pasos.push(`Te ${faltan === 1 ? 'falta' : 'faltan'} ${plural(faltan, 'lección', 'lecciones')}.`);
     return {
       id: `curso-${curso.id}`,
+      categoria: 'cursos',
       icono: ICONOS_CURSO[i % ICONOS_CURSO.length],
       titulo: curso.nombre,
       descripcion: 'Terminá este curso',
@@ -73,6 +82,7 @@ function logrosDeCanciones(canciones, estrellas) {
     const aprendidas = delNivel.filter((c) => (estrellas[c.id] ?? 0) >= 1).length;
     logros.push({
       id,
+      categoria: 'canciones',
       icono,
       color,
       titulo,
@@ -88,6 +98,7 @@ function logrosDeCanciones(canciones, estrellas) {
     const perfectas = Object.values(estrellas).filter((e) => e >= ESTRELLAS_MAXIMAS).length;
     logros.push({
       id: 'cancionPerfecta',
+      categoria: 'canciones',
       icono: 'medalla1',
       color: 'oro',
       titulo: 'Perfecta',
@@ -114,6 +125,7 @@ export function armarLogros({ resumen = null, perfil = null, canciones = [], est
   const logros = [
     {
       id: 'primeraLeccion',
+      categoria: 'cursos',
       icono: 'guitarra',
       titulo: 'Primera lección',
       descripcion: 'Completá tu primera lección',
@@ -128,6 +140,7 @@ export function armarLogros({ resumen = null, perfil = null, canciones = [], est
   if (totalCursos > 0) {
     logros.push({
       id: 'graduado',
+      categoria: 'cursos',
       icono: 'trofeo',
       color: 'oro',
       titulo: 'Graduado',
@@ -143,6 +156,7 @@ export function armarLogros({ resumen = null, perfil = null, canciones = [], est
 
   RACHAS.forEach(({ meta, icono, titulo }) => logros.push({
     id: `racha${meta}`,
+    categoria: 'constancia',
     icono,
     color: 'llama',
     titulo,
@@ -155,6 +169,7 @@ export function armarLogros({ resumen = null, perfil = null, canciones = [], est
 
   METAS_XP.forEach(({ meta, icono, color, titulo }) => logros.push({
     id: `xp${meta}`,
+    categoria: 'experiencia',
     icono,
     color,
     titulo,
@@ -166,4 +181,11 @@ export function armarLogros({ resumen = null, perfil = null, canciones = [], est
   }));
 
   return logros.map(conAvance);
+}
+
+// Los logros repartidos por categoría, en el orden de CATEGORIAS; las que no tienen ninguno no aparecen
+export function agruparPorCategoria(logros) {
+  return CATEGORIAS
+    .map((categoria) => ({ ...categoria, logros: logros.filter((l) => l.categoria === categoria.id) }))
+    .filter((categoria) => categoria.logros.length > 0);
 }

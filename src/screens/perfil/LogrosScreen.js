@@ -12,9 +12,10 @@ import { ScreenHeader } from '../../components/ui/ScreenHeader';
 import { DetalleLogroModal } from '../../components/perfil/DetalleLogroModal';
 import { AuthContext } from '../../context/AuthContext';
 import { useResumen, useCanciones, useEstrellasCanciones, useActualizarAlEnfocar, mensajeError } from '../../hooks/useConsultas';
-import { armarLogros } from '../../utils/logros';
+import { armarLogros, agruparPorCategoria } from '../../utils/logros';
 import { estadoDesdeMenu } from '../../utils/navegacion';
 import { COLORES } from '../../theme/colores';
+import { FUENTE_TITULO } from '../../theme/fuentes';
 import { Text } from '../../components/ui/Texto';
 
 const ACENTO_BLOQUEADO = 'rgba(255,255,255,0.25)';
@@ -76,8 +77,12 @@ export function LogrosScreen({ navigation }) {
           />
         ) : null}
 
-        <ScrollView contentContainerStyle={styles.grid}>
-          {logros.map((logro) => (
+        <ScrollView contentContainerStyle={styles.lista}>
+          {agruparPorCategoria(logros).map((categoria) => (
+          <View key={categoria.id}>
+          <Text style={styles.categoria} accessibilityRole="header">{categoria.titulo}</Text>
+          <View style={styles.grid}>
+          {categoria.logros.map((logro) => (
             <TouchableOpacity
               key={logro.id}
               style={[styles.card, !logro.conseguido && styles.cardBloqueada]}
@@ -95,6 +100,9 @@ export function LogrosScreen({ navigation }) {
               <Text style={styles.contador}>{logro.actual} / {logro.meta}</Text>
             </TouchableOpacity>
           ))}
+          </View>
+          </View>
+          ))}
         </ScrollView>
         </>
         )}
@@ -110,8 +118,10 @@ const styles = StyleSheet.create({
   subtitulo: { color: '#fff', fontSize: 14, marginBottom: 12, fontWeight: '600' },
   centro: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   avisoCanciones: { flexDirection: 'row', justifyContent: 'center', paddingVertical: 0, gap: 12, marginBottom: 10 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingBottom: 20 },
-  card: { flexGrow: 1, flexBasis: 170, backgroundColor: 'rgba(178,140,255,0.15)', borderRadius: 16, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: COLORES.lila },
+  lista: { gap: 18, paddingBottom: 20 },
+  categoria: { color: COLORES.amarillo, fontSize: 16, fontFamily: FUENTE_TITULO, fontWeight: 'bold', marginBottom: 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  card: { flexGrow: 1, flexBasis: 170, maxWidth: 260, backgroundColor: 'rgba(178,140,255,0.15)', borderRadius: 16, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: COLORES.lila },
   cardBloqueada: { backgroundColor: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.12)' },
   icono: { marginBottom: 6 },
   titulo: { color: '#fff', fontSize: 15, fontWeight: 'bold', textAlign: 'center' },

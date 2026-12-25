@@ -2,6 +2,24 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Lo que falta hacer o probar está en `PENDIENTES.md`. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-24 · Pendientes: corregida la prueba del afinador
+
+- Pedía comprobar una regla que se había deshecho (no aprobar con el sonido apagándose). Ahora pide comprobar que una Mi no apruebe la otra.
+- Archivos: `MDs/PENDIENTES.md`.
+
+## 2026-12-24 · Logros por categorías y podio en "Mis rankings"
+
+- **Logros:** separados en Cursos, Canciones, Constancia y Experiencia, con las mismas tarjetas.
+- **Mis rankings:** lista a la izquierda y podio del elegido a la derecha, con cuánto XP te separa de quien tenés arriba y [Ver ranking completo].
+- Progreso no cambió. Sin cambios en el backend.
+- Archivos: `LogrosScreen.js`, `utils/logros.js`, `RankingScreen.js`, `utils/social/ranking.js`, nuevos `components/ranking/PanelPodio.js` y `PodioRanking.js`, sus tests y `CLAUDE.md`.
+- [x] Tests 546/546 y `npx expo export --platform android` sin errores. Falta probar en el celular.
+
+## 2026-12-24 · Confirmado: salir de la app a mitad de una canción
+
+- El usuario confirmó que ya funciona. Se sacó de los pendientes y de los recordatorios.
+- Archivos: `CLAUDE.md`, `MDs/PENDIENTES.md`.
+
 ## 2026-12-24 · Recordatorios en CLAUDE.md
 
 - Sección 15 nueva: diseño de Logros, Progreso y Ranking, y pruebas que faltan. Cada uno se borra al hacerlo.
