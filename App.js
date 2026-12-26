@@ -16,6 +16,8 @@ import { PermisoMicrofonoProvider } from './src/context/PermisoMicrofonoContext'
 // El tutorial de bienvenida: lo usan Inicio, el menú y la lección. Necesita el perfil (AuthProvider) y los avisos
 import { TutorialProvider } from './src/context/TutorialContext';
 import { FinDelTutorial } from './src/components/tutorial/BienvenidaTutorial';
+// Si algo se rompe al dibujar, muestra "Algo se rompió" con Reintentar
+import { PantallaRecuperacion } from './src/components/ui/estados/PantallaRecuperacion';
 // Importamos tu sistema de navegación (las pantallas)
 import { AppNavigator } from './src/navigation/AppNavigator';
 
@@ -29,23 +31,26 @@ export default function App() {
   if (!fuentesListas && !errorFuentes) return null;
 
   return (
-    // La caché de datos va afuera: la usan todas las pantallas y se guarda entre aperturas de la app
-    <PersistQueryClientProvider client={queryClient} persistOptions={opcionesPersistencia}>
-      {/* Envolvemos al Navigator. Ahora TODAS las pantallas pueden saber si hay sesión */}
-      <AvisosProvider>
-        <AuthProvider>
-          {/* La app es apaisada: escondemos la barra de arriba del celular (hora, batería) para ganar espacio */}
-          <StatusBar hidden />
-          <RachaProvider>
-            <PermisoMicrofonoProvider>
-              <TutorialProvider>
-                <AppNavigator />
-                <FinDelTutorial />
-              </TutorialProvider>
-            </PermisoMicrofonoProvider>
-          </RachaProvider>
-        </AuthProvider>
-      </AvisosProvider>
-    </PersistQueryClientProvider>
+    // La red de seguridad va por fuera de todo: también cubre los errores de los contextos.
+    // Adentro, la caché de datos va primero: la usan todas las pantallas y se guarda entre aperturas de la app
+    <PantallaRecuperacion>
+      <PersistQueryClientProvider client={queryClient} persistOptions={opcionesPersistencia}>
+        {/* Envolvemos al Navigator. Ahora TODAS las pantallas pueden saber si hay sesión */}
+        <AvisosProvider>
+          <AuthProvider>
+            {/* La app es apaisada: escondemos la barra de arriba del celular (hora, batería) para ganar espacio */}
+            <StatusBar hidden />
+            <RachaProvider>
+              <PermisoMicrofonoProvider>
+                <TutorialProvider>
+                  <AppNavigator />
+                  <FinDelTutorial />
+                </TutorialProvider>
+              </PermisoMicrofonoProvider>
+            </RachaProvider>
+          </AuthProvider>
+        </AvisosProvider>
+      </PersistQueryClientProvider>
+    </PantallaRecuperacion>
   );
 }

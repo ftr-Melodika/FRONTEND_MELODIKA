@@ -27,6 +27,9 @@ import { RecuperarPasswordScreen } from '../screens/cuenta/RecuperarPasswordScre
 import { CreateUserScreen } from '../screens/perfil/CreateUserScreen';
 import { SelectUserScreen } from '../screens/perfil/SelectUserScreen';
 import { AjustesCuentaScreen } from '../screens/cuenta/AjustesCuentaScreen';
+import { TerminosScreen } from '../screens/cuenta/TerminosScreen';
+import { useTerminos } from '../hooks/cuenta/useTerminos';
+import { ESTADOS_TERMINOS } from '../utils/cuenta/terminos';
 import { EditUserScreen } from '../screens/perfil/EditUserScreen';
 import { InicioScreen } from '../screens/aprender/InicioScreen';
 import { CursosScreen } from '../screens/aprender/CursosScreen';
@@ -48,6 +51,7 @@ const navigationRef = createNavigationContainerRef();
 export function AppNavigator() {
   const { isLoading, userToken } = useContext(AuthContext);
   const [navegacionLista, setNavegacionLista] = useState(false);
+  const terminos = useTerminos();
 
   // Links melodika://invitar/<token>: se elige el perfil y después se muestra la invitación
   useInvitacionLink({
@@ -62,7 +66,7 @@ export function AppNavigator() {
     if (!isLoading) precargarImagenes.then(() => SplashScreen.hideAsync()).catch(() => {});
   }, [isLoading]);
 
-  if (isLoading) {
+  if (isLoading || terminos.estado === ESTADOS_TERMINOS.CARGANDO) {
     return (
       <Background>
         {/* 👇 El modal avisa qué está haciendo la app al arrancar */}
@@ -70,6 +74,10 @@ export function AppNavigator() {
       </Background>
     );
   }
+
+  // Antes de entrar (y de crear el primer perfil) hay que haber aceptado los términos. Va fuera de la
+  // navegación: ninguna pantalla ni link puede saltearlo
+  if (terminos.estado !== ESTADOS_TERMINOS.PASAR) return <TerminosScreen terminos={terminos} />;
 
   return (
     <NavigationContainer ref={navigationRef} onReady={() => setNavegacionLista(true)}>

@@ -1,11 +1,9 @@
 import { useState } from 'react';
-import { View, StyleSheet, Linking } from 'react-native';
-import { COLORES } from '../../theme/colores';
-import { URL_TERMINOS } from '../../config/api';
+import { View, StyleSheet } from 'react-native';
 import { Background } from '../../components/ui/Background';
 import { InputField } from '../../components/form/campos/InputField';
 import { Button } from '../../components/ui/Button';
-import { Checkbox } from '../../components/form/campos/Checkbox'; // 👈 Checkbox importado
+import { CasillaTerminos } from '../../components/form/CasillaTerminos';
 import { DatePickerField } from '../../components/form/campos/selectores/DatePickerField';
 import { cumpleEdadMinima, MENSAJE_MENOR_DE_EDAD } from '../../utils/formularioPerfil';
 import { REQUISITOS_PASSWORD, passwordValida } from '../../utils/cuenta/password';
@@ -70,23 +68,7 @@ export function RegisterScreen({ navigation }) {
           <Text style={styles.requisitos}>{REQUISITOS_PASSWORD}</Text>
           <InputField placeholder="Confirmar contraseña" secureTextEntry={true} value={confirmPassword} onChangeText={setConfirmPassword} />
 
-          {/* 👇 Checkbox limpio */}
-          <Checkbox
-            label={
-              <>
-                Acepto los{' '}
-                <Text
-                  style={styles.linkTerminos}
-                  accessibilityRole="link"
-                  onPress={() => Linking.openURL(URL_TERMINOS).catch(() => {})}
-                >
-                  términos y condiciones
-                </Text>
-              </>
-            }
-            checked={acceptTerms}
-            onChange={setAcceptTerms}
-          />
+          <CasillaTerminos marcada={acceptTerms} onCambiar={setAcceptTerms} />
 
           {/* 👇 Botón de carga */}
           <Button title="Crear cuenta" onPress={handleRegister} loading={loading} style={{ marginTop: 10 }} />
@@ -105,7 +87,6 @@ const styles = StyleSheet.create({
   backButtonInside: { alignSelf: 'flex-start' },
   tarjeta: { maxHeight: '90%', paddingVertical: 2 },
   scrollContent: { paddingVertical: 16 },
-  linkTerminos: { color: COLORES.lila, textDecorationLine: 'underline' },
   requisitos: { color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: -4, marginBottom: 10 },
   title: { fontSize: 26, color: '#fff', textAlign: 'center', marginBottom: 15, fontFamily: FUENTE_TITULO, fontWeight: 'bold' },
 });

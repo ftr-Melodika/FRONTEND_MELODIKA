@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useContext } from 'react';
 import { View, StyleSheet, Animated, Platform, Pressable, ScrollView, Modal, Linking } from 'react-native';
 import { PROPS_CORTINA, colorCortina } from '../../theme/cortina';
 import { estadoDesdeMenu } from '../../utils/navegacion';
+import { URL_PRIVACIDAD } from '../../config/api';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -152,9 +153,9 @@ export function SideMenu({ visible, onClose }) {
     if (pantalla !== pantallaActual) navigation.reset(estadoDesdeMenu(navigation.getState().routes, pantalla, params));
   };
 
-  const abrirSitioWeb = () => {
+  const abrirEnElNavegador = (url) => {
     onClose();
-    Linking.openURL(URL_SITIO_WEB).catch(() => {});
+    Linking.openURL(url).catch(() => {});
   };
 
   // Vuelve a mostrar el tutorial de bienvenida, que arranca en Inicio
@@ -288,7 +289,8 @@ export function SideMenu({ visible, onClose }) {
                 <MenuItem secundario title="Uso del micrófono" icon="microfono" isActive={pantallaActual === 'UsoMicrofono'} onPress={() => irA('UsoMicrofono')} />
                 <MenuItem secundario title="Reportar errores" icon="insecto" isActive={pantallaActual === 'ReportarError'} onPress={() => irA('ReportarError')} />
                 <MenuItem secundario title="Contacto" icon="sobre" isActive={pantallaActual === 'Contacto'} onPress={() => irA('Contacto')} />
-                <MenuItem secundario title="Sitio web" icon="globo" onPress={abrirSitioWeb} />
+                <MenuItem secundario title="Sitio web" icon="globo" onPress={() => abrirEnElNavegador(URL_SITIO_WEB)} />
+                <MenuItem secundario title="Política de privacidad" icon="candado" onPress={() => abrirEnElNavegador(URL_PRIVACIDAD)} />
               </AccordotionItem>
             </ObjetivoTutorial>
 

@@ -13,6 +13,8 @@ export const BASE_URL = `${SERVER_URL}`;
 
 // Página de términos y condiciones en la web
 export const URL_TERMINOS = 'https://melodika.app/terminos';
+// Política de privacidad (Google pide que se pueda leer también desde la app)
+export const URL_PRIVACIDAD = 'https://melodika.app/privacidad';
 
 // Dirección pública del proyecto de Supabase (no es un secreto): de acá sale la pantalla de Google
 export const SUPABASE_URL = 'https://vfjyxlggrwqwavokuqfe.supabase.co';
@@ -23,6 +25,8 @@ export const ENDPOINTS = {
   autorizarGoogle: (redirectTo) => `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`,
   login: `${BASE_URL}/cuentas/login`,
   cuentaActual: `${BASE_URL}/cuentas/yo`,
+  // GET: si la cuenta aceptó la versión vigente de los términos. POST { version }: aceptarlos
+  terminos: `${BASE_URL}/cuentas/terminos`,
   refresh: `${BASE_URL}/cuentas/refresh`,
   logout: `${BASE_URL}/cuentas/logout`,
   register: `${BASE_URL}/cuentas/registrar`,

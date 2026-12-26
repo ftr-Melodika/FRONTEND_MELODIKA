@@ -2,6 +2,23 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Lo que falta hacer o probar está en `PENDIENTES.md`. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-25 23:05 · Pantalla "Antes de empezar": aceptar los términos
+
+- Antes de entrar (y de crear el primer perfil) hay que aceptar los términos: cuentas nuevas, existentes y de Google. El backend guarda la fecha y la versión.
+- Sin internet o con el servidor caído entra igual quien ya los había aceptado en ese celular; si no, ve el error con [Reintentar]. Siempre está [Cerrar sesión].
+- La casilla (términos y política de privacidad) es la misma que la del registro.
+- Archivos: nuevos `screens/cuenta/TerminosScreen.js`, `components/form/CasillaTerminos.js`, `hooks/cuenta/useTerminos.js`, `services/cuenta/terminosService.js`, `utils/cuenta/terminos.js` y su test; `AppNavigator.js`, `RegisterScreen.js`, `config/api.js` y `CLAUDE.md`.
+- [x] Tests y `npx expo export` sin errores. Migración 025 aplicada en la base. **Falta probar en el celular.**
+
+## 2026-12-25 23:00 · Antes de publicar: privacidad, pantalla de recuperación, paquetes y permiso
+
+- **Política de privacidad en la app:** enlace en la casilla del registro y en el menú → Soporte.
+- **"Algo se rompió":** si una pantalla falla al dibujarse, aparece un aviso con [Reintentar] en vez de quedar en blanco. No manda nada a ningún servicio de errores.
+- **Paquetes:** `npx expo install --fix` y `npm audit fix` (sin `--force`). Los avisos de `npm audit` bajaron de 14 (1 crítico) a 9 (2 altos). Los que quedan piden cambios que romperían la app o no tienen arreglo.
+- **Permiso de Android:** se bloquea `SYSTEM_ALERT_WINDOW`.
+- Archivos: `App.js`, `app.json`, `package.json`, `package-lock.json`, `config/api.js`, `RegisterScreen.js`, `SideMenu.js`, nuevo `components/ui/estados/PantallaRecuperacion.js` y `CLAUDE.md`.
+- [x] Tests 546/546, `npx expo export` de Android y de iOS sin errores y el permiso figura como quitado en la configuración generada. **Falta recompilar y probar en el celular.**
+
 ## 2026-12-24 · Pendientes: corregida la prueba del afinador
 
 - Pedía comprobar una regla que se había deshecho (no aprobar con el sonido apagándose). Ahora pide comprobar que una Mi no apruebe la otra.

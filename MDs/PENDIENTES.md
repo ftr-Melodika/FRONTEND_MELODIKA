@@ -14,6 +14,21 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
 - Campanita (Inicio y Cursos): con solicitud, mensaje nuevo y clase pendiente; tocar cada una. Con muchas, que se deslice. Sin nada, el aviso de vacío.
 - Modo avión: el cartel amarillo ya no tapa el título. "Nuevo perfil" sin octágono gris. Chat de grupo: la lista de miembros usa todo el alto. Crear perfil: "Género (opcional)".
 
+## Probar: cambios antes de publicar (2026-12-25)
+- **Recompilar antes** (`npm run android` y EAS para iOS): se actualizaron paquetes (entre ellos React Native y las pantallas de navegación).
+- Recorrido general: abrir la app, iniciar sesión (con Google también), navegar y volver atrás (con el gesto en iPhone), el menú, una clase con micrófono y el chat.
+- Registro: la casilla abre los términos y la política de privacidad. Menú → Soporte → "Política de privacidad" abre la página.
+- "Algo se rompió": para verlo, agregar un momento `throw new Error('prueba')` al principio de una pantalla, entrar, tocar [Reintentar] y borrar la línea.
+- En el celular Android, Ajustes → Apps → Melodika: ya no figura "Mostrar sobre otras apps". Ver que la app de desarrollo siga abriendo.
+- Tutorial: el paso "Soporte" del menú sigue iluminando bien con la opción nueva.
+
+## Probar: aceptar los términos (2026-12-25)
+- La migración 025 ya está aplicada (2026-12-25).
+- Cuenta nueva (email y Google): aparece "Antes de empezar" antes de elegir o crear perfil. Sin marcar la casilla, [Aceptar] no anda. Los dos enlaces abren.
+- Cuenta que ya existía: aparece una sola vez. Cerrar y abrir la app: no vuelve.
+- Ya aceptados, abrir en modo avión: entra. Cuenta que no aceptó, con el backend apagado: error con [Reintentar] y [Cerrar sesión].
+- Con un link de invitación pendiente: después de aceptar, elegir perfil muestra la invitación.
+
 ## Para mañana (arrancar por acá)
 - **Tutorial de bienvenida en iOS:** hay un problema con cómo anda el tutorial en iPhone (el usuario lo vio al probar). Testearlo en iOS (build con EAS) y encarar desde ahí: ver qué falla exactamente (hueco iluminado, menú dentro del `Modal`, toques, manito, cartelitos) y cómo se comporta distinto que en Android. Probar los dos recorridos (con y sin guitarra) y "Ver el tutorial" desde Soporte.
   - **Probar con el simulador de iOS en la nube de EAS** (skill `eas-simulator`, de Expo): ver si la cuenta de Expo lo tiene habilitado y si tiene costo antes de usarlo. Sirve para ver cómo se dibujan el tutorial y el menú sin iPhone; el micrófono y el tacto igual se prueban en el iPhone. Esta compu es Windows: iOS no se compila acá.
@@ -110,7 +125,8 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
 - Repeticiones chicas (5 a 7 líneas) que quedan: `CancionStep`/`PracticeStep`, `RecuperarPassword`/`Register`/`Login`, `CrearGrupo`/`DatosGrupo`, los dos rankings, `RiffStep`/`RitmoStep`.
 
 ## Antes de lanzar
-- Texto de términos de uso y política de privacidad (hoy la casilla del registro no tiene texto).
+- Texto de términos de uso y política de privacidad: la app ya los enlaza, pero las páginas siguen en borrador.
+- Servicio de registro de errores: se dejó afuera por ahora (decisión del 2026-12-25).
 - `src/config/api.js`: `SERVER_URL` tiene que ser `https://api.melodika.app/api` (hoy cada rama apunta a la compu de alguien).
 - Quitar los respaldos para el servidor viejo, cuando se confirme la versión publicada.
 
