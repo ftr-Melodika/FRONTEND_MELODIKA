@@ -2,6 +2,12 @@
 
 Solo cambios de la app (este repo). Lo más nuevo va arriba. Cada entrada lleva fecha y hora. Lo que falta hacer o probar está en `PENDIENTES.md`. Los cambios del backend están en el `ACTUALIZACIONES.md` de BACKEND_MELODIKA.
 
+## 2026-12-26 00:18 · La app apunta al backend publicado
+
+- `SERVER_URL` pasa de la IP de una compu a `https://api.melodika.app/api`. Las direcciones locales quedan comentadas.
+- Archivos: `src/config/api.js`, `CLAUDE.md` (§10) y `MDs/PENDIENTES.md`.
+- **Falta probar en el celular.**
+
 ## 2026-12-25 23:05 · Pantalla "Antes de empezar": aceptar los términos
 
 - Antes de entrar (y de crear el primer perfil) hay que aceptar los términos: cuentas nuevas, existentes y de Google. El backend guarda la fecha y la versión.

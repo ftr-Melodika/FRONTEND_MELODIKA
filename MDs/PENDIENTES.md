@@ -127,16 +127,15 @@ Lo que falta hacer o probar en la app. Cuando algo se resuelve, se borra de acá
 ## Antes de lanzar
 - Texto de términos de uso y política de privacidad: la app ya los enlaza, pero las páginas siguen en borrador.
 - Servicio de registro de errores: se dejó afuera por ahora (decisión del 2026-12-25).
-- `src/config/api.js`: `SERVER_URL` tiene que ser `https://api.melodika.app/api` (hoy cada rama apunta a la compu de alguien).
 - Quitar los respaldos para el servidor viejo, cuando se confirme la versión publicada.
 
 ## Mejoras para más adelante
 - Paginar los listados (solo el chat lo tiene; necesita backend).
 
-## Cuando se publique el backend en Render
+## Con el backend ya publicado en Render
 - **Link de invitación** (recordárselo al usuario cuando diga que se está publicando): hoy es `melodika://` y no se puede tocar en WhatsApp ni abrir en el navegador; con el dominio publicado tiene que ser un link `https` (backend y app).
-- Los enlaces de los correos van a `https://api.melodika.app`, que todavía no existe (`MDs/despliegue.md` del backend).
-- `SUPABASE_SERVICE_KEY` en Render (sin ella, toda foto nueva da "No pudimos guardar la foto…"), y probar desde ahí los correos de contacto y denuncia.
+- Probar los enlaces de los correos, que van a `https://api.melodika.app` (`MDs/despliegue.md` del backend).
+- Probar una foto nueva con el backend publicado (si da "No pudimos guardar la foto…", revisar `SUPABASE_SERVICE_KEY` en Render) y, desde ahí, los correos de contacto y denuncia.
 
 ## Decidido no hacer por ahora
 - La web no es prioridad (decisión de 2026-12). Quedan anotados por si se retoma: al crear un perfil aparece "Tocá cualquier cuerda" con el aviso de que no hay micrófono; en Canciones, el corazón es un botón dentro de otro botón (HTML no válido).
