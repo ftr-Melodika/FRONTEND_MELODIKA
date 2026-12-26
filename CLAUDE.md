@@ -151,7 +151,7 @@ Camino fijo: **pantalla → hook (`useConsultas`) → service → `axiosClient` 
 - Teclado: en iPhone, mientras se escribe, se ve lo escrito arriba del teclado y se puede cerrar con "Listo". Los campos nuevos usan `InputField` o `CampoTexto` (no `TextInput` directo), y cada `Modal` con campos suma `<BarraTeclado />` (las pantallas ya la tienen por `Background`). Vale también para los buscadores.
 
 ## 10. Configuración y seguridad
-- `SERVER_URL` en `src/config/api.js`: por ahora (decisión de 2026-12, hasta publicar el backend) cada desarrollador usa el backend en su propia compu, con la IP de la compu en la wifi (el celular en la misma wifi; si la IP cambia, se cambia ahí). No cambiarlo salvo que se pida, y nunca commitear la IP personal de alguien en lugar de la de otro.
+- `SERVER_URL` en `src/config/api.js`: en `main` va siempre el backend publicado, `https://api.melodika.app/api`, que es el que usa el build de la tienda. Para probar con el backend en la propia compu se activa la IP de la compu en la wifi (el celular en la misma wifi), sin commitear ese cambio. No cambiarlo salvo que se pida.
 - En el frontend no hay secretos: la URL de Supabase es pública. Si algo necesita una clave privada, va en el backend.
 - Los tokens se guardan solo desde `src/api/tokenSesion.js`: el refresh token (el que da acceso por mucho tiempo) en `expo-secure-store`, y el de acceso, que dura ~1 h, en AsyncStorage. No guardar tokens ni contraseñas en ningún otro lado.
 
